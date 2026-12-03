@@ -140,7 +140,10 @@ const Q = {exp:["Apoio pastoral","Engajamento","Relatórios"],pri:["Discipulado"
  ativ:["Reunião","Capacitação","Culto"],nec:["Hospedagem","Transporte","Recursos"],out:["Horário","Contato","Materiais"],
  ev:["Presença","Organização","Divulgação"],d:["Ideia","Projeto","Necessidade"]};
 const qk = () => "";
-const fld = (key, path, label, v, ph, rows) => `${qk(key, path)}<label class="f">${label}</label>${ta(path, v, ph, rows)}`;
+const apath = p => p === "d" ? "dAnx" : p === "pdm" ? "pdmAnx" : /^sel\./.test(p) ? "selAnx." + p.slice(4) : /^pdmSel\./.test(p) ? "pdmSelAnx." + p.slice(7) : p.replace(/\.[^.]+$/, ".anx");
+const MIC = '<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+const audW = p => `<div class="audw"><button type="button" class="mic" data-rec="${p}">${MIC}<span>Gravar áudio</span></button><span class="audh">até 5 min</span></div><div class="anxL" data-ab="${p}"></div>`;
+const fld = (key, path, label, v, ph, rows) => `${qk(key, path)}<label class="f">${label}</label>${ta(path, v, ph, rows)}${audW(apath(path))}`;
 const SECS = [["id","Você"],["a","Alinhamento"],["b","Visitas"],["c","Calendário"],["d","Juntos"]];
 
 const $ = s => document.querySelector(s);
@@ -222,7 +225,7 @@ function render() {
   </section>
   <section class="card rv" id="s-d"><div class="step"><b>${s.vis.length ? 5 : 4}</b> Construindo juntos</div>
     <p class="apoio">Sua experiência fortalece nosso trabalho.</p>
-    ${qk("d", "d")}${ta("d", s.d, D_F, 3)}
+    ${qk("d", "d")}${ta("d", s.d, D_F, 3)}${audW("dAnx")}
   </section>`;
   agenda(); extras(); pdl(); anx(); progress(); fx();
   const sl = $("#sl"); if (sl) { const up = () => { const w = sl.firstElementChild.offsetWidth + 10, i = Math.round(sl.scrollLeft / w), v = Math.max(1, Math.round(sl.clientWidth / w));
@@ -239,23 +242,28 @@ function tabBox(base, F, o, up) { const k0 = F[0][0];
     <div class="anxL" data-ab="${up}"></div></div>`; }
 function oneBox(path, v, ph, up) {
   return `<div class="tb"><textarea maxlength="400" data-p="${path}" rows="5" placeholder="${ph}">${esc(v)}</textarea>
-    <div class="tbf"><span class="tbh">Anexe seu arquivo com a direção por aqui · <i data-cnt>${(v || "").length}</i>/400</span><label class="clip">${clip}Anexar<input type="file" data-up="${up}" accept="application/pdf,image/*" multiple></label></div>
+    <div class="tbf"><span class="tbh">Anexe seu arquivo com a direção por aqui · <i data-cnt>${(v || "").length}</i>/400</span><span class="tbb"><button type="button" class="clip mic" data-rec="${up}">${MIC}<span>Áudio</span></button><label class="clip">${clip}Anexar<input type="file" data-up="${up}" accept="application/pdf,image/*" multiple></label></span></div>
     <div class="anxL" data-ab="${up}"></div></div>`; }
 function getP(p) { const k = p.split("."); let o = st; while (k.length) o = o == null ? o : o[k.shift()]; return o; }
-function getA(p) { const k = p.split("."); let o = st; while (k.length > 1) o = o[k.shift()]; o[k[0]] = o[k[0]] || []; return o[k[0]]; }
+function getA(p, s0) { const k = p.split("."); let o = s0 || st; while (k.length > 1) { const x = k.shift(); o[x] = o[x] || {}; o = o[x]; } o[k[0]] = o[k[0]] || []; return o[k[0]]; }
 function upW(p) { return `<div class="anxL" data-ab="${p}"></div><label class="add upl"><input type="file" data-up="${p}" accept="application/pdf,image/*" multiple>${ic("add")}Adicionar foto ou PDF</label>`; }
 const anN = a => typeof a === "string" ? a : a.n;
 function anx() { document.querySelectorAll("#form [data-ab]").forEach(box => { const p = box.dataset.ab, A = getA(p);
   box.innerHTML = A.map((a, i) => { const n = anN(a), stt = typeof a === "string" ? "" : a.err ? `<span class="st bad">Falhou</span>` : !a.k ? `<span class="st">Enviando ${a.up || 0}%</span>` : `<span class="st">${ic("check")}</span>`;
-    return `<div class="ax"><span class="ai">${ic(/\.pdf$/i.test(n) ? "book" : "cal")}</span><span class="an">${esc(n)}</span>${stt}<button type="button" class="rm" data-rma="${p}|${i}" aria-label="Remover anexo">${ic("x")}</button></div>`; }).join(""); }); }
-const allAnx = s => [...(s.anx || []), ...(s.vis || []).flatMap(v => v.anx || [])].map(anN);
-const anxObjs = s => [...(s.anx || []).map(a => ({...a, bloco: "alinhamento"})), ...(s.vis || []).flatMap((v, i) => (v.anx || []).map(a => ({...a, bloco: "visita:" + i})))].filter(a => typeof a === "object" && a.k);
-const subindo = s => [...(s.anx || []), ...(s.vis || []).flatMap(v => v.anx || [])].some(a => typeof a === "object" && !a.k && !a.err);
-async function subir(p, files) {
-  const id = cur[0], so = st, A = getA(p); so.tok = so.tok || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+    const au = typeof a === "object" && /^audio\//.test(a.t || "");
+    return `<div class="ax${au ? " aud" : ""}"><span class="ai">${au ? MIC : ic(/\.pdf$/i.test(n) ? "book" : "cal")}</span><span class="an">${esc(au ? "Áudio " + (a.d ? Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : "") : n)}</span>${stt}<button type="button" class="rm" data-rma="${p}|${i}" aria-label="Remover anexo">${ic("x")}</button></div>`; }).join(""); }); }
+function todosAnx(s) { const L = [], put = (A, b) => (A || []).forEach(a => L.push([a, b]));
+  put(s.anx, "alinhamento"); (s.vis || []).forEach((v, i) => put(v.anx, "visita:" + i)); (s.ev || []).forEach(e => put(e.anx, "frente:" + e.nome));
+  Object.entries(s.selAnx || {}).forEach(([i, A]) => put(A, "agenda:" + i)); (s.extra || []).forEach((x, i) => put(x.anx, "outra:" + i));
+  put(s.pdmAnx, "pdm"); Object.entries(s.pdmSelAnx || {}).forEach(([i, A]) => put(A, "pdm:" + i)); put(s.dAnx, "juntos"); return L; }
+const allAnx = s => todosAnx(s).map(([a]) => typeof a === "object" && /^audio\//.test(a.t || "") ? "Áudio (" + a.n + ")" : anN(a));
+const anxObjs = s => todosAnx(s).filter(([a]) => typeof a === "object" && a.k).map(([a, b]) => ({...a, bloco: b}));
+const subindo = s => todosAnx(s).some(([a]) => typeof a === "object" && !a.k && !a.err) || !!REC;
+async function subir(p, files, extra) {
+  const id = cur[0], so = st, A = getA(p, so); so.tok = so.tok || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
   await Promise.all([...files].map(async f => {
     if (f.size > 20 * 1024 * 1024) { alert(`"${f.name}" passa de 20 MB. Envie um arquivo menor.`); return; }
-    const it = {n: f.name, t: f.type || "", s: f.size, k: "", up: 0}; A.push(it); anx();
+    const it = {n: f.name, t: f.type || "", s: f.size, k: "", up: 0, ...(extra || {})}; A.push(it); anx();
     const safe = f.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "_").slice(-80);
     const key = `anexos/${id}/${so.tok}/${p.replace(/\./g, "-")}/${Date.now()}-${safe}`;
     try {
@@ -269,7 +277,7 @@ async function subir(p, files) {
 function pdl() {
   const box = $("#pdl"); if (!box) return;
   const ks = Object.keys(st.pdmSel).map(Number).sort((a, z) => a - z);
-  box.innerHTML = ks.map(i => `<div class="pdr"><span class="pdc"><i>${i+1}</i>${PDM[i][0]}<button type="button" data-pdx="${i}" aria-label="Remover ${PDM[i][0]}">${ic("x")}</button></span><textarea maxlength="400" class="pdi" data-p="pdmSel.${i}" rows="2" placeholder="Comente sobre ${PDM[i][0].toLowerCase()}…">${esc(st.pdmSel[i])}</textarea></div>`).join("");
+  box.innerHTML = ks.map(i => `<div class="pdr"><span class="pdc"><i>${i+1}</i>${PDM[i][0]}<button type="button" data-pdx="${i}" aria-label="Remover ${PDM[i][0]}">${ic("x")}</button></span><textarea maxlength="400" class="pdi" data-p="pdmSel.${i}" rows="2" placeholder="Comente sobre ${PDM[i][0].toLowerCase()}…">${esc(st.pdmSel[i])}</textarea>${audW("pdmSelAnx." + i)}</div>`).join(""); anx();
   box.querySelectorAll("textarea").forEach(grow);
   document.querySelectorAll("#sl .sli").forEach(el => el.setAttribute("aria-pressed", el.dataset.pd in st.pdmSel));
   pds();
@@ -295,7 +303,7 @@ function agenda() {
   box.innerHTML = (sel.length ? `<p class="lbl">Suas escolhas</p>${sel.map(i => row(AG[i], i)).join("")}<p class="lbl">${q ? "Resultados" : "Mais atividades"}</p>` : "")
     + (shown.length ? shown.map(([e, i]) => row(e, i)).join("") : `<p class="empty">Nada encontrado. Use “Outra atividade”.</p>`)
     + (more ? `<button type="button" class="ghost sm" data-more="1">Ver mais ${list.length - 12}</button>` : "");
-  box.querySelectorAll("textarea").forEach(grow);
+  box.querySelectorAll("textarea").forEach(grow); anx();
 }
 function extras() {
   const box = $("#extras"); if (!box) return;
@@ -303,13 +311,43 @@ function extras() {
     <div class="row2"><div><label class="f">Atividade</label><input class="t" data-p="extra.${i}.nome" value="${esc(x.nome)}" placeholder="Nome"></div>
     <div><label class="f">Data</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="extra.${i}.data" value="${esc(x.data)}"></div></div>
     ${fld("ev", `extra.${i}.exp`, "O que você espera do distrito?", x.exp, "")}</article>`).join("");
-  box.querySelectorAll("textarea").forEach(grow);
+  box.querySelectorAll("textarea").forEach(grow); anx();
 }
 function grow(t){ t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
 const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.08}) : null;
 function fx(){ document.querySelectorAll("#form textarea").forEach(grow);
   requestAnimationFrame(() => document.querySelectorAll("#form .rv").forEach(c => { if (!io || c.getBoundingClientRect().top < innerHeight) c.classList.add("in"); else io.observe(c); })); }
 
+
+/* ===== Gravador de áudio (até 5 min por gravação) ===== */
+let REC = null;
+const MAXS = 300, fmt = t => Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+const recMime = () => { if (!window.MediaRecorder) return ""; for (const m of ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"]) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; return ""; };
+function recUI() { document.querySelectorAll("#form [data-rec]").forEach(b => { const on = REC && b.dataset.rec === REC.p, lab = b.querySelector("span");
+  b.classList.toggle("on", !!on); b.disabled = !!REC && !on;
+  if (lab) lab.textContent = on ? (b.classList.contains("clip") ? `Parar ${fmt(REC.t)}` : `Parar · ${fmt(REC.t)} / 5:00`) : b.classList.contains("clip") ? "Áudio" : "Gravar áudio"; }); }
+function recFallback(p) { const i = document.createElement("input"); i.type = "file"; i.accept = "audio/*"; i.setAttribute("capture", "");
+  i.onchange = () => { if (i.files.length) subir(p, [...i.files]); }; i.click(); }
+async function recStart(p) {
+  if (REC) return recStop();
+  const mime = recMime();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !mime) {
+    alert("Este navegador não grava áudio direto. Escolha um áudio já gravado (ex.: Gravador/Memos de Voz) ou abra o link no Safari ou no Chrome."); return recFallback(p); }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch (e) { alert("Permita o uso do microfone para gravar. Se abriu pelo WhatsApp, toque em ⋯ e abra no Safari ou no Chrome."); return; }
+  const mr = new MediaRecorder(stream, {mimeType: mime}), parts = [];
+  REC = {p, mr, stream, t: 0, so: st, id: cur[0]};
+  mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  mr.onstop = () => { const r = REC; REC = null; clearInterval(r.iv); r.stream.getTracks().forEach(t => t.stop()); recUI();
+    if (!parts.length) return; const tp = (mime.split(";")[0]), ext = tp === "audio/mp4" ? "m4a" : tp === "audio/ogg" ? "ogg" : "webm";
+    const d = new Date(), nm = `audio-${d.toISOString().slice(0, 10)}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}${String(d.getSeconds()).padStart(2, "0")}.${ext}`;
+    const f = new File([new Blob(parts, {type: tp})], nm, {type: tp});
+    if (st === r.so) subir(r.p, [f], {d: r.t}); };
+  mr.start(1000);
+  REC.iv = setInterval(() => { if (!REC) return; REC.t++; if (REC.t >= MAXS) recStop(); else recUI(); }, 1000);
+  recUI();
+}
+function recStop() { if (REC && REC.mr.state !== "inactive") REC.mr.stop(); }
 const filled = o => Object.values(o).some(v => typeof v === "string" && v.trim());
 function done() {
   const s = st;
@@ -330,7 +368,7 @@ function save(now) {
   if (now) go(); else { $("#saved").textContent = "Salvando…"; tSave = setTimeout(go, 500); }
 }
 
-function open(id) {
+function open(id) { recStop();
   const d = D.find(x => x[0] === id); if (!d) return;
   cur = d; st = LS.get("pe27v3:" + id) || fresh(id); st.pdmSel = st.pdmSel || {}; if (LIDER[id]) st.id.nome = LIDER[id];
   const fi = $("#fIcon"), tmp = document.createElement("div"); tmp.innerHTML = depIc(d); const sp = tmp.firstElementChild;
@@ -349,7 +387,7 @@ function open(id) {
   render(); show("vForm"); document.querySelectorAll("#form textarea").forEach(grow);
   if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
 }
-function home() { cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
+function home() { recStop(); cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
 
 function texto() {
   const s = st, dep = cur[0] === "outro" ? (s.id.depNome.trim() || "Outro") : cur[2], L = [];
@@ -399,6 +437,7 @@ $("#form").addEventListener("input", e => { const t = e.target; if (t.tagName ==
 $("#form").addEventListener("change", e => { const t = e.target;
   if (t.dataset.up) { const fs = [...t.files]; t.value = ""; subir(t.dataset.up, fs); return; } if (t.dataset.p) { setP(t.dataset.p, t.value); progress(); save(); } });
 $("#form").addEventListener("click", e => {
+  const rc = e.target.closest("[data-rec]"); if (rc) { if (REC && REC.p === rc.dataset.rec) recStop(); else recStart(rc.dataset.rec); return; }
   const tb = e.target.closest("[data-tab]");
   if (tb) { const box = tb.closest(".tb"), t = box.querySelector("textarea"), k = tb.dataset.tab;
     t.dataset.p = t.dataset.base + "." + k; t.value = getP(t.dataset.p) || ""; t.placeholder = PH[k] || ""; grow(t);
@@ -436,6 +475,7 @@ $("#bSend").addEventListener("click", async () => {
   const bt = $("#bSend"), er = m => { $("#err").textContent = m; $("#err").hidden = false; };
   if (!$("#tOk").checked) return er("Marque o termo de alinhamento para enviar.");
   if (!st.id.nome.trim()) { er("Escreva o nome do líder para enviar."); document.getElementById("nm")?.focus(); return; }
+  if (REC) return er("Pare a gravação de áudio antes de enviar.");
   if (subindo(st)) return er("Aguarde os anexos terminarem de enviar.");
   $("#err").hidden = true; const t0 = bt.innerHTML; bt.disabled = true; bt.textContent = "Enviando…";
   const em = new Date().toISOString(), so = {...st, termo: em, enviadoEm: em};
@@ -562,18 +602,18 @@ function painel() {
 }
 const tx = t => String(t || "").replace(/\*/g, "").replace(/_([^_]+):_/g, "$1:");
 const par = v => v && String(v).trim() ? `<p class="tx">${esc(String(v).trim())}</p>` : "";
-const flsH = (A) => { const L = (A || []).filter(a => typeof a === "object" && a.k);
-  return L.length ? `<div class="fls">${L.map(a => `<a href="#" data-key="${esc(a.k)}" data-img="${/^image\//.test(a.t || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.n) ? 1 : ""}" target="_blank" rel="noopener"><span class="pi">${/\.pdf$/i.test(a.n) ? "PDF" : "IMG"}</span><span>${esc(a.n)}</span></a>`).join("")}</div>` : ""; };
+const flsH = (A0) => { const T = (A0 || []).filter(a => typeof a === "object" && a.k), au = T.filter(a => /^audio\//.test(a.t || "")), L = T.filter(a => !/^audio\//.test(a.t || ""));
+  return (au.length ? `<div class="auds">${au.map(a => `<div class="au"><span>Áudio${a.d ? " · " + Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : ""}</span><audio controls preload="none" data-akey="${esc(a.k)}"></audio><a href="#" data-key="${esc(a.k)}" target="_blank" rel="noopener">Baixar</a></div>`).join("")}</div>` : "") + (L.length ? `<div class="fls">${L.map(a => `<a href="#" data-key="${esc(a.k)}" data-img="${/^image\//.test(a.t || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.n) ? 1 : ""}" target="_blank" rel="noopener"><span class="pi">${/\.pdf$/i.test(a.n) ? "PDF" : "IMG"}</span><span>${esc(a.n)}</span></a>`).join("")}</div>` : ""); };
 function blocos(s) {
   const B = [], add = (t, h) => { if (h && h.trim()) B.push(`<div class="rb"><h4>${t}</h4>${h}</div>`); };
   const pk = Object.keys(s.pdmSel || {}).map(Number).sort((a, z) => a - z);
-  add("Plano de Desenvolvimento Ministerial", pk.map(i => `<div class="it"><b>${i + 1}. ${esc(PDM[i] ? PDM[i][0] : "")}</b>${par(s.pdmSel[i])}</div>`).join("") + (s.pdm && s.pdm.trim() ? `<div class="it"><small>Além dessas prioridades</small>${par(s.pdm)}</div>` : ""));
+  add("Plano de Desenvolvimento Ministerial", pk.map(i => `<div class="it"><b>${i + 1}. ${esc(PDM[i] ? PDM[i][0] : "")}</b>${par(s.pdmSel[i])}${flsH((s.pdmSelAnx || {})[i])}</div>`).join("") + ((s.pdm && s.pdm.trim()) || (s.pdmAnx || []).length ? `<div class="it"><small>Além dessas prioridades</small>${par(s.pdm)}${flsH(s.pdmAnx)}</div>` : ""));
   const a = s.a || {}; add("Alinhamento estratégico", par(a.txt) + A_F.map(([k, l]) => a[k] && a[k].trim() ? `<div class="it"><small>${l}</small>${par(a[k])}</div>` : "").join("") + flsH(s.anx));
   (s.vis || []).forEach((v, i) => add("Visita ao distrito · " + esc(fd(v.data)) + (v.local ? " · " + esc(v.local) : ""), par(v.txt) + V_F.map(([k, l]) => v[k] && v[k].trim() ? `<div class="it"><small>${l}</small>${par(v[k])}</div>` : "").join("") + flsH(v.anx)));
-  add("Frentes de evangelismo 2027", (s.ev || []).filter(e => (e.exp || "").trim()).map(e => `<div class="it"><b>${esc(e.nome)}</b><small>${esc(fr(e.data, e.fim))}</small>${par(e.exp)}</div>`).join(""));
-  add("Agenda ANP 2027", Object.entries(s.sel || {}).sort((x, y) => (AG[x[0]] ? AG[x[0]].d : "").localeCompare(AG[y[0]] ? AG[y[0]].d : "")).map(([i, v]) => AG[i] ? `<div class="it"><b>${esc(AG[i].n)}</b><small>${esc(fr(AG[i].d, AG[i].f))}</small>${par(v) || `<span class="vz">Marcado, sem comentário</span>`}</div>` : "").join("")
-    + (s.extra || []).filter(x => (x.nome || "").trim() || (x.exp || "").trim()).map(x => `<div class="it"><b>${esc(x.nome || "Outra atividade")}</b><small>${esc(fr(x.data))}</small>${par(x.exp)}</div>`).join(""));
-  add("Construindo juntos", par(s.d));
+  add("Frentes de evangelismo 2027", (s.ev || []).filter(e => (e.exp || "").trim() || (e.anx || []).length).map(e => `<div class="it"><b>${esc(e.nome)}</b><small>${esc(fr(e.data, e.fim))}</small>${par(e.exp)}${flsH(e.anx)}</div>`).join(""));
+  add("Agenda ANP 2027", Object.entries(s.sel || {}).sort((x, y) => (AG[x[0]] ? AG[x[0]].d : "").localeCompare(AG[y[0]] ? AG[y[0]].d : "")).map(([i, v]) => AG[i] ? `<div class="it"><b>${esc(AG[i].n)}</b><small>${esc(fr(AG[i].d, AG[i].f))}</small>${par(v) || ((s.selAnx || {})[i] || []).length ? par(v) : `<span class="vz">Marcado, sem comentário</span>`}${flsH((s.selAnx || {})[i])}</div>` : "").join("")
+    + (s.extra || []).filter(x => (x.nome || "").trim() || (x.exp || "").trim() || (x.anx || []).length).map(x => `<div class="it"><b>${esc(x.nome || "Outra atividade")}</b><small>${esc(fr(x.data))}</small>${par(x.exp)}${flsH(x.anx)}</div>`).join(""));
+  add("Construindo juntos", par(s.d) + flsH(s.dAnx));
   const q = new Date(s.termo || s.enviadoEm || Date.now());
   add("Termo de alinhamento 2027", `<p class="tx">Confirmado por ${esc((s.id && s.id.nome) || "")} em ${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.</p>`);
   return B.join("") || `<p class="vz">Enviado sem respostas preenchidas.</p>`;
@@ -591,6 +631,7 @@ async function detalhe(id) {
       if (el.dataset.img) { const im = new Image(); im.src = u; im.alt = ""; im.loading = "lazy"; el.querySelector(".pi").replaceWith(im); }
     } catch (e) { el.removeAttribute("href"); el.title = "Não foi possível abrir"; }
   }
+  for (const au of $("#pDetX").querySelectorAll("audio[data-akey]")) { try { au.src = (await getUrl({path: au.dataset.akey, options: {expiresIn: 3600}})).url.toString(); } catch (e) {} }
 }
 $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
@@ -602,7 +643,7 @@ $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; tr
 $("#pPdf").addEventListener("click", () => window.print());
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
-    vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente"}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
+    vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
   PR = {mulher: {departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
   show("vPainel"); painel(); detalhe("mulher");
 }
