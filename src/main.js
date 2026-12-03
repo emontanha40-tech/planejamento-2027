@@ -214,7 +214,7 @@ function render() {
   <section class="card rv" id="s-a"><div class="step"><b>1</b> Alinhamento estratégico</div>${chips}
     ${oneBox("a.txt", s.a.txt || "", "Escreva aqui suas expectativas, prioridades, metas, orientações, sugestões e direcionamentos para o distrito em 2027…", "anx")}
   </section>
-  ${s.vis.length ? `<section class="card rv" id="s-b"><div class="step"><b>2</b> Sua visita ao distrito</div>${vis}</section>` : ""}
+  ${s.vis.length ? `<section class="card rv" id="s-b"><div class="step"><b>2</b> Sua visita ao Distrito de Ivaiporã</div>${vis}</section>` : ""}
   <section class="card rv" id="s-c"><div class="step"><b>${s.vis.length ? 3 : 2}</b> Frentes de evangelismo 2027</div>${ev}</section>
   <section class="card rv" id="s-d"><div class="step"><b>${s.vis.length ? 4 : 3}</b> Construindo juntos</div>
     <p class="apoio">Sua experiência fortalece nosso trabalho.</p>
