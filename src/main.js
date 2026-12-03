@@ -655,6 +655,23 @@ $("#pDel").addEventListener("click", async e => { const bt = e.currentTarget, id
     try { await client.models.Resposta.delete({id: r.id}, {authMode: "userPool"}); } catch (x) { console.error(x); }
   }
   bt.disabled = false; bt.textContent = "Apagar resposta"; await carregar(); });
+
+/* ===== Deslizar para o lado: troca de departamento (formulário e painel) ===== */
+function swipe(el, fn) {
+  let x0 = 0, y0 = 0, ok = false;
+  el.addEventListener("touchstart", e => { const t = e.target;
+    ok = e.touches.length === 1 && !t.closest(".sl, textarea, input, select, audio, .fls, .auds");
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+  el.addEventListener("touchend", e => { if (!ok) return; ok = false;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) fn(dx < 0 ? 1 : -1); }, {passive: true});
+}
+function vizinho(id, dir) { const i = D.findIndex(d => d[0] === id); return D[(i + dir + D.length) % D.length]; }
+function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; document.body.append(el); }
+  el.textContent = t; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
+swipe($("#vForm"), dir => { if (!cur) return; recStop(); const n = vizinho(cur[0], dir);
+  $("#vForm").dataset.dir = dir; open(n[0]); aviso((dir > 0 ? "" : "‹ ") + n[2] + (dir > 0 ? " ›" : "")); });
+swipe($("#pDet"), dir => { if (!pSel) return; const n = vizinho(pSel, dir); $("#pDet").dataset.dir = dir; detalhe(n[0]); aviso((dir > 0 ? "" : "‹ ") + n[2] + (dir > 0 ? " ›" : "")); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
