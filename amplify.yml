@@ -3,6 +3,7 @@ backend:
   phases:
     preBuild:
       commands:
+        - 'case "$AWS_BRANCH" in piloto*) echo "Branch de piloto: deploy bloqueado de propósito (somente teste local)."; exit 1;; esac'
         - nvm install 22
         - nvm use 22
         - node -v

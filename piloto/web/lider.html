@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Planejamento 2027 · Etapa 1 (PILOTO)</title><link rel="stylesheet" href="/estilo.css"></head>
+<body>
+<div class="faixa">PILOTO · use somente texto fictício · áudio e anexos desativados</div>
+<main>
+  <p class="sub" style="margin:0">Planejamento 2027 · Distrito de Ivaiporã · Etapa 1</p>
+
+  <section id="vEntrada" class="oculto">
+    <h1 id="eDep">Convite</h1>
+    <p class="sub">Para proteger a resposta do seu departamento, enviaremos um código para o e-mail cadastrado no convite: <b id="eMail"></b></p>
+    <div class="card">
+      <button id="bCodigo">Enviar código para este e-mail</button>
+      <div id="eCod" class="oculto">
+        <label for="iCod">Código de 6 dígitos</label>
+        <input id="iCod" class="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        <button id="bEntrar">Entrar</button>
+        <button id="bReenviar" class="sec">Reenviar código</button>
+      </div>
+      <p id="eMsg" class="msg"></p>
+      <p class="aviso">Este link é pessoal. Se alguém encaminhar, o código continua indo só para o e-mail acima.</p>
+    </div>
+  </section>
+
+  <section id="vForm" class="oculto">
+    <h1>O que você espera do pastor no Distrito de Ivaiporã em 2027?</h1>
+    <p class="sub"><span id="fDep"></span> · <span id="fConta"></span></p>
+    <div class="card">
+      <label for="iTexto">Sua resposta</label>
+      <textarea id="iTexto" maxlength="5000" placeholder="Escreva aqui (texto fictício no piloto)"></textarea>
+      <label>Até 3 prioridades</label>
+      <input class="pri" maxlength="200" placeholder="Prioridade 1">
+      <input class="pri" maxlength="200" placeholder="Prioridade 2" style="margin-top:8px">
+      <input class="pri" maxlength="200" placeholder="Prioridade 3" style="margin-top:8px">
+      <p id="fSalvo" class="msg"></p>
+      <button id="bRevisar">Revisar antes de enviar</button>
+    </div>
+    <div class="card" id="fVersoes"></div>
+    <div class="aviso" id="fPriv"></div>
+    <button class="sec" id="bSair">Sair</button>
+  </section>
+
+  <section id="vRevisao" class="oculto">
+    <h1 id="rTit">Revise antes de enviar</h1>
+    <p class="sub">Isto é exatamente o que será registrado.</p>
+    <div class="card" id="rConteudo"></div>
+    <div class="card">
+      <h3>Termo · versão <span id="rTermoV"></span></h3>
+      <div class="termo" id="rTermo"></div>
+      <label class="check"><input type="checkbox" id="rAceite"> Li a resposta completa acima e aceito o termo nesta versão.</label>
+      <div class="linha"><button class="sec" id="bVoltar">Voltar e editar</button><button id="bEnviar" disabled>Enviar e registrar aceite</button></div>
+      <p id="rMsg" class="msg"></p>
+    </div>
+  </section>
+
+  <section id="vComprovante" class="oculto">
+    <h1>Registrado</h1>
+    <p class="sub">Esta é a cópia idêntica do que você aceitou.</p>
+    <div class="card" id="cDoc"></div>
+    <button id="bBaixar">Baixar comprovante assinado (.json)</button>
+    <button class="sec" id="bVoltarForm">Voltar</button>
+  </section>
+</main>
+<script type="module" src="/lider.js"></script>
+</body></html>

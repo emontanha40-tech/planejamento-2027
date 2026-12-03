@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "piloto": "node piloto/servidor.mjs",
+    "piloto:testes": "node --test --test-reporter=spec piloto/testes/nucleo.test.mjs piloto/testes/http.test.mjs",
+    "piloto:verificar": "node piloto/verificar-comprovante.mjs"
   },
   "dependencies": {
     "aws-amplify": "^6.22.2"

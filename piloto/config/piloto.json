@@ -1,0 +1,19 @@
+{
+  "ambiente": "PILOTO",
+  "dadosFicticiosSomente": true,
+  "flags": { "audio": false, "anexos": false, "exportacaoAutomatica": false, "integracoesIA": false },
+  "termoVigente": "2027.1-piloto",
+  "controleInstitucional": {
+    "_leia": "Preencher somente com comprovação. Enquanto algum item estiver false/null, produção fica BLOQUEADA.",
+    "entidadeIndicadaPelaANP": null,
+    "contaDeNuvemDaEntidade": false,
+    "chavesKmsDaEntidade": false,
+    "backupsSobControleDaEntidade": false,
+    "permissoesDeNuvemRevisadas": false,
+    "acessoDeEmpresaEDesenvolvedorRemovido": false
+  },
+  "envioDeEmail": "caixa-local",
+  "assinaturaDoComprovante": "chave-local-ed25519",
+  "carimboDeTempoExterno": false,
+  "rotaPublicaLegadaDesativada": false
+}

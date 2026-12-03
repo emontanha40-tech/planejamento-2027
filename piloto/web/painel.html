@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>Painel do piloto · Etapa 1</title><link rel="stylesheet" href="/estilo.css"></head>
+<body>
+<div class="faixa">PILOTO · painel de teste, separado dos painéis pastoral e administrativo</div>
+<main>
+  <section id="vLogin" class="oculto">
+    <h1>Entrar no painel do piloto</h1>
+    <p class="sub">Pastor ou suporte. O código vai para o e-mail autorizado.</p>
+    <div class="card">
+      <label for="iEmail">E-mail</label><input id="iEmail" type="email" autocomplete="username">
+      <button id="bPedir">Enviar código</button>
+      <div id="lCod" class="oculto"><label for="iCod">Código</label><input id="iCod" class="cod" inputmode="numeric" maxlength="6"><button id="bEntrar">Entrar</button></div>
+      <p id="lMsg" class="msg"></p>
+    </div>
+    <p class="aviso">Ambiente local: veja os códigos na <a href="/dev/caixa" target="_blank">caixa de e-mail simulada</a>.</p>
+  </section>
+
+  <section id="vPastor" class="oculto">
+    <h1>Respostas atribuídas a você</h1><p class="sub" id="pConta"></p>
+    <div id="pLista"></div>
+    <button class="sec" data-sair>Sair</button>
+  </section>
+
+  <section id="vVersao" class="oculto">
+    <h1 id="vTit"></h1><p class="sub" id="vSub"></p>
+    <div class="card" id="vConteudo"></div>
+    <div class="card" id="vAceite"></div>
+    <button class="sec" id="bVolta">Voltar</button>
+  </section>
+
+  <section id="vSuporte" class="oculto">
+    <h1>Suporte · status operacional</h1>
+    <p class="sub">O perfil de suporte não tem acesso ao conteúdo das respostas.</p>
+    <div class="card"><table id="sTab"></table></div>
+    <div class="card"><h3>Pendências para produção</h3><ul id="sBloq"></ul></div>
+    <button class="sec" data-sair>Sair</button>
+  </section>
+</main>
+<script type="module" src="/painel.js"></script>
+</body></html>
