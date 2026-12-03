@@ -612,7 +612,7 @@ function destaques() {
   const prox = AG.filter(e => e.d >= h).sort((a, z) => a.d.localeCompare(z.d));
   const grande = prox.find(e => peso(e) >= 5) || prox[0];
   if (grande) { const dias = Math.max(0, Math.ceil((new Date(grande.d + "T12:00:00") - hoje) / 864e5));
-    S.push(card("c1", "clock", `<span class="k">Contagem regressiva</span><div class="big"><b>${dias}</b><span>dias<br>para</span></div><p class="nm2">${esc(grande.n)}</p><p class="sub">${esc(fr(grande.d, grande.f))}</p>`, "Prepare o distrito")); }
+    S.push(card("c1", "clock", `<span class="k">Contagem</span><div class="big"><b>${dias}</b><span>dias<br>para</span></div><p class="nm2">${esc(grande.n)}</p><p class="sub">${esc(fr(grande.d, grande.f))}</p>${(() => { const sq = prox.filter(e => e !== grande && peso(e) >= 5).slice(0, 3); return sq.length ? `<div class="seq"><small>Na sequência</small>${li(sq)}</div>` : ""; })()}`, "Prepare o distrito")); }
   const conv = prox.filter(convoca).slice(0, 4);
   if (conv.length) S.push(card("c2", "cap", `<span class="k">Convocação</span><h3>Treinamentos e concílios</h3><p class="sub">Reserve na sua agenda pastoral</p>${li(conv)}`, "Presença pastoral"));
   const m1 = (m0 + 1) % 12, mes2 = top(doMes(m1), 4);
@@ -626,7 +626,7 @@ function destaques() {
     cards.forEach((el, k) => { const r = el.getBoundingClientRect(), d = (r.left + r.width / 2 - mid) / r.width, a = Math.min(1, Math.abs(d));
       if (Math.abs(d) < best) { best = Math.abs(d); at = k; }
       if (calma) return;
-      el.style.setProperty("--ry", (-d * 28).toFixed(2) + "deg"); el.style.setProperty("--tz", (-a * 90).toFixed(1) + "px");
+      el.style.setProperty("--ry", (-d * 20).toFixed(2) + "deg"); el.style.setProperty("--tz", (-a * 60).toFixed(1) + "px");
       el.style.setProperty("--sc", (1 - a * .06).toFixed(3)); el.style.setProperty("--br", (1 - a * .35).toFixed(3)); el.style.setProperty("--op", (1 - a * .25).toFixed(3)); });
     cards.forEach((el, k) => el.classList.toggle("on", k === at)); dots.forEach((d, k) => d.classList.toggle("on", k === at)); };
   let raf = 0; box.onscroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(cf); };
