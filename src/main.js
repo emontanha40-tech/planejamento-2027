@@ -592,7 +592,33 @@ function agendaV() {
   $("#agL").innerHTML = ms.map(m => `<h3 class="agmes" id="agm${m}">${MESES[m]}</h3>` + por[m].map(e => `<div class="agr"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}${e.p.length ? `<small>${esc(e.p.map(nomeDep).filter(Boolean).join(" · "))}</small>` : ""}${e.ev ? `<span class="tp ev">Evangelismo</span>` : ""}${e.tr ? `<span class="tp tr">Treinamento</span>` : ""}</span></div>`).join("")).join("");
 }
 function abrirAgenda() { agendaV(); show("vAgenda"); }
-function painel() { $("#pAgN").textContent = `${AG.length} eventos · calendário oficial`;
+/* Destaques: carrossel cinematográfico montado a partir da agenda da ANP */
+const PESO = /campori|congresso|conc[ií]lio|conven[cç][aã]o|santa convoca|batismo|semana|miss[aã]o|integrado|imers[aã]o|vig[ií]lia|ordena|forja|aventuri|dia d|40 dias|recolta|mutir[aã]o/i;
+const peso = e => (e.ev ? 2 : 0) + (e.tr ? 1 : 0) + (e.f ? 2 : 0) + (PESO.test(e.n) ? 3 : 0) + (e.p.length > 2 ? 1 : 0);
+const convoca = e => e.tr && (!e.p.length || e.p.includes("associacao-ministerial") || e.p.includes("presidencia"));
+function destaques() {
+  const box = $("#pDst"); if (!box || !AG.length) return;
+  const hoje = new Date(), h = hoje.toISOString().slice(0, 10), ano = 2027;
+  const m0 = hoje.getFullYear() < ano ? 0 : hoje.getFullYear() > ano ? 11 : hoje.getMonth();
+  const doMes = m => AG.filter(e => +e.d.slice(5, 7) - 1 === m);
+  const top = (L, n) => L.map(e => [e, peso(e)]).sort((a, z) => z[1] - a[1] || a[0].d.localeCompare(z[0].d)).slice(0, n).map(x => x[0]).sort((a, z) => a.d.localeCompare(z.d));
+  const li = L => `<ul>${L.map(e => `<li><b>${dd(e.d).toUpperCase()}</b><span>${esc(e.n)}</span></li>`).join("")}</ul>`;
+  const S = [];
+  const mes1 = top(doMes(m0), 4);
+  if (mes1.length) S.push(`<article class="ds c0"><span class="k">${hoje.getFullYear() < ano ? "Abre o ano" : "Neste mês"}</span><h3>Destaques de ${MESES[m0]}</h3><p class="sub">Os grandes momentos da ANP</p>${li(mes1)}<span class="ft">ANP 2027</span></article>`);
+  const prox = AG.filter(e => e.d >= h).sort((a, z) => a.d.localeCompare(z.d));
+  const grande = prox.find(e => peso(e) >= 5) || prox[0];
+  if (grande) { const dias = Math.max(0, Math.ceil((new Date(grande.d + "T12:00:00") - hoje) / 864e5));
+    S.push(`<article class="ds c1"><span class="k">Contagem regressiva</span><div class="big"><b>${dias}</b><span>dias<br>para</span></div><p class="nm2">${esc(grande.n)}</p><p class="sub">${esc(fr(grande.d, grande.f))}</p><span class="ft">Prepare o distrito</span></article>`); }
+  const conv = prox.filter(convoca).slice(0, 4);
+  if (conv.length) S.push(`<article class="ds c2"><span class="k">Convocação</span><h3>Treinamentos e concílios</h3><p class="sub">Reserve na sua agenda pastoral</p>${li(conv)}<span class="ft">Presença pastoral</span></article>`);
+  const m1 = (m0 + 1) % 12, mes2 = top(doMes(m1), 4);
+  if (mes2.length) S.push(`<article class="ds c3"><span class="k">Já se prepare</span><h3>Vem aí: ${MESES[m1]}</h3><p class="sub">O que está chegando no próximo mês</p>${li(mes2)}<span class="ft">ANP 2027</span></article>`);
+  box.innerHTML = S.join("");
+  $("#pDstD").innerHTML = S.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
+  box.onscroll = () => { const w = box.firstElementChild.offsetWidth + 12, i = Math.round(box.scrollLeft / w); $("#pDstD").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); };
+}
+function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos · calendário oficial`;
   const ids = D.map(d => d[0]), n = ids.filter(i => PR[i]).length;
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
