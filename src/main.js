@@ -715,6 +715,12 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   try { const x = await client.models.Resposta.update({id: r.id, termoPastorEm: new Date().toISOString()}, {authMode: "userPool"}); if (x.errors && x.errors.length) throw new Error(x.errors[0].message); await carregar(); }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
 $("#pAgBtn").addEventListener("click", abrirAgenda);
+// Ferramentas: abre em janela/aba separada e mantém o painel intacto.
+document.querySelectorAll(".fe[data-ext]").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); const nm = a.querySelector(".fn").textContent;
+  const w = window.open(a.href, "_blank");
+  if (w) { try { w.opener = null; } catch (x) {} aviso("Abrindo " + nm + "…"); } else location.href = a.href;
+}));
 $("#agBack").addEventListener("click", () => show("vPainel"));
 $("#agM").addEventListener("click", e => { const b = e.target.closest("[data-agm]"); if (!b) return;
   document.querySelectorAll("#agM button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#agm" + b.dataset.agm).scrollIntoView({behavior: "smooth", block: "start"}); });
