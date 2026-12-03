@@ -605,7 +605,7 @@ function destaques() {
   const top = (L, n) => L.map(e => [e, peso(e)]).sort((a, z) => z[1] - a[1] || a[0].d.localeCompare(z[0].d)).slice(0, n).map(x => x[0]).sort((a, z) => a.d.localeCompare(z.d));
   const li = L => `<ul>${L.map(e => `<li><b>${dd(e.d).toUpperCase()}</b><span>${esc(e.n)}</span></li>`).join("")}</ul>`;
   const EM = {cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'};
-  const OVC = [[212,90,168],[138,92,230],[79,127,224],[45,212,191]];
+  const OVC = [[255,255,255],[169,198,255]];  // branco → azul claro do padrão
   const ovc = t => { const s = t * (OVC.length - 1), i = Math.min(OVC.length - 2, Math.floor(s)), f = s - i, a = OVC[i], b = OVC[i + 1]; return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`; };
   const kick = t => { const L = [...t]; return `<span class="k" aria-label="${esc(t)}">${L.map((c, i) => `<i style="--i:${i};color:${ovc(L.length > 1 ? i / (L.length - 1) : 0)}" aria-hidden="true">${c === " " ? "&nbsp;" : esc(c)}</i>`).join("")}</span>`; };
   const card = (c, ic, inner, ft) => `<article class="ds ${c}"><span class="au1"></span><span class="au2"></span><span class="em"><svg class="emb" aria-hidden="true"><use href="#emb"/></svg></span><div class="ct">${inner}</div><span class="ft"><span>${ft}</span><span>ANP · 2027</span></span></article>`;
