@@ -605,7 +605,7 @@ function destaques() {
   const top = (L, n) => L.map(e => [e, peso(e)]).sort((a, z) => z[1] - a[1] || a[0].d.localeCompare(z[0].d)).slice(0, n).map(x => x[0]).sort((a, z) => a.d.localeCompare(z.d));
   const li = L => `<ul>${L.map(e => `<li><b>${dd(e.d).toUpperCase()}</b><span>${esc(e.n)}</span></li>`).join("")}</ul>`;
   const EM = {cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'};
-  const card = (c, ic, inner, ft) => `<article class="ds ${c}"><span class="au1"></span><span class="au2"></span><span class="au3"></span><span class="gr"></span><span class="bd"></span><span class="em"><svg viewBox="0 0 24 24">${EM[ic]}</svg></span><div class="ct">${inner}</div><span class="ft"><span>${ft}</span><span>ANP · 2027</span></span></article>`;
+  const card = (c, ic, inner, ft) => `<article class="ds ${c}"><span class="au1"></span><span class="au2"></span><span class="em"><svg viewBox="0 0 24 24">${EM[ic]}</svg></span><div class="ct">${inner}</div><span class="ft"><span>${ft}</span><span>ANP · 2027</span></span></article>`;
   const S = [];
   const mes1 = top(doMes(m0), 4);
   if (mes1.length) S.push(card("c0", "spark", `<span class="k">${hoje.getFullYear() < ano ? "Abre o ano" : "Neste mês"}</span><h3>Destaques de ${MESES[m0]}</h3><p class="sub">Os grandes momentos da ANP</p>${li(mes1)}`, "Destaques"));
@@ -627,9 +627,9 @@ function destaques() {
       if (Math.abs(d) < best) { best = Math.abs(d); at = k; }
       if (calma) return;
       el.style.setProperty("--ry", (-d * 20).toFixed(2) + "deg"); el.style.setProperty("--tz", (-a * 60).toFixed(1) + "px");
-      el.style.setProperty("--sc", (1 - a * .06).toFixed(3)); el.style.setProperty("--br", (1 - a * .35).toFixed(3)); el.style.setProperty("--op", (1 - a * .25).toFixed(3)); });
+      el.style.setProperty("--sc", (1 - a * .05).toFixed(3)); el.style.setProperty("--dim", (a * .45).toFixed(3)); });
     cards.forEach((el, k) => el.classList.toggle("on", k === at)); dots.forEach((d, k) => d.classList.toggle("on", k === at)); };
-  let raf = 0; box.onscroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(cf); };
+  let raf = 0; box.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; cf(); }); }, {passive: true});
   requestAnimationFrame(() => requestAnimationFrame(cf));
 }
 function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos · calendário oficial`;
