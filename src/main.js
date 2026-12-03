@@ -198,13 +198,12 @@ function render() {
     </article>`).join("") : "";
 
   const pdm = true ? `<section class="card rv" id="s-p"><div class="step"><b>PDM</b> Plano de Desenvolvimento Ministerial</div>
-    <p class="hint">Prioridades e compromissos pastorais que já seguimos. Use se quiser:</p>
+    <p class="pdmc">Estas são as <b>12 áreas de competência pastoral</b> às quais me comprometo a dedicar meu ministério, reconhecendo que é isso que a administração da ANP espera da minha atuação no distrito.<span>— Pr. Eduardo Montanha</span></p>
     <div class="sl" id="sl">${PDM.map(([t, l], i) => `<button type="button" class="sli" data-pd="${i}" aria-pressed="${i in s.pdmSel}"><span class="n">${i+1}</span><span class="ok">${ic("check")}</span><b>${t}</b><span class="l">${l}</span></button>`).join("")}</div>
     <div class="slc"><button type="button" class="sb" data-sl="-1" aria-label="Anterior">${ic("x").replace(I.x,'<path d="M15 6l-6 6 6 6"/>')}</button><span id="slp">1–2 de 12</span><button type="button" class="sb" data-sl="1" aria-label="Próximo">${ic("x").replace(I.x,'<path d="M9 6l6 6-6 6"/>')}</button></div>
     <label class="f" for="pdq">A quais destas prioridades você gostaria que o Pr. Eduardo dedicasse atenção especial?</label>
     <p class="hint">Toque nos cartões ou digite o nome.</p>
     <div class="pdbox"><div id="pdl"></div><input class="t pdq" id="pdq" placeholder="Digite: comunhão, visitação…" autocomplete="off"><div class="pds" id="pds"></div></div>
-    ${fld("", "pdm", "Algo mais além dessas prioridades?", s.pdm || "", "")}
   </section>` : "";
   $("#form").innerHTML = pdm + `
   ${LIDER[d[0]] ? "" : `<section class="card rv" id="s-id"><div class="step"><b>✎</b> Seu nome</div>
