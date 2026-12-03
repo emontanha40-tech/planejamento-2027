@@ -14,6 +14,7 @@ const schema = a.schema({
       dados: a.json(),
       anexos: a.json(),
       enviadoEm: a.datetime(),
+      termoPastorEm: a.datetime(),
     })
     .authorization((allow) => [allow.guest().to(['create']), allow.group('ADMIN')]),
 });

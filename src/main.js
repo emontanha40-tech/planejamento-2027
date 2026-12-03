@@ -372,7 +372,6 @@ function open(id) { recStop();
   const art = /^(Desbravadores)/.test(d[2]) ? "dos" : /^(Publicações)/.test(d[2]) ? "das" : /^(Ministério|Evangelismo|Serviço)/.test(d[2]) ? "do" : "da";
   $("#tDep").textContent = art + " " + d[2]; $("#sDep").textContent = d[2];
   const nmL = LIDER[id] || "líder do departamento"; document.querySelectorAll(".tNome").forEach(x => x.textContent = nmL);
-  $("#tPro").textContent = FEM.has(LIDER[id]) ? "procurada" : LIDER[id] ? "procurado" : "procurado(a)";
   $("#fTitle").innerHTML = `O que você espera do <b>Pr. Eduardo</b> no Distrito de Ivaiporã em 2027?`;
   if (LIDER[id]) { const s = document.createElement("span"); s.className = "ld"; s.textContent = LIDER[id]; $("#fDep").append(s); }
    $("#tOk").checked = false; $("#bSend").disabled = true;
@@ -410,7 +409,7 @@ function texto() {
   if (allAnx(s).length) L.push("", "*ANEXOS*", ...allAnx(s).map(n => "• " + n));
   const qd = new Date(s.termo || Date.now());
   L.push("", "*TERMO DE ALINHAMENTO 2027*", `Confirmado por ${s.id.nome.trim()} em ${qd.toLocaleDateString("pt-BR")} às ${qd.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"})}.`,
-    `Eu, ${s.id.nome.trim()}, responsável pela área de ${dep}, registro que fui ${FEM.has(s.id.nome.trim()) ? "procurada" : "procurado"} pelo Pr. Eduardo Montanha, do Distrito de Ivaiporã, para alinhar o que espero do distrito em 2027. Confirmo que estas contribuições expressam as orientações do meu departamento e reconheço o compromisso do Pr. Eduardo de trabalhar alinhado a elas ao longo do ano.`);
+    `Eu, ${s.id.nome.trim()}, responsável pela área de ${dep}, e o Pr. Eduardo Montanha, do Distrito de Ivaiporã, construímos juntos este alinhamento para 2027. Confirmo que estas contribuições expressam as orientações do meu departamento. Este termo é firmado pelas duas partes: pelo departamento, ao enviar, e pelo Pr. Eduardo, ao recebê-lo, assumindo o compromisso de trabalharmos alinhados ao longo do ano.`);
   return L.join("\n");
 }
 
@@ -596,7 +595,7 @@ function painel() { pAgenda();
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
   $("#pGrid").innerHTML = D.map((d, i) => { const r = PR[d[0]];
-    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st">${r ? "Respondeu · " + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : "Pendente"}</span></button>`; }).join("");
+    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : "Pendente"}</span></button>`; }).join("");
   const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
   const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
   $("#pBars").innerHTML = top.length ? top.map(([f, v]) => `<div class="br"><span>${esc(f)}</span><div class="tr"><i style="width:${v / mx * 100}%"></i></div><em>${v}</em></div>`).join("") : `<p class="empty">Aparece assim que chegarem respostas com prioridades.</p>`;
@@ -606,7 +605,7 @@ const tx = t => String(t || "").replace(/\*/g, "").replace(/_([^_]+):_/g, "$1:")
 const par = v => v && String(v).trim() ? `<p class="tx">${esc(String(v).trim())}</p>` : "";
 const flsH = (A0) => { const T = (A0 || []).filter(a => typeof a === "object" && a.k), au = T.filter(a => /^audio\//.test(a.t || "")), L = T.filter(a => !/^audio\//.test(a.t || ""));
   return (au.length ? `<div class="auds">${au.map(a => `<div class="au"><span>Áudio${a.d ? " · " + Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : ""}</span><audio controls preload="none" data-akey="${esc(a.k)}"></audio><a href="#" data-key="${esc(a.k)}" target="_blank" rel="noopener">Baixar</a></div>`).join("")}</div>` : "") + (L.length ? `<div class="fls">${L.map(a => `<a href="#" data-key="${esc(a.k)}" data-img="${/^image\//.test(a.t || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.n) ? 1 : ""}" target="_blank" rel="noopener"><span class="pi">${/\.pdf$/i.test(a.n) ? "PDF" : "IMG"}</span><span>${esc(a.n)}</span></a>`).join("")}</div>` : ""); };
-function blocos(s) {
+function blocos(s, r) {
   const B = [], add = (t, h) => { if (h && h.trim()) B.push(`<div class="rb"><h4>${t}</h4>${h}</div>`); };
   const pk = Object.keys(s.pdmSel || {}).map(Number).sort((a, z) => a - z);
   add("Plano de Desenvolvimento Ministerial", pk.map(i => `<div class="it"><b>${i + 1}. ${esc(PDM[i] ? PDM[i][0] : "")}</b>${par(s.pdmSel[i])}${flsH((s.pdmSelAnx || {})[i])}</div>`).join("") + ((s.pdm && s.pdm.trim()) || (s.pdmAnx || []).length ? `<div class="it"><small>Além dessas prioridades</small>${par(s.pdm)}${flsH(s.pdmAnx)}</div>` : ""));
@@ -617,7 +616,8 @@ function blocos(s) {
     + (s.extra || []).filter(x => (x.nome || "").trim() || (x.exp || "").trim() || (x.anx || []).length).map(x => `<div class="it"><b>${esc(x.nome || "Outra atividade")}</b><small>${esc(fr(x.data))}</small>${par(x.exp)}${flsH(x.anx)}</div>`).join(""));
   add("Construindo juntos", par(s.d) + flsH(s.dAnx));
   const q = new Date(s.termo || s.enviadoEm || Date.now());
-  add("Termo de alinhamento 2027", `<p class="tx">Confirmado por ${esc((s.id && s.id.nome) || "")} em ${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.</p>`);
+  const tp = r && r.termoPastorEm;
+  add("Termo de alinhamento 2027", termoAss(s, r) + (r && !tp ? `<button type="button" class="send sm" data-assinar="1">Assinar o termo como Pr. Eduardo</button>` : ""));
   return B.join("") || `<p class="vz">Enviado sem respostas preenchidas.</p>`;
 }
 async function detalhe(id) {
@@ -627,7 +627,7 @@ async function detalhe(id) {
   $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = false;
   const q = new Date(r.enviadoEm || r.createdAt), s = js(r.dados) || {};
   $("#pDetM").textContent = `${r.liderNome || ""} · enviado em ${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}${NENV[id] > 1 ? ` · ${NENV[id]} envios (mostrando o mais recente)` : ""}`;
-  $("#pDetX").innerHTML = blocos(s);
+  $("#pDetX").innerHTML = blocos(s, r);
   for (const el of $("#pDetX").querySelectorAll("a[data-key]")) {
     try { const u = (await getUrl({path: el.dataset.key, options: {expiresIn: 3600}})).url.toString(); el.href = u;
       if (el.dataset.img) { const im = new Image(); im.src = u; im.alt = ""; im.loading = "lazy"; el.querySelector(".pi").replaceWith(im); }
@@ -642,7 +642,32 @@ $("#pOut").addEventListener("click", async () => { await signOut().catch(() => {
 $("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
-$("#pPdf").addEventListener("click", () => window.print());
+const dh = v => { const q = new Date(v); return `${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`; };
+function termoAss(s, r) {
+  const ass = (nm, papel, dt) => `<div class="ass${dt ? " feito" : ""}"><b>${esc(nm)}</b><small>${esc(papel)}</small><span>${dt ? "Aceite eletrônico em " + dh(dt) : "Aguardando aceite"}</span></div>`;
+  const d = D.find(x => x[0] === (r && r.departamentoId));
+  return `<div class="asss">${ass((s.id && s.id.nome) || (r && r.liderNome) || "Líder", d ? d[2] : "Departamento", s.termo || (r && r.enviadoEm))}${ass("Pr. Eduardo Montanha", "Pastor do Distrito de Ivaiporã", r && r.termoPastorEm)}</div>`;
+}
+function imprimirTermo() {
+  const r = PR[pSel]; if (!r) return; const s = js(r.dados) || {}, d = D.find(x => x[0] === r.departamentoId), dep = d ? d[2] : r.departamento || "";
+  const art = /^(Desbravadores)/.test(dep) ? "dos" : /^(Publicações)/.test(dep) ? "das" : /^(Ministério|Evangelismo|Serviço)/.test(dep) ? "do" : "da", nm = esc((s.id && s.id.nome) || r.liderNome || "");
+  $("#printArea").innerHTML = `<div class="pa">
+    <div class="ph"><img src="/assets/anp-logo-azul.png" alt=""><div><h1>TERMO DE ALINHAMENTO 2027</h1><small>${esc(dep.toUpperCase())} · DISTRITO DE IVAIPORÃ</small></div></div>
+    <p class="pt2">Eu, <b>${nm}</b>, responsável pela área ${art} <b>${esc(dep)}</b>, e o <b>Pr. Eduardo Montanha</b>, do Distrito de Ivaiporã, construímos juntos este alinhamento para 2027: metas, prioridades, visitas, frentes de evangelismo, treinamentos e atividades do calendário da ANP.</p>
+    <p class="pt2">Confirmo que estas contribuições expressam as orientações do meu departamento. Este termo é firmado pelas duas partes, assumindo o compromisso de trabalharmos alinhados ao longo do ano.</p>
+    ${blocos(s).replace(/<div class="rb"><h4>Termo de alinhamento 2027<\/h4>[\s\S]*$/, "")}
+    ${termoAss(s, r)}
+    <p class="cod">Registro nº ${esc(String(r.id).slice(0, 8).toUpperCase())} · Documento gerado em ${dh(Date.now())} · Planejamento 2027 · Distrito de Ivaiporã · Associação Norte Paranaense</p></div>`;
+  document.body.classList.add("pt");
+  const fim = () => { document.body.classList.remove("pt"); window.removeEventListener("afterprint", fim); };
+  window.addEventListener("afterprint", fim); setTimeout(() => window.print(), 150);
+}
+$("#pPdf").addEventListener("click", imprimirTermo);
+$("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[data-assinar]"); if (!b) return; const r = PR[pSel]; if (!r) return;
+  if (!b.dataset.c) { b.dataset.c = 1; b.textContent = "Toque de novo para confirmar sua assinatura"; setTimeout(() => { if (b.isConnected) { delete b.dataset.c; b.textContent = "Assinar o termo como Pr. Eduardo"; } }, 3500); return; }
+  b.disabled = true; b.textContent = "Assinando…";
+  try { const x = await client.models.Resposta.update({id: r.id, termoPastorEm: new Date().toISOString()}, {authMode: "userPool"}); if (x.errors && x.errors.length) throw new Error(x.errors[0].message); await carregar(); }
+  catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
 $("#pAd").innerHTML = `<option value="">Todos os departamentos</option>` + D.map(d => `<option value="${d[0]}">${esc(d[2])}</option>`).join("");
 ["pAq", "pAd", "pAf"].forEach(k => $("#" + k).addEventListener("input", () => { $("#pAl").dataset.all = ""; pAgenda(); }));
 $("#pAl").addEventListener("click", e => { if (e.target.closest("[data-pmore]")) { $("#pAl").dataset.all = "1"; pAgenda(); } });
@@ -675,7 +700,7 @@ swipe($("#pDet"), dir => { if (!pSel) return; const n = vizinho(pSel, dir); $("#
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
-  PR = {mulher: {departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
+  PR = {mulher: {id: "a1b2c3d4-9999", departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
   show("vPainel"); painel(); detalhe("mulher");
 }
 
