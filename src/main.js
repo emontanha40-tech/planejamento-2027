@@ -640,6 +640,7 @@ function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos 
     return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : "Pendente"}</span></button>`; }).join("");
   const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
   const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
+  $("#pTop").hidden = !top.length;
   $("#pBars").innerHTML = top.length ? top.map(([f, v]) => `<div class="br"><span>${esc(f)}</span><div class="tr"><i style="width:${v / mx * 100}%"></i></div><em>${v}</em></div>`).join("") : `<p class="empty">Aparece assim que chegarem respostas com prioridades.</p>`;
   if (pSel) detalhe(pSel);
 }
