@@ -608,7 +608,7 @@ function destaques() {
   const OVC = [[212,90,168],[138,92,230],[79,127,224],[45,212,191]];
   const ovc = t => { const s = t * (OVC.length - 1), i = Math.min(OVC.length - 2, Math.floor(s)), f = s - i, a = OVC[i], b = OVC[i + 1]; return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`; };
   const kick = t => { const L = [...t]; return `<span class="k" aria-label="${esc(t)}">${L.map((c, i) => `<i style="--i:${i};color:${ovc(L.length > 1 ? i / (L.length - 1) : 0)}" aria-hidden="true">${c === " " ? "&nbsp;" : esc(c)}</i>`).join("")}</span>`; };
-  const card = (c, ic, inner, ft) => `<article class="ds ${c}"><span class="au1"></span><span class="au2"></span><span class="em"><svg viewBox="0 0 24 24">${EM[ic]}</svg></span><div class="ct">${inner}</div><span class="ft"><span>${ft}</span><span>ANP · 2027</span></span></article>`;
+  const card = (c, ic, inner, ft) => `<article class="ds ${c}"><span class="au1"></span><span class="au2"></span><span class="em"><svg class="emb" aria-hidden="true"><use href="#emb"/></svg></span><div class="ct">${inner}</div><span class="ft"><span>${ft}</span><span>ANP · 2027</span></span></article>`;
   const S = [];
   const mes1 = top(doMes(m0), 4);
   if (mes1.length) S.push(card("c0", "spark", `${kick(hoje.getFullYear() < ano ? "Abre o ano" : "Neste mês")}<h3>Destaques de ${MESES[m0]}</h3><p class="sub">Os grandes momentos da ANP</p>${li(mes1)}`, "Destaques"));
