@@ -372,7 +372,7 @@ function open(id) { recStop();
   const art = /^(Desbravadores)/.test(d[2]) ? "dos" : /^(Publicações)/.test(d[2]) ? "das" : /^(Ministério|Evangelismo|Serviço)/.test(d[2]) ? "do" : "da";
   $("#tDep").textContent = art + " " + d[2]; $("#sDep").textContent = d[2];
   const nmL = LIDER[id] || "líder do departamento"; document.querySelectorAll(".tNome").forEach(x => x.textContent = nmL);
-  $("#fTitle").innerHTML = `O que você espera do <b>Pr. Eduardo</b> no Distrito de Ivaiporã em 2027?`;
+  $("#fTitle").innerHTML = `Como seu departamento e o <b>Pr. Eduardo</b> podem caminhar alinhados no Distrito de Ivaiporã em 2027?`;
   if (LIDER[id]) { const s = document.createElement("span"); s.className = "ld"; s.textContent = LIDER[id]; $("#fDep").append(s); }
    $("#tOk").checked = false; $("#bSend").disabled = true;
   $("#err").hidden = true; $("#saved").textContent = st.enviado ? "Enviado · pode editar e reenviar" : "";
