@@ -5,7 +5,7 @@
 import fs from "node:fs";
 
 export const IMUTAVEIS = new Set(["versoes", "aceites", "auditoria", "comprovantes"]);
-const MUTAVEIS = new Set(["contas", "departamentos", "convites", "codigos", "sessoes", "rascunhos", "limites", "config"]);
+const MUTAVEIS = new Set(["contas", "departamentos", "convites", "codigos", "sessoes", "rascunhos", "limites", "config", "caixa", "devconvites"]);
 
 const congelar = (o) => {
   if (o && typeof o === "object") { Object.values(o).forEach(congelar); Object.freeze(o); }
@@ -14,9 +14,13 @@ const congelar = (o) => {
 
 export class ErroImutavel extends Error {}
 
-export function criarArmazenamento({ arquivo } = {}) {
-  let dados = {};
-  if (arquivo && fs.existsSync(arquivo)) dados = JSON.parse(fs.readFileSync(arquivo, "utf8"));
+/**
+ * inicial: dados já carregados (ex.: do DynamoDB). aoGravar(op): recebe cada alteração
+ * { tipo: "gravar" | "apagar" | "inserir", c, chave, valor } para ser persistida fora da memória.
+ */
+export function criarArmazenamento({ arquivo, inicial, aoGravar = () => {} } = {}) {
+  let dados = inicial ? structuredClone(inicial) : {};
+  if (!inicial && arquivo && fs.existsSync(arquivo)) dados = JSON.parse(fs.readFileSync(arquivo, "utf8"));
   for (const c of [...IMUTAVEIS, ...MUTAVEIS]) dados[c] ??= {};
   for (const c of IMUTAVEIS) Object.values(dados[c]).forEach(congelar);
 
@@ -30,18 +34,18 @@ export function criarArmazenamento({ arquivo } = {}) {
     /** Só para coleções mutáveis (rascunho, sessão, convite...). */
     gravar(c, chave, valor) {
       if (IMUTAVEIS.has(c)) throw new ErroImutavel(`"${c}" é somente inserção.`);
-      col(c)[chave] = structuredClone(valor); persistir();
+      col(c)[chave] = structuredClone(valor); persistir(); aoGravar({ tipo: "gravar", c, chave, valor: structuredClone(valor) });
     },
     apagar(c, chave) {
       if (IMUTAVEIS.has(c)) throw new ErroImutavel(`"${c}" não permite exclusão.`);
-      delete col(c)[chave]; persistir();
+      delete col(c)[chave]; persistir(); aoGravar({ tipo: "apagar", c, chave });
     },
 
     /** Inserção única: se a chave já existe, recusa (nada é sobrescrito). */
     inserirImutavel(c, chave, valor) {
       if (!IMUTAVEIS.has(c)) throw new Error(`"${c}" não é coleção imutável.`);
       if (Object.hasOwn(col(c), chave)) throw new ErroImutavel(`Registro ${c}/${chave} já existe e não pode ser sobrescrito.`);
-      col(c)[chave] = congelar(structuredClone(valor)); persistir();
+      col(c)[chave] = congelar(structuredClone(valor)); persistir(); aoGravar({ tipo: "inserir", c, chave, valor: structuredClone(valor) });
     },
 
     /** Apenas para testes de adulteração: devolve a referência interna. */

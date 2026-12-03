@@ -1,15 +1,11 @@
-// Carrega configuração, termo vigente e aviso de privacidade; lista os bloqueios de produção.
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+// Configuração, termo vigente e aviso de privacidade (vindos de embutidos.mjs); lista os bloqueios de produção.
 import { sha256 } from "./cripto.mjs";
-
-const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "config");
-const json = (f) => JSON.parse(fs.readFileSync(path.join(DIR, f), "utf8"));
+import * as E from "../embutidos.mjs";
 
 export function carregarConfig() {
-  const piloto = json("piloto.json"), privacidade = json("privacidade.json");
-  const texto = fs.readFileSync(path.join(DIR, "termos", piloto.termoVigente + ".md"), "utf8");
+  const piloto = structuredClone(E.piloto), privacidade = structuredClone(E.privacidade);
+  const texto = E.termos[piloto.termoVigente];
+  if (!texto) throw new Error("Termo vigente não encontrado.");
   return { piloto, privacidade, termo: { versao: piloto.termoVigente, texto, hash: sha256(texto) } };
 }
 
@@ -26,8 +22,8 @@ export function bloqueiosDeProducao({ piloto, privacidade, termo }) {
   const faltam = Object.entries(privacidade).filter(([k, v]) => !k.startsWith("_") && (v === null || v === "")).map(([k]) => k);
   if (faltam.length) b.push(`Aviso de privacidade sem confirmação da ANP: ${faltam.join(", ")}.`);
   if (termo.texto.startsWith("MINUTA")) b.push("Termo ainda é minuta; falta texto aprovado pela ANP.");
-  if (piloto.envioDeEmail === "caixa-local") b.push("Envio de e-mail é simulado (caixa local); falta provedor (ex.: SES) com domínio institucional verificado.");
-  if (piloto.assinaturaDoComprovante === "chave-local-ed25519") b.push("Comprovante assinado com chave local do piloto; falta chave no KMS da entidade.");
+  if (piloto.envioDeEmail === "caixa-local") b.push("Envio de e-mail é simulado (caixa de teste); falta provedor (ex.: SES) com domínio institucional verificado.");
+  if (piloto.assinaturaDoComprovante === "chave-local-ed25519") b.push("Comprovante assinado com chave do piloto guardada no próprio banco; falta chave no KMS da entidade.");
   if (!piloto.carimboDeTempoExterno) b.push("Sem carimbo de tempo externo nem registro fora do banco; a integridade hoje depende do próprio servidor.");
   if (!piloto.rotaPublicaLegadaDesativada) b.push("Rota pública atual (Resposta: visitante pode criar) ainda existe; precisa ser desativada para a Etapa 1 antes de produção.");
   if (piloto.dadosFicticiosSomente) b.push("Ambiente configurado como piloto (somente dados fictícios).");

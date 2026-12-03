@@ -1,9 +1,17 @@
 # Piloto de segurança · Etapa 1 (consulta aos departamentos)
 
-Branch: `piloto-seguranca-etapa1`. Só roda **localmente**, com **dados fictícios**. A branch tem uma trava no `amplify.yml` que faz o build falhar se a Amplify tentar publicá-la.
-Nada aqui altera o app atual, o painel pastoral ou o painel administrativo. Tudo fica dentro da pasta `piloto/`, além de 3 scripts no `package.json` e da trava.
+Branch: `piloto-seguranca-etapa1`. Roda localmente ou no ambiente de teste da AWS descrito abaixo, sempre com **dados fictícios**.
+Nada aqui altera o app atual, o painel pastoral ou o painel administrativo. Tudo fica dentro da pasta `piloto/` e de `amplify/functions/piloto/`, mais alguns ajustes no `backend.ts`, no `amplify.yml` e nos scripts do `package.json`.
 
-## Como abrir o ambiente de teste
+## Ambiente de teste na AWS (autorizado pelo Pr. Eduardo em 03/12/2026)
+
+- A branch `piloto-seguranca-etapa1` publica **apenas** o piloto: uma função Lambda com endereço próprio e uma tabela DynamoDB só dele. O app principal **não** é publicado nessa branch.
+- O site inteiro pede senha antes de qualquer coisa (usuário: `piloto`). O repositório guarda só o hash da senha.
+- Os dados são fictícios. A caixa de e-mail simulada (`/dev/caixa`) mostra os códigos, por isso o ambiente serve para demonstração, não para provar a proteção contra link encaminhado. Essa prova está nos testes automáticos.
+- **Para remover tudo:** no console da Amplify, apague a branch `piloto-seguranca-etapa1`. Isso apaga a função, a tabela e os dados fictícios.
+- **Limitação do ambiente de teste:** os registros ficam numa tabela só, e por isso a imutabilidade é garantida pela condição de gravação e pelo código, não pelo IAM. Em produção, versões, aceites e trilha vão para tabelas separadas, sem permissão de alterar nem apagar.
+
+## Como abrir o ambiente de teste local
 
 ```bash
 git checkout piloto-seguranca-etapa1
@@ -56,7 +64,7 @@ Contas fictícias (domínio `.test`, que não entrega e-mail real):
    - Áudio, anexos, exportação automática e integrações de IA estão desligados, e o servidor recusa esses campos.
    - O aviso de privacidade tem os campos prontos em `config/privacidade.json`, todos vazios para a ANP preencher.
 
-## Verificações que passaram (16/16)
+## Verificações que passaram (18/18)
 
 - Convite recebido e validado pelo destinatário (com código de uso único e expiração).
 - Link encaminhado não libera acesso: o código vai para o dono, as tentativas são limitadas e o bloqueio acontece.

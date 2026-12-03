@@ -8,8 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "piloto": "node piloto/servidor.mjs",
-    "piloto:testes": "node --test --test-reporter=spec piloto/testes/nucleo.test.mjs piloto/testes/http.test.mjs",
-    "piloto:verificar": "node piloto/verificar-comprovante.mjs"
+    "piloto:testes": "node piloto/gerar-embutidos.mjs --conferir && node --test --test-reporter=spec piloto/testes/nucleo.test.mjs piloto/testes/http.test.mjs piloto/testes/lambda.test.mjs",
+    "piloto:verificar": "node piloto/verificar-comprovante.mjs",
+    "piloto:embutir": "node piloto/gerar-embutidos.mjs"
   },
   "dependencies": {
     "aws-amplify": "^6.22.2"
@@ -18,6 +19,7 @@
     "@aws-amplify/backend": "^1.25.1",
     "@aws-amplify/backend-cli": "^1.10.1",
     "@aws-sdk/client-cognito-identity-provider": "^3.1184.0",
+    "@aws-sdk/client-dynamodb": "^3.1184.0",
     "@types/aws-lambda": "^8.10.164",
     "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
