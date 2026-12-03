@@ -200,10 +200,10 @@ function render() {
   const pdm = true ? `<section class="card rv" id="s-p"><div class="step"><b>PDM</b> Plano de Desenvolvimento Ministerial</div>
     <p class="pdmc">Entendo que os <b>12 cartões abaixo</b> resumem as prioridades e os compromissos pastorais do Plano de Desenvolvimento Ministerial. Reconheço cada um deles e estou disposto a cumpri-los no meu ministério.<span>— Pr. Eduardo Montanha</span></p>
     <div class="sl" id="sl">${PDM.map(([t, l], i) => `<button type="button" class="sli" data-pd="${i}" aria-pressed="${i in s.pdmSel}"><span class="n">${i+1}</span><span class="ok">${ic("check")}</span><b>${t}</b><span class="l">${l}</span></button>`).join("")}</div>
-    <div class="slc"><button type="button" class="sb" data-sl="-1" aria-label="Anterior">${ic("x").replace(I.x,'<path d="M15 6l-6 6 6 6"/>')}</button><span id="slp">1–2 de 12</span><button type="button" class="sb" data-sl="1" aria-label="Próximo">${ic("x").replace(I.x,'<path d="M9 6l6 6-6 6"/>')}</button></div>
+    <div class="slc"><button type="button" class="sb" data-sl="-1" aria-label="Anterior">${ic("x").replace(I.x,'<path d="M15 6l-6 6 6 6"/>')}</button><button type="button" class="sb" data-sl="1" aria-label="Próximo">${ic("x").replace(I.x,'<path d="M9 6l6 6-6 6"/>')}</button></div>
     <label class="f" for="pdq">A quais destas prioridades você gostaria que o Pr. Eduardo dedicasse atenção especial?</label>
-    <p class="hint">Toque nos cartões ou digite o nome.</p>
-    <div class="pdbox"><div id="pdl"></div><input class="t pdq" id="pdq" placeholder="Digite: comunhão, visitação…" autocomplete="off"><div class="pds" id="pds"></div></div>
+    <p class="hint">Toque nos cartões para marcar.</p>
+    <div id="pdl"></div>
     <label class="f">Quer acrescentar algo além dessas 12 competências?</label>
     ${oneBox("pdm", s.pdm || "", "Escreva aqui o que mais você espera do Pr. Eduardo além dessas competências: prioridades, orientações, sugestões…", "pdmAnx")}
   </section>` : "";
@@ -221,8 +221,8 @@ function render() {
     ${qk("d", "d")}${ta("d", s.d, D_F, 3)}${audW("dAnx")}
   </section>`;
   agenda(); extras(); pdl(); anx(); progress(); fx();
-  const sl = $("#sl"); if (sl) { const up = () => { const w = sl.firstElementChild.offsetWidth + 10, i = Math.round(sl.scrollLeft / w), v = Math.max(1, Math.round(sl.clientWidth / w));
-    $("#slp").textContent = `${i+1}–${Math.min(i+v, 12)} de 12`; }; sl.addEventListener("scroll", up, {passive:true}); up(); }
+  const sl = $("#sl"); if (sl) { const up = () => { const a = sl.scrollLeft <= 4, z = sl.scrollLeft + sl.clientWidth >= sl.scrollWidth - 4;
+    document.querySelectorAll("#s-p [data-sl]").forEach(b => b.disabled = b.dataset.sl === "-1" ? a : z); }; sl.addEventListener("scroll", up, {passive:true}); up(); }
 }
 let fl = "dep";
 const PH = {exp:"O que você espera do distrito em 2027…",pri:"O que não pode ficar de fora…",met:"Números ou resultados esperados…",ori:"Como o trabalho deve ser feito…",sug:"Ideias práticas para o distrito…",dir:"Linhas de ação do departamento…",
