@@ -242,15 +242,19 @@ function getP(p) { const k = p.split("."); let o = st; while (k.length) o = o ==
 function getA(p, s0) { const k = p.split("."); let o = s0 || st; while (k.length > 1) { const x = k.shift(); o[x] = o[x] || {}; o = o[x]; } o[k[0]] = o[k[0]] || []; return o[k[0]]; }
 function upW(p) { return `<div class="anxL" data-ab="${p}"></div><label class="add upl"><input type="file" data-up="${p}" accept="application/pdf,image/*" multiple>${ic("add")}Adicionar foto ou PDF</label>`; }
 const anN = a => typeof a === "string" ? a : a.n;
-function anx() { document.querySelectorAll("#form [data-ab]").forEach(box => { const p = box.dataset.ab, A = getA(p);
+const durA = a => a.d ? Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : "";
+function anx() { const fo = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.axn ? [document.activeElement.dataset.axn, document.activeElement.selectionStart] : null;
+  anx0(); if (fo) { const el = document.querySelector(`[data-axn="${fo[0]}"]`); if (el) { el.focus(); try { el.setSelectionRange(fo[1], fo[1]); } catch (x) {} } } }
+function anx0() { document.querySelectorAll("#form [data-ab]").forEach(box => { const p = box.dataset.ab, A = getA(p);
   box.innerHTML = A.map((a, i) => { const n = anN(a), stt = typeof a === "string" ? "" : a.err ? `<span class="st bad">Falhou</span>` : !a.k ? `<span class="st">Enviando ${a.up || 0}%</span>` : `<span class="st">${ic("check")}</span>`;
     const au = typeof a === "object" && /^audio\//.test(a.t || "");
-    return `<div class="ax${au ? " aud" : ""}"><span class="ai">${au ? MIC : ic(/\.pdf$/i.test(n) ? "book" : "cal")}</span><span class="an">${esc(au ? "Áudio " + (a.d ? Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : "") : n)}</span>${stt}<button type="button" class="rm" data-rma="${p}|${i}" aria-label="Remover anexo">${ic("x")}</button></div>`; }).join(""); }); }
+    if (au) return `<div class="ax aud"><span class="ai eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="an"><input class="axn" data-axn="${p}|${i}" maxlength="60" placeholder="Dar um nome ao áudio" value="${esc(a.titulo || "")}" aria-label="Nome do áudio"><small>Áudio${durA(a) ? " · " + durA(a) : ""}</small></span>${stt}<button type="button" class="rm" data-rma="${p}|${i}" aria-label="Remover áudio">${ic("x")}</button></div>`;
+    return `<div class="ax"><span class="ai">${ic(/\.pdf$/i.test(n) ? "book" : "cal")}</span><span class="an">${esc(n)}</span>${stt}<button type="button" class="rm" data-rma="${p}|${i}" aria-label="Remover anexo">${ic("x")}</button></div>`; }).join(""); }); }
 function todosAnx(s) { const L = [], put = (A, b) => (A || []).forEach(a => L.push([a, b]));
   put(s.anx, "alinhamento"); (s.vis || []).forEach((v, i) => put(v.anx, "visita:" + i)); (s.ev || []).forEach(e => put(e.anx, "frente:" + e.nome));
   Object.entries(s.selAnx || {}).forEach(([i, A]) => put(A, "agenda:" + i)); (s.extra || []).forEach((x, i) => put(x.anx, "outra:" + i));
   put(s.pdmAnx, "pdm"); Object.entries(s.pdmSelAnx || {}).forEach(([i, A]) => put(A, "pdm:" + i)); put(s.dAnx, "juntos"); return L; }
-const allAnx = s => todosAnx(s).map(([a]) => typeof a === "object" && /^audio\//.test(a.t || "") ? "Áudio (" + a.n + ")" : anN(a));
+const allAnx = s => todosAnx(s).map(([a]) => typeof a === "object" && /^audio\//.test(a.t || "") ? "Áudio: " + (a.titulo || a.n) : anN(a));
 const anxObjs = s => todosAnx(s).filter(([a]) => typeof a === "object" && a.k).map(([a, b]) => ({...a, bloco: b}));
 const subindo = s => todosAnx(s).some(([a]) => typeof a === "object" && !a.k && !a.err) || !!REC;
 async function subir(p, files, extra) {
@@ -429,6 +433,7 @@ function confirmRm(k){ if (k.dataset.c) return true; k.dataset.c = 1; k.querySel
 $("#form").addEventListener("input", e => { const t = e.target; if (t.tagName === "TEXTAREA") { const c = t.closest(".tb")?.querySelector("[data-cnt]"); if (c) c.textContent = t.value.length; }
   if (t.dataset.base) setTimeout(() => { const c = t.closest(".tb").querySelector(".tbc[aria-pressed=true]"); c && c.classList.toggle("ok", !!t.value.trim()); }); if (t.id === "nm") document.querySelectorAll(".tNome").forEach(x => x.textContent = t.value.trim() || "líder do departamento"); if (t.id === "aq") { $("#alist").dataset.all = ""; agenda(); return; } if (t.id === "pdq") { pds(); return; } if (t.tagName === "TEXTAREA") grow(t); if (!t.dataset.p) return; setP(t.dataset.p, t.value); progress(); save(); });
 $("#form").addEventListener("change", e => { const t = e.target;
+  if (t.dataset.axn) { const [p, i] = t.dataset.axn.split("|"), A = getA(p); if (A[+i]) { A[+i].titulo = t.value; save(true); } return; }
   if (t.dataset.up) { const fs = [...t.files]; t.value = ""; subir(t.dataset.up, fs); return; } if (t.dataset.p) { setP(t.dataset.p, t.value); progress(); save(); } });
 $("#form").addEventListener("click", e => {
   const rc = e.target.closest("[data-rec]"); if (rc) { if (REC && REC.p === rc.dataset.rec) recStop(); else recStart(rc.dataset.rec); return; }
@@ -654,7 +659,7 @@ function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos 
 const tx = t => String(t || "").replace(/\*/g, "").replace(/_([^_]+):_/g, "$1:");
 const par = v => v && String(v).trim() ? `<p class="tx">${esc(String(v).trim())}</p>` : "";
 const flsH = (A0) => { const T = (A0 || []).filter(a => typeof a === "object" && a.k), au = T.filter(a => /^audio\//.test(a.t || "")), L = T.filter(a => !/^audio\//.test(a.t || ""));
-  return (au.length ? `<div class="auds">${au.map(a => `<div class="au"><span>Áudio${a.d ? " · " + Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : ""}</span><audio controls preload="none" data-akey="${esc(a.k)}"></audio><a href="#" data-key="${esc(a.k)}" target="_blank" rel="noopener">Baixar</a></div>`).join("")}</div>` : "") + (L.length ? `<div class="fls">${L.map(a => `<a href="#" data-key="${esc(a.k)}" data-img="${/^image\//.test(a.t || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.n) ? 1 : ""}" target="_blank" rel="noopener"><span class="pi">${/\.pdf$/i.test(a.n) ? "PDF" : "IMG"}</span><span>${esc(a.n)}</span></a>`).join("")}</div>` : ""); };
+  return (au.length ? `<div class="auds">${au.map(a => `<div class="au"><span>${esc(a.titulo || "Áudio")}${a.d ? " · " + Math.floor(a.d / 60) + ":" + String(a.d % 60).padStart(2, "0") : ""}</span><audio controls preload="none" data-akey="${esc(a.k)}"></audio><a href="#" data-key="${esc(a.k)}" target="_blank" rel="noopener">Baixar</a></div>`).join("")}</div>` : "") + (L.length ? `<div class="fls">${L.map(a => `<a href="#" data-key="${esc(a.k)}" data-img="${/^image\//.test(a.t || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.n) ? 1 : ""}" target="_blank" rel="noopener"><span class="pi">${/\.pdf$/i.test(a.n) ? "PDF" : "IMG"}</span><span>${esc(a.n)}</span></a>`).join("")}</div>` : ""); };
 function blocos(s, r) {
   const B = [], add = (t, h) => { if (h && h.trim()) B.push(`<div class="rb"><h4>${t}</h4>${h}</div>`); };
   const pk = Object.keys(s.pdmSel || {}).map(Number).sort((a, z) => a - z);
