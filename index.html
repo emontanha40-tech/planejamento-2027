@@ -264,7 +264,7 @@ button.clip{background:#fff;font-family:inherit}
 .fls a .pi{width:46px;height:46px;border-radius:7px;background:var(--sel);display:grid;place-items:center;flex:none;font-size:11px;font-weight:800}
 .fls a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
 .pmeta{color:var(--mute);font-size:13.5px;margin:0 0 6px}
-@media print{body *{visibility:hidden!important}#pDet,#pDet *{visibility:visible!important}#pDet{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}#pDet .row-b{display:none}}
+@media print{body:not(.pt) *{visibility:hidden!important}body:not(.pt) #pDet,body:not(.pt) #pDet *{visibility:visible!important}body:not(.pt) #pDet{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}#pDet .row-b{display:none}}
 .pagf{margin:10px 0 6px}.arh.pag{cursor:default}.arh.pag .nm small{display:block;font:600 11.5px Archivo,sans-serif;color:var(--mute);margin-top:2px}
 .pdmc{margin:4px 0 14px;padding:12px 14px;border-left:3px solid var(--teal);background:var(--tint);border-radius:0 10px 10px 0;font:italic 15px/1.5 Georgia,serif;color:var(--ink)}.pdmc b{font:700 14.5px Archivo,sans-serif;font-style:normal;color:var(--blue)}.pdmc span{display:block;margin-top:6px;font:700 12px Archivo,sans-serif;font-style:normal;color:var(--mute);letter-spacing:.04em}
 #pdl{display:flex;flex-wrap:wrap;gap:8px}#pdl:not(:empty){margin-bottom:10px}#pdl .pdr{margin:0;padding:0;border:0}
@@ -278,6 +278,23 @@ button.clip{background:#fff;font-family:inherit}
 @keyframes sl-d{from{transform:translateX(-28px);opacity:.3}}
 @media (prefers-reduced-motion:reduce){#vForm .card,#pDet{animation:none!important}}
 .slc .sb:disabled{opacity:.3;cursor:default}.slc{gap:14px}
+.asss{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.ass{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:#fff;text-align:left}
+.ass b{display:block;font:700 13.5px Archivo,sans-serif;color:var(--blue)}
+.ass small{display:block;font-size:11.5px;color:var(--mute);margin:1px 0 6px}
+.ass span{display:block;font-size:12px;font-weight:700;color:var(--mute)}
+.ass.feito{border-style:solid;border-color:#9fdccd;background:#f2fbf8}.ass.feito span{color:#0f8a6e}
+.send.sm{min-height:44px;font-size:14px;margin-top:10px}
+#printArea{display:none}
+@media print{body.pt>*:not(#printArea){display:none!important}body.pt #printArea{display:block}@page{margin:12mm}}
+.pa{font:13px/1.5 Archivo,sans-serif;color:#14254a;padding:8mm 10mm}
+.pa .ph{display:flex;align-items:center;gap:14px;border-bottom:2px solid #1f3a6e;padding-bottom:10px;margin-bottom:14px}
+.pa .ph img{height:40px}.pa .ph div{flex:1}.pa h1{font:20px "Archivo Black",sans-serif;letter-spacing:.08em;margin:0;color:#1f3a6e}
+.pa .ph small{color:#6b7d99;font-weight:700;letter-spacing:.06em}
+.pa .pt2{font:italic 14px/1.6 Georgia,serif;margin:0 0 10px}
+.pa .rb{page-break-inside:avoid}.pa .fls a{border:0;padding:0}.pa .fls img,.pa audio{display:none}
+.pa .asss{margin-top:18px;page-break-inside:avoid}.pa .cod{margin-top:14px;font-size:11px;color:#6b7d99;border-top:1px solid #cfd8e8;padding-top:8px}
+@media (max-width:380px){.asss{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -359,8 +376,9 @@ button.clip{background:#fff;font-family:inherit}
     <section class="card termo" id="termo">
       <div class="step"><b>✓</b> Termo de alinhamento 2027</div>
       <div class="selo"><span class="se"><svg aria-hidden="true"><use href="#emb"/></svg></span><div><b id="sDep"></b><span>Associação Norte Paranaense · 2027</span></div></div>
-      <p class="tt">Eu, <b class="tNome"></b>, responsável pela área <b id="tDep"></b>, registro que fui <span id="tPro">procurado</span> pelo <b>Pr. Eduardo Montanha</b>, do Distrito de Ivaiporã, para alinhar o que espero do distrito em 2027: metas, prioridades, visitas, frentes de evangelismo, treinamentos e atividades do calendário da ANP.</p>
-      <p class="tt">Confirmo que estas contribuições expressam as orientações do meu departamento e reconheço o compromisso do Pr. Eduardo de trabalhar alinhado a elas ao longo do ano.</p>
+      <p class="tt">Eu, <b class="tNome"></b>, responsável pela área <b id="tDep"></b>, e o <b>Pr. Eduardo Montanha</b>, do Distrito de Ivaiporã, construímos juntos este alinhamento para 2027: metas, prioridades, visitas, frentes de evangelismo, treinamentos e atividades do calendário da ANP.</p>
+      <p class="tt">Confirmo que estas contribuições expressam as orientações do meu departamento. Este termo é firmado pelas duas partes: pelo departamento, ao enviar, e pelo Pr. Eduardo, ao recebê-lo, assumindo o compromisso de trabalharmos alinhados ao longo do ano.</p>
+      <div class="asss"><div class="ass"><b class="tNome"></b><small>Departamento</small><span>Aceite ao enviar</span></div><div class="ass"><b>Pr. Eduardo Montanha</b><small>Pastor do Distrito de Ivaiporã</small><span>Aceite ao receber</span></div></div>
       <label class="ck"><input type="checkbox" id="tOk"><span>Eu, <span class="tNome"></span>, li e confirmo este registro</span></label>
     </section>
     <p class="err" id="err" hidden></p>
@@ -409,12 +427,13 @@ button.clip{background:#fff;font-family:inherit}
     <section class="card"><div class="step"><b>≡</b> Departamentos</div><div class="grid" id="pGrid"></div></section>
     <section class="card" id="pDet" hidden><div class="step"><b>›</b> <span id="pDetT"></span></div>
       <p class="hint" id="pDetM"></p><div class="resp" id="pDetX"></div>
-      <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Exportar PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
+      <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
     </section>
   </div>
 
   <p class="foot"><b>2027</b>Planejamento · Distrito de Ivaiporã</p>
 </main>
+<div id="printArea" aria-hidden="true"></div>
 
 <script type="module" src="/src/main.js"></script>
 </body>
