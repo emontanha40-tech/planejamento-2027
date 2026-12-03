@@ -625,13 +625,17 @@ function destaques() {
   // Coverflow 3D: cada cartão gira e afunda conforme a distância do centro.
   const cards = [...box.querySelectorAll(".ds")], dots = [...$("#pDstD").querySelectorAll("i")];
   const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cf = () => { const c = box.getBoundingClientRect(), mid = c.left + c.width / 2; let at = 0, best = 1e9;
-    cards.forEach((el, k) => { const r = el.getBoundingClientRect(), d = (r.left + r.width / 2 - mid) / r.width, a = Math.min(1, Math.abs(d));
+  // Mede pela posição de layout (offsetLeft), não pelo retângulo já girado — girar não altera a medida, então não há realimentação (tremida).
+  const cf = () => { const mid = box.scrollLeft + box.clientWidth / 2; let at = 0, best = 1e9;
+    cards.forEach((el, k) => { const d = (el.offsetLeft + el.offsetWidth / 2 - mid) / el.offsetWidth, a = Math.min(1, Math.abs(d));
       if (Math.abs(d) < best) { best = Math.abs(d); at = k; }
       if (calma) return;
-      el.style.setProperty("--ry", (-d * 20).toFixed(2) + "deg"); el.style.setProperty("--tz", (-a * 60).toFixed(1) + "px");
-      el.style.setProperty("--sc", (1 - a * .05).toFixed(3)); el.style.setProperty("--dim", (a * .45).toFixed(3)); });
-    cards.forEach((el, k) => el.classList.toggle("on", k === at)); dots.forEach((d, k) => d.classList.toggle("on", k === at)); };
+      // valores arredondados e zerados perto do centro: evita a tremida ao encaixar
+      const q = Math.abs(d) < .015 ? 0 : d, qa = Math.abs(q);
+      el.style.setProperty("--ry", (Math.round(-q * 200) / 10) + "deg"); el.style.setProperty("--tz", Math.round(-qa * 60) + "px");
+      el.style.setProperty("--sc", qa ? (1 - qa * .05).toFixed(3) : "1"); el.style.setProperty("--dim", (qa * .45).toFixed(2)); });
+    if (best < .2) { cards.forEach((el, k) => el.classList.toggle("on", k === at)); dots.forEach((d, k) => d.classList.toggle("on", k === at));
+      clearTimeout(cf.t); cf.t = setTimeout(() => cards[at].classList.add("vis"), 1300); } };
   let raf = 0; box.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; cf(); }); }, {passive: true});
   requestAnimationFrame(() => requestAnimationFrame(cf));
 }
