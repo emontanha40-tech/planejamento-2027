@@ -215,15 +215,7 @@ function render() {
   </section>
   ${s.vis.length ? `<section class="card rv" id="s-b"><div class="step"><b>2</b> Sua visita ao distrito</div>${vis}</section>` : ""}
   <section class="card rv" id="s-c"><div class="step"><b>${s.vis.length ? 3 : 2}</b> Frentes de evangelismo 2027</div>${ev}</section>
-  <section class="card rv" id="s-e"><div class="step"><b>${s.vis.length ? 4 : 3}</b> Agenda ANP 2027</div>
-    <p class="hint">Escolha eventos e treinamentos e diga o que espera do distrito.</p>
-    <label class="search sm"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="aq" type="search" placeholder="Buscar evento ou treinamento" autocomplete="off"></label>
-    <div class="flt" id="flt">${[["dep","Departamento"],["ev","Evangelismo"],["tr","Treinamentos"]].map(([k,l]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === fl}">${l}</button>`).join("")}</div>
-    <div id="alist"></div>
-    <div id="extras"></div>
-    <button type="button" class="add" data-x="1">${ic("add")}Outra atividade</button>
-  </section>
-  <section class="card rv" id="s-d"><div class="step"><b>${s.vis.length ? 5 : 4}</b> Construindo juntos</div>
+  <section class="card rv" id="s-d"><div class="step"><b>${s.vis.length ? 4 : 3}</b> Construindo juntos</div>
     <p class="apoio">Sua experiência fortalece nosso trabalho.</p>
     ${qk("d", "d")}${ta("d", s.d, D_F, 3)}${audW("dAnx")}
   </section>`;
@@ -352,7 +344,7 @@ const filled = o => Object.values(o).some(v => typeof v === "string" && v.trim()
 function done() {
   const s = st;
   return { id: !!s.id.nome.trim(), a: filled(s.a) || Object.keys(s.pdmSel || {}).length > 0, b: s.vis.some(v => ["txt","obj","enc","prep","ativ","nec","out"].some(k => (v[k] || "").trim())),
-    c: s.ev.some(e => e.exp.trim()), e: Object.values(s.sel || {}).some(v => v.trim()) || (s.extra || []).some(x => x.exp.trim()), d: !!s.d.trim() };
+    c: s.ev.some(e => e.exp.trim()), d: !!s.d.trim() };
 }
 function progress() {
   const ok = done(); if (!st.vis.length) delete ok.b;
@@ -589,7 +581,16 @@ async function carregar() {
   } catch (e) { console.error(e); $("#pInfo").textContent = "Não consegui carregar agora. Toque em Atualizar."; }
   painel();
 }
-function painel() {
+/* Agenda ANP 2027 — consulta só no painel do pastor */
+function pAgenda() {
+  const box = $("#pAl"); if (!box) return;
+  const q = norm($("#pAq").value || "").trim(), dp = $("#pAd").value, ft = $("#pAf").value;
+  const L = AG.filter(e => (!q || norm(e.n).includes(q)) && (!dp || e.p.includes(dp)) && (!ft || (ft === "ev" ? e.ev : e.tr)));
+  const lim = box.dataset.all ? L.length : 40;
+  box.innerHTML = (L.length ? L.slice(0, lim).map(e => `<div class="ar"><div class="arh pag"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}${e.p.length ? `<small>${esc(e.p.map(id => (D.find(d => d[0] === id) || [, , id])[2]).join(" · "))}</small>` : ""}</span></div></div>`).join("") : `<p class="empty">Nada encontrado.</p>`)
+    + (L.length > lim ? `<button type="button" class="ghost sm" data-pmore="1">Ver mais ${L.length - lim}</button>` : "");
+}
+function painel() { pAgenda();
   const ids = D.map(d => d[0]), n = ids.filter(i => PR[i]).length;
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
@@ -641,6 +642,9 @@ $("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-p
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
 $("#pPdf").addEventListener("click", () => window.print());
+$("#pAd").innerHTML = `<option value="">Todos os departamentos</option>` + D.map(d => `<option value="${d[0]}">${esc(d[2])}</option>`).join("");
+["pAq", "pAd", "pAf"].forEach(k => $("#" + k).addEventListener("input", () => { $("#pAl").dataset.all = ""; pAgenda(); }));
+$("#pAl").addEventListener("click", e => { if (e.target.closest("[data-pmore]")) { $("#pAl").dataset.all = "1"; pAgenda(); } });
 $("#pDel").addEventListener("click", async e => { const bt = e.currentTarget, id = pSel, L = TODAS[id] || [];
   if (!L.length) return;
   if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = `Toque de novo para apagar ${L.length > 1 ? L.length + " envios" : "a resposta"}`; setTimeout(() => { delete bt.dataset.c; bt.textContent = "Apagar resposta"; }, 3000); return; }
