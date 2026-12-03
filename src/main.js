@@ -163,7 +163,7 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock"]) $("#"+id).hidden = id !== v; window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda"]) $("#"+id).hidden = id !== v; window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -582,16 +582,17 @@ async function carregar() {
   } catch (e) { console.error(e); $("#pInfo").textContent = "Não consegui carregar agora. Toque em Atualizar."; }
   painel();
 }
-/* Agenda ANP 2027 — consulta só no painel do pastor */
-function pAgenda() {
-  const box = $("#pAl"); if (!box) return;
-  const q = norm($("#pAq").value || "").trim(), dp = $("#pAd").value, ft = $("#pAf").value;
-  const L = AG.filter(e => (!q || norm(e.n).includes(q)) && (!dp || e.p.includes(dp)) && (!ft || (ft === "ev" ? e.ev : e.tr)));
-  const lim = box.dataset.all ? L.length : 40;
-  box.innerHTML = (L.length ? L.slice(0, lim).map(e => `<div class="ar"><div class="arh pag"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}${e.p.length ? `<small>${esc(e.p.map(id => (D.find(d => d[0] === id) || [, , id])[2]).join(" · "))}</small>` : ""}</span></div></div>`).join("") : `<p class="empty">Nada encontrado.</p>`)
-    + (L.length > lim ? `<button type="button" class="ghost sm" data-pmore="1">Ver mais ${L.length - lim}</button>` : "");
+/* Agenda ANP 2027 — ambiente próprio, aberto pelo painel do pastor */
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+function agendaV() {
+  const nomeDep = id => (D.find(d => d[0] === id) || [, , ""])[2];
+  const por = {}; AG.forEach(e => { const m = +e.d.slice(5, 7) - 1; (por[m] = por[m] || []).push(e); });
+  const ms = Object.keys(por).map(Number).sort((a, z) => a - z);
+  $("#agM").innerHTML = ms.map(m => `<button type="button" data-agm="${m}" aria-pressed="false">${MESES[m].slice(0, 3)}</button>`).join("");
+  $("#agL").innerHTML = ms.map(m => `<h3 class="agmes" id="agm${m}">${MESES[m]}</h3>` + por[m].map(e => `<div class="agr"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}${e.p.length ? `<small>${esc(e.p.map(nomeDep).filter(Boolean).join(" · "))}</small>` : ""}${e.ev ? `<span class="tp ev">Evangelismo</span>` : ""}${e.tr ? `<span class="tp tr">Treinamento</span>` : ""}</span></div>`).join("")).join("");
 }
-function painel() { pAgenda();
+function abrirAgenda() { agendaV(); show("vAgenda"); }
+function painel() { $("#pAgN").textContent = `${AG.length} eventos · calendário oficial`;
   const ids = D.map(d => d[0]), n = ids.filter(i => PR[i]).length;
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
@@ -669,9 +670,10 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   b.disabled = true; b.textContent = "Assinando…";
   try { const x = await client.models.Resposta.update({id: r.id, termoPastorEm: new Date().toISOString()}, {authMode: "userPool"}); if (x.errors && x.errors.length) throw new Error(x.errors[0].message); await carregar(); }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
-$("#pAd").innerHTML = `<option value="">Todos os departamentos</option>` + D.map(d => `<option value="${d[0]}">${esc(d[2])}</option>`).join("");
-["pAq", "pAd", "pAf"].forEach(k => $("#" + k).addEventListener("input", () => { $("#pAl").dataset.all = ""; pAgenda(); }));
-$("#pAl").addEventListener("click", e => { if (e.target.closest("[data-pmore]")) { $("#pAl").dataset.all = "1"; pAgenda(); } });
+$("#pAgBtn").addEventListener("click", abrirAgenda);
+$("#agBack").addEventListener("click", () => show("vPainel"));
+$("#agM").addEventListener("click", e => { const b = e.target.closest("[data-agm]"); if (!b) return;
+  document.querySelectorAll("#agM button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#agm" + b.dataset.agm).scrollIntoView({behavior: "smooth", block: "start"}); });
 $("#pDel").addEventListener("click", async e => { const bt = e.currentTarget, id = pSel, L = TODAS[id] || [];
   if (!L.length) return;
   if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = `Toque de novo para apagar ${L.length > 1 ? L.length + " envios" : "a resposta"}`; setTimeout(() => { delete bt.dataset.c; bt.textContent = "Apagar resposta"; }, 3000); return; }
@@ -697,6 +699,7 @@ function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement
   el.textContent = t; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
 // Deslizar para a direita = voltar à tela principal (não avança para outro departamento).
 swipe($("#vForm"), dir => { if (dir > 0 || !cur) return; recStop(); home(); });
+swipe($("#vAgenda"), dir => { if (dir < 0) show("vPainel"); });
 swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#pGrid").scrollIntoView({behavior: "smooth", block: "start"}); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
