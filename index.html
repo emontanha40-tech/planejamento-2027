@@ -295,6 +295,22 @@ button.clip{background:#fff;font-family:inherit}
 .pa .rb{page-break-inside:avoid}.pa .fls a{border:0;padding:0}.pa .fls img,.pa audio{display:none}
 .pa .asss{margin-top:18px;page-break-inside:avoid}.pa .cod{margin-top:14px;font-size:11px;color:#6b7d99;border-top:1px solid #cfd8e8;padding-top:8px}
 @media (max-width:380px){.asss{grid-template-columns:1fr}}
+.agcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.agcard .agi{width:46px;height:46px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}
+.agcard .agt{flex:1}.agcard .agt b{display:block;font:15px "Archivo Black",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}
+.agcard .agt small{color:var(--mute);font-size:13px}.agcard .agc{color:var(--mute)}
+.agm{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -4px 12px;padding:2px 4px;position:sticky;top:0;background:#fff;z-index:2}
+.agm::-webkit-scrollbar{display:none}
+.agm button{flex:none;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:99px;padding:7px 13px;font:700 13px Archivo,sans-serif;cursor:pointer}
+.agm button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.agmes{font:13px "Archivo Black",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:18px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--blue);scroll-margin-top:60px}
+.agmes:first-child{margin-top:0}
+.agr{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
+.agr .dt{width:58px;flex:none;font:13px "Archivo Black",sans-serif;color:var(--blue);line-height:1.25}.agr .dt i{display:block;font:600 11.5px Archivo,sans-serif;font-style:normal;color:var(--mute)}
+.agr .nm{flex:1;font:15px/1.35 Georgia,serif;color:var(--ink)}
+.agr .nm small{display:block;font:600 12px Archivo,sans-serif;color:var(--mute);margin-top:3px}
+.agr .tp{display:inline-block;font:700 10.5px Archivo,sans-serif;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:2px 6px;margin:5px 4px 0 0}
+.tp.ev{background:#e6f7f3;color:#0f8a6e}.tp.tr{background:#eef3fb;color:#3d64a8}
 </style>
 </head>
 <body>
@@ -417,17 +433,20 @@ button.clip{background:#fff;font-family:inherit}
       <div class="kpi"><div><b id="kR">0</b><span>responderam</span></div><div><b id="kP">0</b><span>pendentes</span></div><div><b id="kV">0</b><span>visitas previstas</span></div></div>
       <div class="row-b"><button type="button" class="ghost" id="pRef">Atualizar</button><button type="button" class="ghost" id="pOut">Sair</button></div>
     </section>
-    <section class="card" id="pAg"><div class="step"><b>◷</b> Agenda ANP 2027</div>
-      <p class="hint">Calendário oficial da ANP. Só você vê.</p>
-      <label class="search sm"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="pAq" type="search" placeholder="Buscar evento ou treinamento" autocomplete="off"></label>
-      <div class="row2 pagf"><select id="pAd" class="t" aria-label="Departamento"></select><select id="pAf" class="t" aria-label="Tipo"><option value="">Todos os tipos</option><option value="ev">Evangelismo</option><option value="tr">Treinamentos</option></select></div>
-      <div id="pAl"></div>
-    </section>
+    <button type="button" class="card agcard" id="pAgBtn"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="agt"><b>Agenda ANP 2027</b><small id="pAgN">Calendário oficial da ANP</small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <section class="card" id="pTop"><div class="step"><b>★</b> Prioridades mais pedidas</div><div class="bars" id="pBars"></div></section>
     <section class="card"><div class="step"><b>≡</b> Departamentos</div><div class="grid" id="pGrid"></div></section>
     <section class="card" id="pDet" hidden><div class="step"><b>›</b> <span id="pDetT"></span></div>
       <p class="hint" id="pDetM"></p><div class="resp" id="pDetX"></div>
       <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
+    </section>
+  </div>
+
+  <div class="view" id="vAgenda" hidden>
+    <button type="button" class="back" id="agBack"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Meu painel</button>
+    <section class="card agv"><div class="step"><b>◷</b> Agenda ANP 2027</div>
+      <div class="agm" id="agM"></div>
+      <div id="agL"></div>
     </section>
   </div>
 
