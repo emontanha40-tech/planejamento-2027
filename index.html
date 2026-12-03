@@ -268,6 +268,15 @@ button.clip{background:#fff;font-family:inherit}
 .pagf{margin:10px 0 6px}.arh.pag{cursor:default}.arh.pag .nm small{display:block;font:600 11.5px Archivo,sans-serif;color:var(--mute);margin-top:2px}
 .pdmc{margin:4px 0 14px;padding:12px 14px;border-left:3px solid var(--teal);background:var(--tint);border-radius:0 10px 10px 0;font:italic 15px/1.5 Georgia,serif;color:var(--ink)}.pdmc b{font:700 14.5px Archivo,sans-serif;font-style:normal;color:var(--blue)}.pdmc span{display:block;margin-top:6px;font:700 12px Archivo,sans-serif;font-style:normal;color:var(--mute);letter-spacing:.04em}
 #pdl{display:flex;flex-wrap:wrap;gap:8px}#pdl:not(:empty){margin-bottom:10px}#pdl .pdr{margin:0;padding:0;border:0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:#fff;font:700 13.5px Archivo,sans-serif;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;z-index:50;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.on{animation:toast 1.8s ease}
+@keyframes toast{12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,10px)}}
+.swh{margin:-4px 0 10px;font-size:12px;color:var(--mute);text-align:center}
+#vForm[data-dir="1"] .card,#pDet[data-dir="1"]{animation:sl-e .28s ease}
+#vForm[data-dir="-1"] .card,#pDet[data-dir="-1"]{animation:sl-d .28s ease}
+@keyframes sl-e{from{transform:translateX(28px);opacity:.3}}
+@keyframes sl-d{from{transform:translateX(-28px);opacity:.3}}
+@media (prefers-reduced-motion:reduce){#vForm .card,#pDet{animation:none!important}}
 </style>
 </head>
 <body>
@@ -336,6 +345,7 @@ button.clip{background:#fff;font-family:inherit}
 
   <div class="view" id="vForm" hidden>
     <button type="button" class="back" id="bBack"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Todos os departamentos</button>
+    <p class="swh">Deslize para o lado para ir ao próximo departamento</p>
     <section class="card">
       <div class="qhead"><span class="i" id="fIcon"></span>
         <div><p class="kick" id="fDep"></p><h2 id="fTitle">O que você espera do distrito em 2027?</h2></div></div>
