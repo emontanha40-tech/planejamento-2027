@@ -163,7 +163,8 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda"]) $("#"+id).hidden = id !== v; window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda"]) $("#"+id).hidden = id !== v;
+  const np = v === "vPainel" || v === "vAgenda" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -571,15 +572,15 @@ $("#lkBack").addEventListener("click", () => home());
 
 const js = v => { if (!v) return null; if (typeof v === "object") return v; try { const o = JSON.parse(v); return typeof o === "string" ? JSON.parse(o) : o; } catch (e) { return null; } };
 async function carregar() {
-  $("#pInfo").textContent = "Carregando respostas…";
+  $("#pInfo").textContent = "Carregando…";
   try {
     const all = []; let nt = null;
     do { const r = await client.models.Resposta.list({authMode: "userPool", limit: 500, nextToken: nt}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); all.push(...(r.data || [])); nt = r.nextToken; } while (nt);
     PR = {}; NENV = {}; TODAS = {};
     all.forEach(r => { const k = r.departamentoId; NENV[k] = (NENV[k] || 0) + 1; (TODAS[k] = TODAS[k] || []).push(r); const o = PR[k];
       if (!o || (r.enviadoEm || r.createdAt) > (o.enviadoEm || o.createdAt)) PR[k] = r; });
-    $("#pInfo").textContent = `As respostas chegam aqui automaticamente. Atualizado às ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.`;
-  } catch (e) { console.error(e); $("#pInfo").textContent = "Não consegui carregar agora. Toque em Atualizar."; }
+    $("#pInfo").textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`;
+  } catch (e) { console.error(e); $("#pInfo").textContent = "Sem conexão agora"; }
   painel();
 }
 /* Agenda ANP 2027 — ambiente próprio, aberto pelo painel do pastor */
