@@ -204,6 +204,8 @@ function render() {
     <label class="f" for="pdq">A quais destas prioridades você gostaria que o Pr. Eduardo dedicasse atenção especial?</label>
     <p class="hint">Toque nos cartões ou digite o nome.</p>
     <div class="pdbox"><div id="pdl"></div><input class="t pdq" id="pdq" placeholder="Digite: comunhão, visitação…" autocomplete="off"><div class="pds" id="pds"></div></div>
+    <label class="f">Quer acrescentar algo além dessas 12 competências?</label>
+    ${oneBox("pdm", s.pdm || "", "Escreva aqui o que mais você espera do Pr. Eduardo além dessas competências: prioridades, orientações, sugestões…", "pdmAnx")}
   </section>` : "";
   $("#form").innerHTML = pdm + `
   ${LIDER[d[0]] ? "" : `<section class="card rv" id="s-id"><div class="step"><b>✎</b> Seu nome</div>
@@ -268,7 +270,7 @@ async function subir(p, files, extra) {
 function pdl() {
   const box = $("#pdl"); if (!box) return;
   const ks = Object.keys(st.pdmSel).map(Number).sort((a, z) => a - z);
-  box.innerHTML = ks.map(i => `<div class="pdr"><span class="pdc"><i>${i+1}</i>${PDM[i][0]}<button type="button" data-pdx="${i}" aria-label="Remover ${PDM[i][0]}">${ic("x")}</button></span><textarea maxlength="400" class="pdi" data-p="pdmSel.${i}" rows="2" placeholder="Comente sobre ${PDM[i][0].toLowerCase()}…">${esc(st.pdmSel[i])}</textarea>${audW("pdmSelAnx." + i)}</div>`).join(""); anx();
+  box.innerHTML = ks.map(i => `<div class="pdr"><span class="pdc"><i>${i+1}</i>${PDM[i][0]}<button type="button" data-pdx="${i}" aria-label="Remover ${PDM[i][0]}">${ic("x")}</button></span></div>`).join(""); anx();
   box.querySelectorAll("textarea").forEach(grow);
   document.querySelectorAll("#sl .sli").forEach(el => el.setAttribute("aria-pressed", el.dataset.pd in st.pdmSel));
   pds();
