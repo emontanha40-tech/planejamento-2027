@@ -198,7 +198,7 @@ function render() {
     </article>`).join("") : "";
 
   const pdm = true ? `<section class="card rv" id="s-p"><div class="step"><b>PDM</b> Plano de Desenvolvimento Ministerial</div>
-    <p class="pdmc">Entendo que os <b>12 cartões abaixo</b> resumem as prioridades e os compromissos pastorais do Plano de Desenvolvimento Ministerial. Reconheço cada um deles e estou disposto a cumpri-los no meu ministério.<span>— Pr. Eduardo Montanha</span></p>
+    <p class="pdmc">Entendo que os <b>12 cartões abaixo</b> resumem as prioridades e os compromissos pastorais do Plano de Desenvolvimento Ministerial. Reconheço cada um deles e estou disposto a cumpri-los no meu ministério.</p>
     <div class="sl" id="sl">${PDM.map(([t, l], i) => `<button type="button" class="sli" data-pd="${i}" aria-pressed="${i in s.pdmSel}"><span class="n">${i+1}</span><span class="ok">${ic("check")}</span><b>${t}</b><span class="l">${l}</span></button>`).join("")}</div>
     <div class="slc"><button type="button" class="sb" data-sl="-1" aria-label="Anterior">${ic("x").replace(I.x,'<path d="M15 6l-6 6 6 6"/>')}</button><button type="button" class="sb" data-sl="1" aria-label="Próximo">${ic("x").replace(I.x,'<path d="M9 6l6 6-6 6"/>')}</button></div>
     <label class="f" for="pdq">A quais destas prioridades você gostaria que o Pr. Eduardo dedicasse atenção especial?</label>
