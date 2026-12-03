@@ -1,0 +1,612 @@
+import { Amplify } from "aws-amplify";
+import { generateClient } from "aws-amplify/data";
+import { uploadData, getUrl } from "aws-amplify/storage";
+import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword } from "aws-amplify/auth";
+import outputs from "../amplify_outputs.json";
+
+Amplify.configure(outputs);
+const client = generateClient();
+
+
+/* ======= AJUSTES ======= */
+const FOTO = "/assets/pastor-eduardo.jpg";    // foto em data:image/jpeg;base64,...
+/* Dados oficiais — preencher com o calendário e os itinerários reais da ANP.
+   Formato: "id-do-departamento": [{nome:"...", data:"2027-02-14", desc:"..."}] */
+/* Ícones dos departamentos: "igreja" = símbolo oficial azul em todos; "logos" = logo oficial de cada departamento (LOGOS) */
+const MODO = "igreja";
+const LOGOS = {};   // "id-do-departamento": "data:image/png;base64,..."
+/* Plano de Desenvolvimento Ministerial — Prioridades e compromissos pastorais (Associação Ministerial ANP) */
+const PDM = [["Comunhão","Oração, Bíblia, Espírito de Profecia e Lição"],["Família","Tempo, culto e diálogo em casa"],["Mobilização","Membros ativos e novos líderes"],
+ ["Pregação","Mensagens bíblicas e cristocêntricas"],["Visitação","Cada família alcançada, com os líderes"],["Administração","Planos, organização e patrimônio"],
+ ["Crescimento","Capacitação pessoal contínua"],["Relacionamento","Presença e boa convivência"],["Liderança","Inspirar e gerir com ética"],
+ ["Missão","Levar pessoas a Cristo e formar discípulos"],["Capacitação","Discipulado e treinamento de líderes"],["Saúde","Corpo, mente, descanso e exames"]];
+/* Fotos dos departamentais — extraídas do Itinerário ANP 2027 */
+const slug = n => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, "-");
+const FOTOS = Object.fromEntries(["Walter Teixeira","Wesley Reis","Ronei Pereira","Allysson Santiago","Antonio Carlos Maurici","Antônio Carrafa","Cláudia Graepp","Edinaldo Juarez","Ewert Guzman","Jederson Zukovski","Ludmila Reis","Luiz Fernando","Vanessa Otaviano","Wellington Graepp"].map(n => [n, `/assets/lideres/${slug(n)}.jpg`]));
+/* Grandes frentes de evangelismo 2027 — datas do itinerário ANP; as demais serão confirmadas no calendário anual */
+const TODOS = "*";
+const FRENTES = [
+ {nome:"Missão Calebe", data:"2027-01-16", fim:"2027-01-31", deps:["jovens","servico-voluntario"]},
+ {nome:"10 Dias de Oração", data:"2027-02-18", fim:"2027-02-27", deps:["mulher","associacao-ministerial"]},
+ {nome:"Semana Santa", data:"2027-03-20", fim:"2027-03-27", deps:[TODOS]},
+ {nome:"Semana Jovem · Semana de Oração JA", data:"2027-07-24", fim:"2027-07-31", deps:[TODOS]},
+ {nome:"Evangelismo de Primavera", data:"2027-09-11", fim:"2027-09-18", desc:"Batismo 18/09", deps:[TODOS]},
+ {nome:"Evangelismo de Novembro", data:"2027-11-20", fim:"2027-11-27", deps:[TODOS]}
+];
+/* Calendário de Eventos ANP 2027 — atividades ligadas aos departamentos (fonte: PDF da ANP) */
+const AG = [{"k": "2027-01-05|CAMPORI DSA", "n": "Campori DSA", "d": "2027-01-05", "f": "2027-01-10", "o": "DSA", "p": ["desbravadores"], "ev": 0, "tr": 0}, {"k": "2027-01-23|TREINAMENTO INTEGRADO - LONDRINA", "n": "Treinamento Integrado - Londrina", "d": "2027-01-23", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-01-24|TREINAMENTO INTEGRADO - CAMBARÁ", "n": "Treinamento Integrado - Cambará", "d": "2027-01-24", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-01-30|TREINAMENTO INTEGRADO - MARINGÁ", "n": "Treinamento Integrado - Maringá", "d": "2027-01-30", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-01-31|TREINAMENTO INTEGRADO - PARANAVAÍ", "n": "Treinamento Integrado - Paranavaí", "d": "2027-01-31", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-02-05|ACAMPS DE CARNAVAL", "n": "Acamps de Carnaval", "d": "2027-02-05", "f": "2027-02-10", "o": "ANP", "p": ["jovens"], "ev": 0, "tr": 0}, {"k": "2027-02-06|ENCONTRO DE LÍDERES MM (DISTRITAIS E COORDENADORAS)", "n": "Encontro de Líderes MM (distritais e Coordenadoras)", "d": "2027-02-06", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 1}, {"k": "2027-02-12|MENTORIA ON-LINE - LÍDERES DO MINISTERIO DO HOMEM", "n": "Mentoria On-line - Líderes do Ministério do Homem", "d": "2027-02-12", "f": "", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 1}, {"k": "2027-02-13|ENCONTRO DE DISTRITAIS DA SECRETARIA DA ESCOLA SABATINA", "n": "Encontro de Distritais da Secretaria da Escola Sabatina", "d": "2027-02-13", "f": "", "o": "ANP", "p": ["escola-sabatina"], "ev": 0, "tr": 1}, {"k": "2027-02-13|ENCONTRO LÍDERES DO MM", "n": "Encontro Líderes do MM", "d": "2027-02-13", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 1}, {"k": "2027-02-13|ENCONTRO DE LÍDERES MC (DISTRITAIS E COORDENADORAS)", "n": "Encontro de Líderes MC (distritais e Coordenadoras)", "d": "2027-02-13", "f": "", "o": "ANP", "p": ["crianca"], "ev": 0, "tr": 1}, {"k": "2027-02-13|Treinamento ANP", "n": "Treinamento ANP", "d": "2027-02-13", "f": "", "o": "ANP", "p": ["tesouraria"], "ev": 0, "tr": 1}, {"k": "2027-02-14|PLANTÃO MC - VIVOS EM JESUS", "n": "Plantão MC - Vivos em Jesus", "d": "2027-02-14", "f": "", "o": "ANP", "p": ["crianca"], "ev": 0, "tr": 0}, {"k": "2027-02-18|10 DIAS DE CLAMOR", "n": "10 Dias de Clamor", "d": "2027-02-18", "f": "2027-02-27", "o": "DSA", "p": ["mulher"], "ev": 0, "tr": 0}, {"k": "2027-02-19|CONCÍLIO DE DISTRITAIS JA", "n": "Concílio de Distritais JA", "d": "2027-02-19", "f": "2027-02-21", "o": "ANP", "p": ["jovens"], "ev": 0, "tr": 1}, {"k": "2027-02-23|TREINAMENTO DE OYIM USB", "n": "Treinamento de OYIM USB", "d": "2027-02-23", "f": "2027-02-25", "o": "USB", "p": ["jovens"], "ev": 0, "tr": 1}, {"k": "2027-02-27|START HOPE", "n": "Start Hope", "d": "2027-02-27", "f": "", "o": "Educação ANP", "p": ["evangelismo", "escola-biblica"], "ev": 1, "tr": 0}, {"k": "2027-02-27|DIA D (27/02) ESTUDOS BÍBLICOS/ONE VOICE NAS CASAS", "n": "Dia D (27/02) Estudos Bíblicos/One Voice Nas Casas", "d": "2027-02-27", "f": "", "o": "ANP", "p": ["comunicacao", "ministerio-pessoal", "evangelismo", "escola-biblica"], "ev": 1, "tr": 0}, {"k": "2027-02-28|CONVENÇÃO MDA", "n": "Convenção MDA", "d": "2027-02-28", "f": "", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 1}, {"k": "2027-02-28|CONCILIO DE MINISTERIAIS E LÍDERES AFAM NA FAP", "n": "Concílio de Ministeriais e Líderes AFAM na FAP", "d": "2027-02-28", "f": "2027-03-04", "o": "USB", "p": ["associacao-ministerial"], "ev": 0, "tr": 1}, {"k": "2027-03-05|ENCONTRO HOMENS DO REINO LDR", "n": "Encontro Homens do Reino LDR", "d": "2027-03-05", "f": "", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 1}, {"k": "2027-03-05|INÍCIO DA COMUNIDADE HOPE", "n": "Início da Comunidade Hope", "d": "2027-03-05", "f": "", "o": "Educação ANP", "p": ["evangelismo", "escola-biblica"], "ev": 1, "tr": 0}, {"k": "2027-03-06|TREINAMENTO DA DIRETORIA MDA", "n": "Treinamento da Diretoria MDA", "d": "2027-03-06", "f": "2027-03-07", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 1}, {"k": "2027-03-07|CONCÍLIO MJA E COMUNICAÇÃO", "n": "Concílio MJA e Comunicação", "d": "2027-03-07", "f": "2027-03-10", "o": "USB", "p": ["jovens", "comunicacao"], "ev": 0, "tr": 1}, {"k": "2027-03-07|CONCÍLIO DE COLPORTORES PERMANENTES NA CPB", "n": "Concílio de Colportores Permanentes na CPB", "d": "2027-03-07", "f": "2027-03-10", "o": "USB", "p": ["publicacoes"], "ev": 0, "tr": 1}, {"k": "2027-03-08|CONCÍLIO DE EVANGELISTAS E MIPES", "n": "Concílio de Evangelistas e MIPES", "d": "2027-03-08", "f": "2027-03-11", "o": "USB", "p": ["ministerio-pessoal", "evangelismo"], "ev": 1, "tr": 1}, {"k": "2027-03-09|ENCONTRO PASTORAL ESCOLAR", "n": "Encontro Pastoral Escolar", "d": "2027-03-09", "f": "2027-03-10", "o": "USB", "p": [], "ev": 0, "tr": 1}, {"k": "2027-03-11|CONCÍLIO SVA", "n": "Concílio SVA", "d": "2027-03-11", "f": "", "o": "USB", "p": ["servico-voluntario"], "ev": 0, "tr": 1}, {"k": "2027-03-12|ENCONTRO HOMENS DO REINO MGÁ", "n": "Encontro Homens do Reino MGÁ", "d": "2027-03-12", "f": "", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 1}, {"k": "2027-03-13|ENCONTRO DE COMUNICADORES", "n": "Encontro de Comunicadores", "d": "2027-03-13", "f": "", "o": "ANP", "p": ["comunicacao"], "ev": 0, "tr": 1}, {"k": "2027-03-13|ENCONTRO DE DISTRITAIS DE EVANGELISMO, MINISTÉRIO PESSOAL E NOVO TEMPO", "n": "Encontro de Distritais de Evangelismo, Ministério Pessoal e Novo Tempo", "d": "2027-03-13", "f": "2027-03-14", "o": "ANP", "p": ["ministerio-pessoal", "evangelismo", "escola-biblica"], "ev": 1, "tr": 1}, {"k": "2027-03-13|ENCONTRO DE LÍDERES MA (DISTRITAIS E COORDENADORES)", "n": "Encontro de Líderes MA (distritais e Coordenadores)", "d": "2027-03-13", "f": "", "o": "ANP", "p": ["adolescente"], "ev": 0, "tr": 1}, {"k": "2027-03-14|PLANTÃO MA", "n": "Plantão MA", "d": "2027-03-14", "f": "", "o": "ANP", "p": ["adolescente"], "ev": 0, "tr": 0}, {"k": "2027-03-18|MENTORIA ON-LINE LÍDERES DO MIN. FAMÍLIA", "n": "Mentoria On-line Líderes do Min. Família", "d": "2027-03-18", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-03-20|DIA MUNDIAL DO JOVEM ADVENTISTA", "n": "Dia Mundial do Jovem Adventista", "d": "2027-03-20", "f": "", "o": "DSA", "p": ["jovens"], "ev": 0, "tr": 0}, {"k": "2027-03-22|SEMANA DE ORAÇÃO - UNIDADES", "n": "Semana de Oração - Unidades", "d": "2027-03-22", "f": "2027-03-25", "o": "Educação ANP", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-03-27|13º SÁBADO - TUDO COMEÇA EM CASA", "n": "13º Sábado - Tudo Começa em Casa", "d": "2027-03-27", "f": "", "o": "ANP", "p": ["familia", "escola-sabatina"], "ev": 0, "tr": 0}, {"k": "2027-03-31|ADORAÇÃO EM FAMÍLIA", "n": "Adoração em Família", "d": "2027-03-31", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 0}, {"k": "2027-04-03|PLANTIO E REVITALIZAÇÃO", "n": "Plantio e Revitalização", "d": "2027-04-03", "f": "2027-04-04", "o": "ANP", "p": ["evangelismo", "ministerio-global", "presidencia"], "ev": 1, "tr": 0}, {"k": "2027-04-04|CURSO DE NOIVOS - MGÁ", "n": "Curso de Noivos - MGÁ", "d": "2027-04-04", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-04-05|INÍCIO DAS CLASSES BÍBLICAS - UNIDADES", "n": "Início das Classes Bíblicas - Unidades", "d": "2027-04-05", "f": "2027-04-09", "o": "Educação ANP", "p": ["escola-biblica"], "ev": 0, "tr": 0}, {"k": "2027-04-09|LANÇAMENTO CURSO DE LIDERANÇA FEMININA", "n": "Lançamento Curso de Liderança Feminina", "d": "2027-04-09", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 1}, {"k": "2027-04-11|TREINAMENTO DE CLUBES VIDA E SAÚDE", "n": "Treinamento de Clubes Vida e Saúde", "d": "2027-04-11", "f": "", "o": "ANP", "p": ["saude"], "ev": 0, "tr": 1}, {"k": "2027-04-11|CURSO DE NOIVOS - LONDRINA", "n": "Curso de Noivos - Londrina", "d": "2027-04-11", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-04-17|ENCONTRO DE GRUPOS MUSICAIS", "n": "Encontro de Grupos Musicais", "d": "2027-04-17", "f": "", "o": "ANP", "p": ["musica"], "ev": 0, "tr": 1}, {"k": "2027-04-17|SÁBADO IGREJA ACOLHEDORA", "n": "Sábado Igreja Acolhedora", "d": "2027-04-17", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 0}, {"k": "2027-04-18|TREINAMENTO DA EQUIPE DISTRITAL DE MORDOMIA CRISTÃ (EDMC)", "n": "Treinamento da Equipe Distrital de Mordomia Cristã (EDMC)", "d": "2027-04-18", "f": "", "o": "ANP", "p": ["mordomia"], "ev": 0, "tr": 1}, {"k": "2027-04-18|Encontro Secretaria", "n": "Encontro Secretaria", "d": "2027-04-18", "f": "", "o": "ANP", "p": ["secretaria"], "ev": 0, "tr": 1}, {"k": "2027-04-22|SANTA CONVOCAÇÃO", "n": "Santa Convocação", "d": "2027-04-22", "f": "", "o": "ANP", "p": ["associacao-ministerial", "presidencia"], "ev": 0, "tr": 0}, {"k": "2027-04-23|FINAL DE SEMANA DE REAVIVAMENTO", "n": "Final de Semana de Reavivamento", "d": "2027-04-23", "f": "2027-04-25", "o": "ANP", "p": ["associacao-ministerial"], "ev": 0, "tr": 0}, {"k": "2027-04-25|IV CONCURSO BOM DE BÍBLIA AFAM ONLINE", "n": "IV Concurso Bom de Bíblia AFAM Online", "d": "2027-04-25", "f": "", "o": "DSA", "p": ["associacao-ministerial", "escola-sabatina", "escola-biblica"], "ev": 0, "tr": 1}, {"k": "2027-04-26|CONCÍLIO MM E MCA", "n": "Concílio MM e MCA", "d": "2027-04-26", "f": "2027-04-29", "o": "USB", "p": ["crianca", "adolescente", "mulher"], "ev": 0, "tr": 1}, {"k": "2027-04-26|COPA BÍBLICA: FASE 1", "n": "Copa Bíblica: Fase 1", "d": "2027-04-26", "f": "2027-04-30", "o": "Educação ANP", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-05-01|ENCONTRO MAP", "n": "Encontro MAP", "d": "2027-05-01", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-05-01|DIAS DE SEMEADURA", "n": "Dias de Semeadura", "d": "2027-05-01", "f": "2027-05-07", "o": "USB", "p": ["ministerio-pessoal", "mordomia"], "ev": 1, "tr": 0}, {"k": "2027-05-07|ENCONTRO HOMENS DO REINO PARANAVAÍ", "n": "Encontro Homens do Reino Paranavaí", "d": "2027-05-07", "f": "", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 1}, {"k": "2027-05-08|Treinamento ANP", "n": "Treinamento ANP", "d": "2027-05-08", "f": "", "o": "ANP", "p": ["tesouraria"], "ev": 0, "tr": 1}, {"k": "2027-05-09|SEMANA DO LENÇO AVT", "n": "Semana do Lenço AVT", "d": "2027-05-09", "f": "2027-05-14", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 0}, {"k": "2027-05-14|ENCONTRO HOMENS DO REINO CAMBARÁ", "n": "Encontro Homens do Reino Cambará", "d": "2027-05-14", "f": "", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 1}, {"k": "2027-05-15|SÁBADO DA CRIANÇA ADVENTISTA", "n": "Sábado da Criança Adventista", "d": "2027-05-15", "f": "", "o": "ANP", "p": ["crianca"], "ev": 0, "tr": 0}, {"k": "2027-05-15|DIA MUNDIAL DOS AVENTUREIROS", "n": "Dia Mundial dos Aventureiros", "d": "2027-05-15", "f": "", "o": "ANP", "p": ["desbravadores", "crianca"], "ev": 0, "tr": 0}, {"k": "2027-05-16|ESCOLA DE EVANGELISMO", "n": "Escola de Evangelismo", "d": "2027-05-16", "f": "2027-05-22", "o": "USB", "p": ["evangelismo"], "ev": 1, "tr": 1}, {"k": "2027-05-17|COPA BÍBLICA: FASE 2 (UNIDADES)", "n": "Copa Bíblica: Fase 2 (unidades)", "d": "2027-05-17", "f": "2027-05-21", "o": "Educação ANP", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-05-22|TRIMESTRAL MCA - MARINGÁ", "n": "Trimestral MCA - Maringá", "d": "2027-05-22", "f": "", "o": "ANP", "p": ["crianca", "adolescente"], "ev": 0, "tr": 0}, {"k": "2027-05-22|ENCONTRO DE PROFESSORES ES - MARINGÁ", "n": "Encontro de Professores ES - Maringá", "d": "2027-05-22", "f": "", "o": "ANP", "p": ["escola-sabatina"], "ev": 0, "tr": 1}, {"k": "2027-05-23|TRIMESTRAL MCA - LONDRINA", "n": "Trimestral MCA - Londrina", "d": "2027-05-23", "f": "", "o": "ANP", "p": ["crianca", "adolescente"], "ev": 0, "tr": 0}, {"k": "2027-05-23|ENCONTRO DE PROFESSORES - ES LONDRINA", "n": "Encontro de Professores - ES Londrina", "d": "2027-05-23", "f": "", "o": "ANP", "p": ["escola-sabatina"], "ev": 0, "tr": 1}, {"k": "2027-05-23|IN MISSION E CONCÍLIO", "n": "In Mission e Concílio", "d": "2027-05-23", "f": "2027-05-26", "o": "USB", "p": ["jovens", "servico-voluntario"], "ev": 1, "tr": 1}, {"k": "2027-05-27|I WILL GO", "n": "I Will Go", "d": "2027-05-27", "f": "2027-05-29", "o": "USB", "p": ["jovens", "servico-voluntario"], "ev": 1, "tr": 0}, {"k": "2027-05-29|SÁBADO DA CRIAÇÃO", "n": "Sábado da Criação", "d": "2027-05-29", "f": "", "o": "USB", "p": [], "ev": 0, "tr": 0}, {"k": "2027-05-30|IV CONCURSO BOM DE BÍBLIA AFAM ONLINE", "n": "IV Concurso Bom de Bíblia AFAM Online", "d": "2027-05-30", "f": "", "o": "DSA", "p": ["associacao-ministerial", "escola-sabatina", "escola-biblica"], "ev": 0, "tr": 1}, {"k": "2027-05-30|SEMANA DO LENÇO - MEL", "n": "Semana do Lenço - MEL", "d": "2027-05-30", "f": "2027-06-04", "o": "USB", "p": [], "ev": 0, "tr": 0}, {"k": "2027-06-05|TREINAMENTO IMERSÃO - LONDRINA", "n": "Treinamento Imersão - Londrina", "d": "2027-06-05", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-06-05|SÁBADO MISSIONÁRIO MULHER", "n": "Sábado Missionário Mulher", "d": "2027-06-05", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 0}, {"k": "2027-06-06|CONGRESSO MM - CADA MULHER UMA VOZ", "n": "Congresso MM - Cada Mulher uma Voz", "d": "2027-06-06", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 1}, {"k": "2027-06-06|CONCÍLIO DE LÍDERES ESTUDANTES", "n": "Concílio de Líderes Estudantes", "d": "2027-06-06", "f": "2027-06-08", "o": "USB", "p": ["jovens", "publicacoes"], "ev": 0, "tr": 1}, {"k": "2027-06-11|FIM DE SEMANA DA FAMÍLIA - TUDO COMEÇA EM", "n": "Fim de Semana da Família - Tudo Começa em", "d": "2027-06-11", "f": "2027-06-13", "o": "USB", "p": ["familia"], "ev": 0, "tr": 0}, {"k": "2027-06-17|MENTORIA ON-LINE LÍDERES DO MIN. FAMÍLIA", "n": "Mentoria On-line Líderes do Min. Família", "d": "2027-06-17", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-06-19|TREINAMENTO IMERSÃO - MARINGÁ", "n": "Treinamento Imersão - Maringá", "d": "2027-06-19", "f": "", "o": "ANP", "p": [], "ev": 0, "tr": 1}, {"k": "2027-06-19|FORMATURA MARINGÁ - NOVO TEMPO", "n": "Formatura Maringá - Novo Tempo", "d": "2027-06-19", "f": "", "o": "ANP", "p": ["escola-biblica"], "ev": 0, "tr": 0}, {"k": "2027-06-19|CURSO DE LIDERANÇA MDA", "n": "Curso de Liderança MDA", "d": "2027-06-19", "f": "2027-06-20", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 1}, {"k": "2027-06-19|LANÇAMENTO DA RECOLTA - UMA VOZ EM AÇÃO", "n": "Lançamento da Recolta - uma Voz em Ação", "d": "2027-06-19", "f": "", "o": "ANP", "p": ["ministerio-pessoal"], "ev": 1, "tr": 0}, {"k": "2027-06-20|FORMATURA LONDRINA - NOVO TEMPO", "n": "Formatura Londrina - Novo Tempo", "d": "2027-06-20", "f": "", "o": "ANP", "p": ["escola-biblica"], "ev": 0, "tr": 0}, {"k": "2027-06-23|MISSÃO ALBÂNIA", "n": "Missão Albânia", "d": "2027-06-23", "f": "2027-07-14", "o": "ANP", "p": ["jovens", "ministerio-global", "servico-voluntario"], "ev": 1, "tr": 0}, {"k": "2027-06-24|SEND ME - CABO VERDE", "n": "Send Me - Cabo Verde", "d": "2027-06-24", "f": "2027-07-06", "o": "ANP", "p": ["jovens", "ministerio-global", "servico-voluntario"], "ev": 1, "tr": 0}, {"k": "2027-06-26|13º SÁBADO - TUDO COMEÇA EM CASA", "n": "13º Sábado - Tudo Começa em Casa", "d": "2027-06-26", "f": "", "o": "ANP", "p": ["familia", "escola-sabatina"], "ev": 0, "tr": 0}, {"k": "2027-06-26|DIA DO ANCIONATO", "n": "Dia do Ancionato", "d": "2027-06-26", "f": "", "o": "USB", "p": ["associacao-ministerial"], "ev": 0, "tr": 0}, {"k": "2027-06-27|IV CONCURSO BOM DE BÍBLIA AFAM ONLINE", "n": "IV Concurso Bom de Bíblia AFAM Online", "d": "2027-06-27", "f": "", "o": "DSA", "p": ["associacao-ministerial", "escola-sabatina", "escola-biblica"], "ev": 0, "tr": 1}, {"k": "2027-07-04|TREINAMENTO DE INSTRUTORES - COZINHA SAUDÁVEL MISSIONÁRIA", "n": "Treinamento de Instrutores - Cozinha Saudável Missionária", "d": "2027-07-04", "f": "", "o": "ANP", "p": ["saude"], "ev": 0, "tr": 1}, {"k": "2027-07-23|LAÇAMENTO 40 DIAS DE ORAÇÃO - ONE VOICE", "n": "Lançamento 40 Dias de Oração - OneVoice", "d": "2027-07-23", "f": "", "o": "ANP", "p": ["comunicacao", "associacao-ministerial"], "ev": 1, "tr": 0}, {"k": "2027-07-24|40 DIAS DE ORAÇÃO ONE VOICE", "n": "40 Dias de Oração OneVoice", "d": "2027-07-24", "f": "2027-08-30", "o": "ANP", "p": ["comunicacao", "associacao-ministerial"], "ev": 1, "tr": 0}, {"k": "2027-07-25|IV CONCURSO BOM DE BÍBLIA AFAM ONLINE FINAL", "n": "IV Concurso Bom de Bíblia AFAM Online Final", "d": "2027-07-25", "f": "", "o": "DSA", "p": ["associacao-ministerial", "escola-sabatina", "escola-biblica"], "ev": 0, "tr": 1}, {"k": "2027-07-31|FINAL COPA BÍBLICA - ANP", "n": "Final Copa Bíblica - ANP", "d": "2027-07-31", "f": "", "o": "Educação ANP", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-08-07|PLANTIO E REVITALIZAÇÃO", "n": "Plantio e Revitalização", "d": "2027-08-07", "f": "2027-08-08", "o": "ANP", "p": ["evangelismo", "ministerio-global", "presidencia"], "ev": 1, "tr": 0}, {"k": "2027-08-07|CURSO DE LIDERANÇA MASTER AVANÇADO DBV", "n": "Curso de Liderança Master Avançado DBV", "d": "2027-08-07", "f": "", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 1}, {"k": "2027-08-07|DIA DA ASA", "n": "Dia da ASA", "d": "2027-08-07", "f": "", "o": "USB", "p": ["ministerio-pessoal", "evangelismo", "adra"], "ev": 0, "tr": 0}, {"k": "2027-08-10|CONCÍLIO PASTORAL", "n": "Concílio Pastoral", "d": "2027-08-10", "f": "2027-08-12", "o": "ANP", "p": ["associacao-ministerial", "presidencia"], "ev": 0, "tr": 1}, {"k": "2027-08-12|INÍCIO DAS ASSINATURAS MANÁ 2027", "n": "Início das Assinaturas Maná 2027", "d": "2027-08-12", "f": "", "o": "ANP", "p": ["publicacoes"], "ev": 0, "tr": 0}, {"k": "2027-08-13|JORNADA DE ORAÇÃO", "n": "Jornada de Oração", "d": "2027-08-13", "f": "2027-08-15", "o": "USB", "p": ["associacao-ministerial"], "ev": 0, "tr": 0}, {"k": "2027-08-14|CONGRESSO MISSIONÁRIO DE LÍDERES - MP, EVANGELISMO, MM, NT E CALEBE", "n": "Congresso Missionário de Líderes - MP, Evangelismo, MM, NT e Calebe", "d": "2027-08-14", "f": "", "o": "ANP", "p": ["jovens", "mulher", "ministerio-pessoal", "evangelismo", "servico-voluntario"], "ev": 1, "tr": 1}, {"k": "2027-08-16|QUEBRANDO O SILÊNCIO", "n": "Quebrando o Silêncio", "d": "2027-08-16", "f": "2027-08-20", "o": "Educação ANP", "p": ["mulher", "adra"], "ev": 0, "tr": 0}, {"k": "2027-08-19|LANÇAMENTO DE MATRÍCULA", "n": "Lançamento de Matrícula", "d": "2027-08-19", "f": "", "o": "Educação ANP", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-08-21|PROJETO QUEBRANDO O SILÊNCIO", "n": "Projeto Quebrando o Silêncio", "d": "2027-08-21", "f": "", "o": "USB", "p": ["mulher", "adra"], "ev": 0, "tr": 0}, {"k": "2027-08-21|MEGA VIGÍLIA JA", "n": "Mega Vigília JA", "d": "2027-08-21", "f": "", "o": "ANP", "p": ["jovens"], "ev": 0, "tr": 0}, {"k": "2027-08-29|CONCÍLIO DE ANCIONATO E CÔNJUGES", "n": "Concílio de Ancionato e Cônjuges", "d": "2027-08-29", "f": "", "o": "ANP", "p": ["associacao-ministerial"], "ev": 0, "tr": 1}, {"k": "2027-08-31|ENCERRAMENTO DOS 40 DIAS DE ORAÇÃO ONE VOICE", "n": "Encerramento dos 40 Dias de Oração OneVoice", "d": "2027-08-31", "f": "", "o": "ANP", "p": ["comunicacao", "associacao-ministerial"], "ev": 1, "tr": 0}, {"k": "2027-09-04|TRIMESTRAL MCA", "n": "Trimestral MCA", "d": "2027-09-04", "f": "", "o": "ANP", "p": ["crianca", "adolescente"], "ev": 0, "tr": 0}, {"k": "2027-09-08|FORMATURA DAS CLASSES BÍBLICAS", "n": "Formatura das Classes Bíblicas", "d": "2027-09-08", "f": "2027-09-11", "o": "Educação ANP", "p": ["escola-biblica"], "ev": 0, "tr": 0}, {"k": "2027-09-12|DIA D - MANÁ", "n": "Dia D - Maná", "d": "2027-09-12", "f": "", "o": "USB", "p": ["ministerio-pessoal", "evangelismo", "publicacoes"], "ev": 1, "tr": 0}, {"k": "2027-09-12|SEMANA DO LENÇO DBV", "n": "Semana do Lenço DBV", "d": "2027-09-12", "f": "2027-09-17", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 0}, {"k": "2027-09-18|BATISMO DA PRIMAVERA", "n": "Batismo da Primavera", "d": "2027-09-18", "f": "", "o": "ANP", "p": ["evangelismo"], "ev": 1, "tr": 0}, {"k": "2027-09-18|DIA MUNDIAL DOS DESBRAVADORES", "n": "Dia Mundial dos Desbravadores", "d": "2027-09-18", "f": "", "o": "USB", "p": ["desbravadores"], "ev": 0, "tr": 0}, {"k": "2027-09-19|CARAVANA DO REENCONTRO - SC", "n": "Caravana do Reencontro - SC", "d": "2027-09-19", "f": "", "o": "USB", "p": [], "ev": 0, "tr": 1}, {"k": "2027-09-25|13º SÁBADO - TUDO COMEÇA EM CASA", "n": "13º Sábado - Tudo Começa em Casa", "d": "2027-09-25", "f": "", "o": "ANP", "p": ["familia", "escola-sabatina"], "ev": 0, "tr": 0}, {"k": "2027-09-25|Dia do Secretário de Igreja", "n": "Dia do Secretário de Igreja", "d": "2027-09-25", "f": "", "o": "USB", "p": ["secretaria"], "ev": 0, "tr": 0}, {"k": "2027-09-28|MENTORIA ON-LINE LÍDERES DO MIN. FAMÍLIA", "n": "Mentoria On-line Líderes do Min. Família", "d": "2027-09-28", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-10-02|GRANDE VIGÍLIA HOMENS DO REINO - MARINGÁ", "n": "Grande Vigília Homens do Reino - Maringá", "d": "2027-10-02", "f": "", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 0}, {"k": "2027-10-02|SÁBADO DA EDUCAÇÃO", "n": "Sábado da Educação", "d": "2027-10-02", "f": "", "o": "USB", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-10-03|ENCONTRO DE EMPREENDEDORES, EMPRESÁRIOS E PRODUTORES RURAIS", "n": "Encontro de Empreendedores, Empresários e Produtores Rurais", "d": "2027-10-03", "f": "", "o": "ANP", "p": ["mordomia"], "ev": 0, "tr": 1}, {"k": "2027-10-08|CAMPORI ANP", "n": "Campori ANP", "d": "2027-10-08", "f": "2027-10-12", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 0}, {"k": "2027-10-09|DIAS DA SEMEADURA", "n": "Dias da Semeadura", "d": "2027-10-09", "f": "2027-10-15", "o": "USB", "p": ["ministerio-pessoal", "mordomia"], "ev": 1, "tr": 0}, {"k": "2027-10-09|175 ANOS DA ESCOLA SABATINA", "n": "175 Anos da Escola Sabatina", "d": "2027-10-09", "f": "", "o": "USB", "p": ["escola-sabatina"], "ev": 0, "tr": 0}, {"k": "2027-10-13|TÉRMINO DO MANÁ", "n": "Término do Maná", "d": "2027-10-13", "f": "", "o": "ANP", "p": ["publicacoes"], "ev": 0, "tr": 0}, {"k": "2027-10-15|AVENTURI ANP", "n": "Aventuri ANP", "d": "2027-10-15", "f": "2027-10-17", "o": "ANP", "p": ["desbravadores"], "ev": 0, "tr": 0}, {"k": "2027-10-16|SIMPÓSIO UNIVERSITÁRIOS", "n": "Simpósio Universitários", "d": "2027-10-16", "f": "", "o": "ANP", "p": ["jovens"], "ev": 0, "tr": 1}, {"k": "2027-10-18|SEMANA CRIACIONISTA", "n": "Semana Criacionista", "d": "2027-10-18", "f": "2027-10-22", "o": "Educação ANP", "p": ["educacao"], "ev": 0, "tr": 0}, {"k": "2027-10-22|CONVENÇÃO VIRTUAL DA AFAM", "n": "Convenção Virtual da AFAM", "d": "2027-10-22", "f": "2027-10-23", "o": "DSA", "p": ["associacao-ministerial"], "ev": 0, "tr": 1}, {"k": "2027-10-23|SÁBADO CRIACIONISTA + IMPACTO ESPERANÇA", "n": "Sábado Criacionista + Impacto Esperança", "d": "2027-10-23", "f": "", "o": "Educação ANP", "p": ["evangelismo", "educacao"], "ev": 1, "tr": 0}, {"k": "2027-10-24|CONGRESSO DA MULHER", "n": "Congresso da Mulher", "d": "2027-10-24", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 1}, {"k": "2027-10-30|TÉRMINO DA RECOLTA", "n": "Término da Recolta", "d": "2027-10-30", "f": "", "o": "USB", "p": ["ministerio-pessoal"], "ev": 1, "tr": 0}, {"k": "2027-10-31|ENCONTRO DE CASAIS LÍDERES DO MIN. FAMÍLIA", "n": "Encontro de Casais Líderes do Min. Família", "d": "2027-10-31", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-11-04|FORJA - MINISTÉRIO DOS HOMENS", "n": "Forja - Ministério dos Homens", "d": "2027-11-04", "f": "2027-11-07", "o": "ANP", "p": ["homem"], "ev": 0, "tr": 1}, {"k": "2027-11-06|DIA DO ESPÍRITO DE PROFECIA", "n": "Dia do Espírito de Profecia", "d": "2027-11-06", "f": "", "o": "USB", "p": ["publicacoes"], "ev": 0, "tr": 0}, {"k": "2027-11-06|LANÇAMENTO DO MUTIRÃO DE NATAL", "n": "Lançamento do Mutirão de Natal", "d": "2027-11-06", "f": "", "o": "USB", "p": ["ministerio-pessoal", "adra"], "ev": 1, "tr": 0}, {"k": "2027-11-07|IMERSÃO JOVEM", "n": "Imersão Jovem", "d": "2027-11-07", "f": "", "o": "USB", "p": ["jovens"], "ev": 0, "tr": 1}, {"k": "2027-11-11|Concílio Anual", "n": "Concílio Anual", "d": "2027-11-11", "f": "", "o": "USB", "p": ["presidencia"], "ev": 0, "tr": 1}, {"k": "2027-11-14|CURSO DE NOIVOS - MGÁ", "n": "Curso de Noivos - MGÁ", "d": "2027-11-14", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-11-14|ENCONTRO DE CASAIS DE LÍDERES DO MF", "n": "Encontro de Casais de Líderes do MF", "d": "2027-11-14", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-11-14|FORMATURA CURSO DE LIDERANÇA FEMININA", "n": "Formatura Curso de Liderança Feminina", "d": "2027-11-14", "f": "", "o": "ANP", "p": ["mulher"], "ev": 0, "tr": 1}, {"k": "2027-11-20|Ordenação de Pastores", "n": "Ordenação de Pastores", "d": "2027-11-20", "f": "", "o": "ANP", "p": ["presidencia"], "ev": 0, "tr": 0}, {"k": "2027-11-22|MUTIRÃO DE NATAL - UNIDADES", "n": "Mutirão de Natal - Unidades", "d": "2027-11-22", "f": "2027-12-01", "o": "Educação ANP", "p": ["adra"], "ev": 1, "tr": 0}, {"k": "2027-11-27|TRIMESTRAL MCA - LONDRINA", "n": "Trimestral MCA - Londrina", "d": "2027-11-27", "f": "", "o": "ANP", "p": ["crianca", "adolescente"], "ev": 0, "tr": 0}, {"k": "2027-11-28|TRIMESTRAL MCA - MARINGÁ", "n": "Trimestral MCA - Maringá", "d": "2027-11-28", "f": "", "o": "ANP", "p": ["crianca", "adolescente"], "ev": 0, "tr": 0}, {"k": "2027-12-04|CELEBRA TEEN", "n": "Celebra Teen", "d": "2027-12-04", "f": "2027-12-05", "o": "ANP", "p": ["adolescente"], "ev": 0, "tr": 0}, {"k": "2027-12-04|DIA DO MISSIONÁRIO VOLUNTÁRIO", "n": "Dia do Missionário Voluntário", "d": "2027-12-04", "f": "", "o": "USB", "p": ["ministerio-global", "servico-voluntario"], "ev": 0, "tr": 0}, {"k": "2027-12-06|CONCÍLIO DE LÍDERES ESTUDANTES", "n": "Concílio de Líderes Estudantes", "d": "2027-12-06", "f": "2027-12-08", "o": "USB", "p": ["jovens", "publicacoes"], "ev": 0, "tr": 1}, {"k": "2027-12-07|MENTORIA ON-LINE LÍDERES DO MIN. FAMÍLIA", "n": "Mentoria On-line Líderes do Min. Família", "d": "2027-12-07", "f": "", "o": "ANP", "p": ["familia"], "ev": 0, "tr": 1}, {"k": "2027-12-18|13º SÁBADO - TUDO COMEÇA EM CASA (ANTECIPADO)", "n": "13º Sábado - Tudo Começa em Casa (antecipado)", "d": "2027-12-18", "f": "", "o": "ANP", "p": ["familia", "escola-sabatina"], "ev": 0, "tr": 0}, {"k": "2027-12-18|MUTIRÃO DE NATAL", "n": "Mutirão de Natal", "d": "2027-12-18", "f": "", "o": "USB", "p": ["ministerio-pessoal", "adra"], "ev": 1, "tr": 0}];
+/* Fonte: Itinerário ANP 1º Semestre 2027 */
+const FEM = new Set(["Cláudia Graepp","Ludmila Reis","Vanessa Otaviano"]);
+const LIDER = {"homem":"Edinaldo Juarez","visitacao":"Edinaldo Juarez","presidencia":"Walter Teixeira","secretaria":"Wesley Reis","tesouraria":"Ronei Pereira","associacao-ministerial":"Edinaldo Juarez","familia":"Edinaldo Juarez","comunicacao":"Jederson Zukovski","jovens":"Jederson Zukovski","musica":"Jederson Zukovski",
+ "desbravadores":"Luiz Fernando","crianca":"Cláudia Graepp","adolescente":"Cláudia Graepp","educacao":"Vanessa Otaviano","liberdade-religiosa":"Vanessa Otaviano",
+ "escola-sabatina":"Wellington Graepp","ministerio-pessoal":"Wellington Graepp","evangelismo":"Antônio Carrafa","ministerio-global":"Antônio Carrafa",
+ "mordomia":"Ewert Guzman","saude":"Ewert Guzman","mulher":"Ludmila Reis","publicacoes":"Allysson Santiago","escola-biblica":"Antonio Carlos Maurici"};
+const E = (nome, data, fim, desc) => ({nome, data, fim: fim || "", desc: desc || ""});
+const CAL = {
+ "associacao-ministerial":[E("Retiro Espiritual","2027-02-06"),E("OneVoice27 · ANP","2027-02-20")],
+ "familia":[E("Final de Semana da Família","2027-06-11","2027-06-13")],
+ "comunicacao":[E("OneVoice27 · ANP","2027-02-20"),E("Encontro de Comunicadores","2027-03-13"),E("GAiN DSA","2027-05-14","2027-05-16")],
+ "jovens":[E("Start Calebe e Semana Santa","2027-01-16"),E("Acamps de Carnaval","2027-02-05","2027-02-10"),E("Concílio de Distritais JA","2027-02-19","2027-02-21"),E("Treinamento OYM","2027-03-02","2027-03-06"),E("Semana Santa","2027-03-20","2027-03-27")],
+ "musica":[E("Encontro de Grupos Musicais","2027-04-17")],
+ "desbravadores":[E("Campori DSA","2027-01-05","2027-01-10"),E("Concílio de Coordenadores MDA","2027-01-30","2027-01-31"),E("Convenção MDA","2027-02-27","2027-02-28"),E("Treinamento da Diretoria MDA","2027-03-06","2027-03-07"),E("Dia Mundial dos Aventureiros","2027-05-15")],
+ "crianca":[E("Missão Calebe","2027-01-30"),E("Encontro de Líderes MC (distritais e coordenadoras)","2027-02-13"),E("Dia da Criança e do Aventureiro","2027-05-15")],
+ "adolescente":[E("Encontro de Líderes MA (distritais e coordenadores)","2027-03-13")],
+ "escola-sabatina":[E("Encontro de Distritais da Secretaria da ES","2027-02-13"),E("Encontro de Professores da ES","2027-05-22","2027-05-23")],
+ "ministerio-pessoal":[E("Encontro de Distritais de Evangelismo, MP e Novo Tempo","2027-03-13","2027-03-14"),E("Dia de Semeadura","2027-05-01"),E("Lançamento da Recolta","2027-06-19")],
+ "evangelismo":[E("Start Calebe e Semana Santa","2027-01-16"),E("Colheita Calebe","2027-01-23","2027-01-30"),E("Encontro de Distritais de Evangelismo, MP e Novo Tempo","2027-03-13","2027-03-14"),E("Semana Santa","2027-03-20","2027-03-27"),E("Escola de Evangelismo · USB","2027-05-22")],
+ "ministerio-global":[E("Plantio e Revitalização de Igrejas","2027-04-03","2027-04-04")],
+ "mordomia":[E("Festa das Primícias · USB","2027-05-08")],
+ "mulher":[E("Encontro de Líderes e Distritais","2027-02-13"),E("10 Dias de Oração","2027-02-27"),E("Dia da Igreja Acolhedora","2027-04-17"),E("Sábado Missionário da MA","2027-06-05")],
+ "publicacoes":[E("Campanha de Estudantes","2027-01-02","2027-01-30")],
+ "escola-biblica":[E("Encontro de Distritais de Evangelismo, MP e Novo Tempo","2027-03-13","2027-03-14"),E("Formaturas Novo Tempo","2027-06-19")]
+};
+const VIS = {
+ "associacao-ministerial":[{data:"2027-03-13",local:"Rosário do Ivaí · Pregação"}],
+ "familia":[{data:"2027-03-13",local:"Rosário do Ivaí · Pregação"}],
+ "homem":[{data:"2027-03-13",local:"Rosário do Ivaí · Pregação"}],
+ "visitacao":[{data:"2027-03-13",local:"Rosário do Ivaí · Pregação"}],
+ "escola-biblica":[{data:"2027-04-10",local:"Ivaiporã · Pregação e treinamento"}]
+};
+/* ======================= */
+
+const I = {
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.3c2 .7 3.5 2.6 3.5 5.7"/>',
+ mega:'<path d="M3 10v4h4l8 5V5L7 10H3z"/><path d="M18.5 9a4 4 0 0 1 0 6"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+ flame:'<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.2 3 2.5 3 0-3-1-5 0-8z"/>',
+ compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+ heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+ home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+ music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+ phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+ coins:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+ care:'<path d="M3 14h4l5 3h4a2 2 0 0 0 0-4h-3"/><path d="M7 14v6"/><path d="M15 10s-3-1.8-3-4a1.8 1.8 0 0 1 3-1.2A1.8 1.8 0 0 1 18 6c0 2.2-3 4-3 4z"/>',
+ pulse:'<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+ scale:'<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+ books:'<path d="M4 4h4v16H4zM9 4h4v16H9z"/><path d="M14.5 6l3.4-.9 3.4 13-3.4.9z"/>',
+ cap:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/>',
+ balloon:'<path d="M12 3a5 5 0 0 1 5 5c0 3.5-3 6-5 6s-5-2.5-5-6a5 5 0 0 1 5-5z"/><path d="M12 14l-1 2h2zM12 16c0 2-2 3-1 5"/>',
+ smile:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+ cross:'<path d="M12 3v18M7 8h10"/>',
+ hand:'<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6 7-2.5 0-4-1.2-5.5-3.5L3.8 15a1.5 1.5 0 0 1 2.5-1.6L8 16"/>',
+ plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ x:'<path d="M18 6L6 18M6 6l12 12"/>',
+ cast:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M10 9l4 2-4 2z"/>',
+ add:'<path d="M12 5v14M5 12h14"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+ pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const depIc = d => MODO === "logos" && LOGOS[d[0]] ? `<span class="i m-logo"><img src="${LOGOS[d[0]]}" alt=""></span>`
+  : MODO === "igreja" ? `<span class="i m-ig"><svg aria-hidden="true"><use href="#emb"/></svg></span>` : `<span class="i">${ic(d[1])}</span>`;
+
+const D = [
+ ["presidencia","cross","Presidência",[]],
+ ["secretaria","book","Secretaria",[]],
+ ["tesouraria","coins","Tesouraria",[]],
+ ["adra","care","ADRA",["Núcleo ADRA / ação social ativa nas igrejas","Campanhas de arrecadação e doação","Atendimento a famílias em vulnerabilidade","Parcerias com a comunidade e o poder público"]],
+ ["associacao-ministerial","cross","Associação Ministerial",["Plano pastoral do trimestre","Anciãos treinados e acompanhados","Visitação pastoral sistemática","Cuidado da família pastoral"]],
+ ["comunicacao","phone","Comunicação",["Equipe de comunicação em cada igreja","Redes sociais das igrejas atualizadas","Cobertura dos eventos do distrito","Ações do OneVoice27 no distrito"]],
+ ["desbravadores","compass","Desbravadores",["Clubes ativos e regularizados","Diretoria treinada","Investiduras e classes em dia","Participação nos eventos da Associação"]],
+ ["educacao","cap","Educação",["Divulgação da escola adventista","Matrículas e bolsas para 2027","Parceria igreja-escola","Capelania escolar"]],
+ ["escola-sabatina","book","Escola Sabatina",["Unidades de ação organizadas","Classe de professores semanal","Escola Sabatina Missionária","Frequência e relatórios da ES"]],
+ ["evangelismo","mega","Evangelismo",["Série evangelística no trimestre","Meta de batismos do distrito definida","Instrutores bíblicos preparados","Interessados acompanhados até o batismo"]],
+ ["liberdade-religiosa","scale","Liberdade Religiosa",["Diretores de LR nomeados","Orientação sobre o sábado no trabalho e na escola","Relacionamento com autoridades","Programação de Liberdade Religiosa"]],
+ ["crianca","balloon","Ministério da Criança",["Classes infantis estruturadas","Projeto missionário infantil","Professores treinados","Segurança e proteção da criança"]],
+ ["familia","home","Ministério da Família",["Semana da Família","Encontro de casais","Cuidado e aconselhamento de famílias","Culto familiar incentivado"]],
+ ["mulher","heart","Ministério da Mulher",["Pequenos grupos de mulheres","Dia de Oração e encontros","Projeto Quebrando o Silêncio","Discipulado de novas irmãs"]],
+ ["musica","music","Ministério da Música",["Ministérios de louvor organizados","Treinamento de músicos","Coral ou quarteto no distrito","Música nos eventos evangelísticos"]],
+ ["visitacao","home","Ministério da Visitação",[]],
+ ["adolescente","smile","Ministério do Adolescente",["Classe de adolescentes ativa","Programação para adolescentes","Discipulado de adolescentes","Líderes de adolescentes nomeados"]],
+ ["homem","users","Ministério do Homem",[]],
+ ["jovens","flame","Ministério Jovem",["Sociedade JA ativa em cada igreja","Semana de Oração Jovem","Pequenos grupos de jovens","Projetos missionários (Missão Calebe)"]],
+ ["ministerio-pessoal","users","Ministério Pessoal",["Pequenos Grupos ativos em todas as igrejas","Duplas missionárias formadas","Estudos bíblicos em andamento e registrados","Classe bíblica funcionando"]],
+ ["escola-biblica","cast","Escola Bíblica · Novo Tempo",["Interessados da Escola Bíblica acompanhados","Instrutores bíblicos treinados","Formaturas Novo Tempo no distrito","Integração com o evangelismo"]],
+ ["ministerio-global","globe","Ministério Global",["Novos grupos e plantio de igrejas","Locais sem presença adventista mapeados","Missionários voluntários apoiados","Presença em novas áreas"]],
+ ["mordomia","coins","Mordomia Cristã",["Fidelidade e plano de oferta promessa","Semana de Mordomia","Ensino sobre dízimos e ofertas","Saúde financeira das famílias"]],
+ ["publicacoes","books","Publicações",["Livro missionário do ano distribuído","Colportores no distrito","Assinaturas de revistas","Feira do livro"]],
+ ["saude","pulse","Saúde",["Feira ou expo saúde","Palestras de saúde nas igrejas","Projeto de vida saudável","Saúde como porta de evangelismo"]],
+ ["servico-voluntario","hand","Serviço Voluntário",["Voluntários cadastrados no distrito","Projetos de voluntariado no trimestre","Missão Calebe e outras frentes","Reconhecimento dos voluntários"]],
+
+];
+const A_F = [["exp","Expectativas",""],["pri","Prioridades",""],["met","Metas",""],["ori","Orientações",""],["sug","Sugestões",""],["dir","Direcionamentos",""]];
+const V_F = [["obj","Objetivo da visita"],["enc","O que espera encontrar"],["prep","O que preparar antes"],["ativ","Atividades conosco"],["nec","Necessidades"],["out","Outras orientações"]];
+const D_F = "Ideias, projetos, conselhos, necessidades…";
+const Q = {exp:["Apoio pastoral","Engajamento","Relatórios"],pri:["Discipulado","Treinamento","Missão"],met:["Batismos","Participação","Novos líderes"],
+ ori:["Organização","Comunicação","Visitação"],sug:["Projetos","Parcerias","Eventos"],dir:["Plano ANP","OneVoice27","Integração"],
+ obj:["Pregação","Treinamento","Visitação"],enc:["Liderança","Igreja","Dados"],prep:["Agenda","Local","Divulgação"],
+ ativ:["Reunião","Capacitação","Culto"],nec:["Hospedagem","Transporte","Recursos"],out:["Horário","Contato","Materiais"],
+ ev:["Presença","Organização","Divulgação"],d:["Ideia","Projeto","Necessidade"]};
+const qk = () => "";
+const fld = (key, path, label, v, ph, rows) => `${qk(key, path)}<label class="f">${label}</label>${ta(path, v, ph, rows)}`;
+const SECS = [["id","Você"],["a","Alinhamento"],["b","Visitas"],["c","Calendário"],["d","Juntos"]];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const LS = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fd = s => s ? s.split("-").reverse().slice(0,2).join("/") : "data a definir";
+const fr = (a, z) => !a ? "data a confirmar no calendário ANP" : z ? `${fd(a)} a ${fd(z)}` : fd(a);
+let cur = null, st = null, tSave = 0, lastTxt = "";
+
+if (FOTO) { $("#av").innerHTML = ""; $("#av").style.backgroundImage = `url("${FOTO}")`; }
+
+function badge(id){ const s = LS.get("pe27v3:"+id); return s ? (s.enviado ? `<em class="bd ok2">${ic("check")}Enviado</em>` : "") : ""; }
+function grid(f = "") {
+  const n = norm(f);
+  $("#grid").innerHTML = D.filter(d => norm(d[2]).includes(n))
+    .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
+    || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
+}
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock"]) $("#"+id).hidden = id !== v; window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+
+function fresh(id) {
+  const idt = {nome:"",cargo:"",fone:"",depNome:""};
+  if (!idt.nome && LIDER[id]) idt.nome = LIDER[id];
+  return { id: idt,
+    a: {exp:"",pri:"",met:"",ori:"",sug:"",dir:""},
+    vis: (VIS[id] || []).map(v => ({data:v.data||"",local:v.local||"",fixo:true,obj:"",enc:"",prep:"",ativ:"",nec:"",out:""})),
+    ev: FRENTES.filter(f => f.deps.includes(TODOS) || f.deps.includes(id)).map(e => ({nome:e.nome,data:e.data||"",fim:e.fim||"",desc:e.desc||"",frente:true,fixo:true,exp:""})),
+    sel: {}, extra: [],
+    d: "", enviado: false };
+}
+const ta = (p, v, ph, rows = 1) => `<textarea maxlength="400" data-p="${p}" rows="${rows}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+
+function render() {
+  const d = cur, s = st;
+  const outro = d[0] === "outro" ? `<label class="f" for="dn">Nome do departamento</label><input class="t" id="dn" data-p="id.depNome" value="${esc(s.id.depNome)}">` : "";
+  const chips = "";
+  const vis = s.vis.length ? s.vis.map((v, i) => `<article class="sub-card">
+      <header>${ic("pin")}<b>Visita prevista</b></header>
+      ${v.fixo ? `<p class="fix">${esc(fd(v.data))} · ${esc(v.local)}</p>` :
+      `<div class="row2"><div><label class="f">Data</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="vis.${i}.data" value="${esc(v.data)}"></div>
+       <div><label class="f">Local</label><input class="t" data-p="vis.${i}.local" value="${esc(v.local)}" placeholder="Igreja ou local"></div></div>`}
+      ${oneBox(`vis.${i}.txt`, v.txt || "", "Objetivo da visita, o que espera encontrar, o que preparar antes, atividades, necessidades e a programação pronta…", `vis.${i}.anx`)}
+    </article>`).join("") : `<p class="pend">${ic("cal")}<span>Sem visita ao distrito no itinerário. Tem alguma prevista?</span></p>`;
+  const ev = s.ev.length ? s.ev.map((e, i) => `<article class="sub-card">
+      <header>${ic(e.frente ? "mega" : "cal")}<b>${esc(e.nome)}</b>${e.frente ? `<em class="tag">Frente 2027</em>` : ""}</header>
+      ${e.fixo ? `<p class="fix">${esc(fr(e.data, e.fim))}${e.desc ? " · " + esc(e.desc) : ""}</p>` :
+      `<div class="row2"><div><label class="f">Evento</label><input class="t" data-p="ev.${i}.nome" value="${esc(e.nome)}" placeholder="Nome do evento"></div>
+       <div><label class="f">Data</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="ev.${i}.data" value="${esc(e.data)}"></div></div>
+       <label class="f">Descrição</label>${ta(`ev.${i}.desc`, e.desc, "Opcional")}`}
+      ${fld("ev", `ev.${i}.exp`, "O que você espera do distrito?", e.exp, "")}
+    </article>`).join("") : "";
+
+  const pdm = true ? `<section class="card rv" id="s-p"><div class="step"><b>PDM</b> Plano de Desenvolvimento Ministerial</div>
+    <p class="hint">Prioridades e compromissos pastorais que já seguimos. Use se quiser:</p>
+    <div class="sl" id="sl">${PDM.map(([t, l], i) => `<button type="button" class="sli" data-pd="${i}" aria-pressed="${i in s.pdmSel}"><span class="n">${i+1}</span><span class="ok">${ic("check")}</span><b>${t}</b><span class="l">${l}</span></button>`).join("")}</div>
+    <div class="slc"><button type="button" class="sb" data-sl="-1" aria-label="Anterior">${ic("x").replace(I.x,'<path d="M15 6l-6 6 6 6"/>')}</button><span id="slp">1–2 de 12</span><button type="button" class="sb" data-sl="1" aria-label="Próximo">${ic("x").replace(I.x,'<path d="M9 6l6 6-6 6"/>')}</button></div>
+    <label class="f" for="pdq">A quais destas prioridades você gostaria que o Pr. Eduardo dedicasse atenção especial?</label>
+    <p class="hint">Toque nos cartões ou digite o nome.</p>
+    <div class="pdbox"><div id="pdl"></div><input class="t pdq" id="pdq" placeholder="Digite: comunhão, visitação…" autocomplete="off"><div class="pds" id="pds"></div></div>
+    ${fld("", "pdm", "Algo mais além dessas prioridades?", s.pdm || "", "")}
+  </section>` : "";
+  $("#form").innerHTML = pdm + `
+  ${LIDER[d[0]] ? "" : `<section class="card rv" id="s-id"><div class="step"><b>✎</b> Seu nome</div>
+    <input class="t" id="nm" data-p="id.nome" autocomplete="name" value="${esc(s.id.nome)}" placeholder="Nome do líder do departamento" aria-label="Nome do líder">
+  </section>`}
+  <section class="card rv" id="s-a"><div class="step"><b>1</b> Alinhamento estratégico</div>${chips}
+    ${oneBox("a.txt", s.a.txt || "", "Escreva aqui suas expectativas, prioridades, metas, orientações, sugestões e direcionamentos para o distrito em 2027…", "anx")}
+  </section>
+  ${s.vis.length ? `<section class="card rv" id="s-b"><div class="step"><b>2</b> Sua visita ao distrito</div>${vis}</section>` : ""}
+  <section class="card rv" id="s-c"><div class="step"><b>${s.vis.length ? 3 : 2}</b> Frentes de evangelismo 2027</div>${ev}</section>
+  <section class="card rv" id="s-e"><div class="step"><b>${s.vis.length ? 4 : 3}</b> Agenda ANP 2027</div>
+    <p class="hint">Escolha eventos e treinamentos e diga o que espera do distrito.</p>
+    <label class="search sm"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="aq" type="search" placeholder="Buscar evento ou treinamento" autocomplete="off"></label>
+    <div class="flt" id="flt">${[["dep","Departamento"],["ev","Evangelismo"],["tr","Treinamentos"]].map(([k,l]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${k === fl}">${l}</button>`).join("")}</div>
+    <div id="alist"></div>
+    <div id="extras"></div>
+    <button type="button" class="add" data-x="1">${ic("add")}Outra atividade</button>
+  </section>
+  <section class="card rv" id="s-d"><div class="step"><b>${s.vis.length ? 5 : 4}</b> Construindo juntos</div>
+    <p class="apoio">Sua experiência fortalece nosso trabalho.</p>
+    ${qk("d", "d")}${ta("d", s.d, D_F, 3)}
+  </section>`;
+  agenda(); extras(); pdl(); anx(); progress(); fx();
+  const sl = $("#sl"); if (sl) { const up = () => { const w = sl.firstElementChild.offsetWidth + 10, i = Math.round(sl.scrollLeft / w), v = Math.max(1, Math.round(sl.clientWidth / w));
+    $("#slp").textContent = `${i+1}–${Math.min(i+v, 12)} de 12`; }; sl.addEventListener("scroll", up, {passive:true}); up(); }
+}
+let fl = "dep";
+const PH = {exp:"O que você espera do distrito em 2027…",pri:"O que não pode ficar de fora…",met:"Números ou resultados esperados…",ori:"Como o trabalho deve ser feito…",sug:"Ideias práticas para o distrito…",dir:"Linhas de ação do departamento…",
+ obj:"Objetivo principal da visita…",enc:"O que espera encontrar no distrito…",prep:"O que podemos preparar antes…",ativ:"Atividades que quer fazer conosco…",nec:"Necessidades para a ocasião…",out:"Outras orientações…",prog:"Cole aqui a programação ou o roteiro pronto…"};
+const clip = '<svg class="ic" viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>';
+function tabBox(base, F, o, up) { const k0 = F[0][0];
+  return `<div class="tb"><div class="tbt">${F.map(([k, l], i) => `<button type="button" class="tbc${(o[k] || "").trim() ? " ok" : ""}" data-tab="${k}" aria-pressed="${i === 0}">${l}</button>`).join("")}</div>
+    <textarea maxlength="400" data-p="${base}.${k0}" data-base="${base}" rows="3" placeholder="${PH[k0] || ""}">${esc(o[k0] || "")}</textarea>
+    <div class="tbf"><span class="tbh">Escreva em cada tema</span><label class="clip">${clip}Anexar<input type="file" data-up="${up}" accept="application/pdf,image/*" multiple></label></div>
+    <div class="anxL" data-ab="${up}"></div></div>`; }
+function oneBox(path, v, ph, up) {
+  return `<div class="tb"><textarea maxlength="400" data-p="${path}" rows="5" placeholder="${ph}">${esc(v)}</textarea>
+    <div class="tbf"><span class="tbh">Anexe seu arquivo com a direção por aqui · <i data-cnt>${(v || "").length}</i>/400</span><label class="clip">${clip}Anexar<input type="file" data-up="${up}" accept="application/pdf,image/*" multiple></label></div>
+    <div class="anxL" data-ab="${up}"></div></div>`; }
+function getP(p) { const k = p.split("."); let o = st; while (k.length) o = o == null ? o : o[k.shift()]; return o; }
+function getA(p) { const k = p.split("."); let o = st; while (k.length > 1) o = o[k.shift()]; o[k[0]] = o[k[0]] || []; return o[k[0]]; }
+function upW(p) { return `<div class="anxL" data-ab="${p}"></div><label class="add upl"><input type="file" data-up="${p}" accept="application/pdf,image/*" multiple>${ic("add")}Adicionar foto ou PDF</label>`; }
+const anN = a => typeof a === "string" ? a : a.n;
+function anx() { document.querySelectorAll("#form [data-ab]").forEach(box => { const p = box.dataset.ab, A = getA(p);
+  box.innerHTML = A.map((a, i) => { const n = anN(a), stt = typeof a === "string" ? "" : a.err ? `<span class="st bad">Falhou</span>` : !a.k ? `<span class="st">Enviando ${a.up || 0}%</span>` : `<span class="st">${ic("check")}</span>`;
+    return `<div class="ax"><span class="ai">${ic(/\.pdf$/i.test(n) ? "book" : "cal")}</span><span class="an">${esc(n)}</span>${stt}<button type="button" class="rm" data-rma="${p}|${i}" aria-label="Remover anexo">${ic("x")}</button></div>`; }).join(""); }); }
+const allAnx = s => [...(s.anx || []), ...(s.vis || []).flatMap(v => v.anx || [])].map(anN);
+const anxObjs = s => [...(s.anx || []).map(a => ({...a, bloco: "alinhamento"})), ...(s.vis || []).flatMap((v, i) => (v.anx || []).map(a => ({...a, bloco: "visita:" + i})))].filter(a => typeof a === "object" && a.k);
+const subindo = s => [...(s.anx || []), ...(s.vis || []).flatMap(v => v.anx || [])].some(a => typeof a === "object" && !a.k && !a.err);
+async function subir(p, files) {
+  const id = cur[0], so = st, A = getA(p); so.tok = so.tok || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+  await Promise.all([...files].map(async f => {
+    if (f.size > 20 * 1024 * 1024) { alert(`"${f.name}" passa de 20 MB. Envie um arquivo menor.`); return; }
+    const it = {n: f.name, t: f.type || "", s: f.size, k: "", up: 0}; A.push(it); anx();
+    const safe = f.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.\-]+/g, "_").slice(-80);
+    const key = `anexos/${id}/${so.tok}/${p.replace(/\./g, "-")}/${Date.now()}-${safe}`;
+    try {
+      await uploadData({path: key, data: f, options: {contentType: f.type || undefined,
+        onProgress: ({transferredBytes, totalBytes}) => { it.up = totalBytes ? Math.round(transferredBytes / totalBytes * 100) : 0; if (st === so) anx(); }}}).result;
+      it.k = key; it.up = 100;
+    } catch (e) { console.error(e); it.err = 1; }
+    if (st === so) { anx(); save(true); } else LS.set("pe27v3:" + id, so);
+  }));
+}
+function pdl() {
+  const box = $("#pdl"); if (!box) return;
+  const ks = Object.keys(st.pdmSel).map(Number).sort((a, z) => a - z);
+  box.innerHTML = ks.map(i => `<div class="pdr"><span class="pdc"><i>${i+1}</i>${PDM[i][0]}<button type="button" data-pdx="${i}" aria-label="Remover ${PDM[i][0]}">${ic("x")}</button></span><textarea maxlength="400" class="pdi" data-p="pdmSel.${i}" rows="2" placeholder="Comente sobre ${PDM[i][0].toLowerCase()}…">${esc(st.pdmSel[i])}</textarea></div>`).join("");
+  box.querySelectorAll("textarea").forEach(grow);
+  document.querySelectorAll("#sl .sli").forEach(el => el.setAttribute("aria-pressed", el.dataset.pd in st.pdmSel));
+  pds();
+}
+function pds() {
+  const q = norm(($("#pdq") || {}).value || "").trim(), box = $("#pds"); if (!box) return;
+  const m = q ? PDM.map((p, i) => [p, i]).filter(([p, i]) => !(i in st.pdmSel) && norm(p[0]).startsWith(q)) : [];
+  box.innerHTML = m.map(([p, i]) => `<button type="button" class="chip" data-pda="${i}">${ic("add")}${p[0]}</button>`).join("");
+}
+function pdToggle(i, on) { if (on === undefined) on = !(i in st.pdmSel); if (on) st.pdmSel[i] = st.pdmSel[i] || ""; else delete st.pdmSel[i]; pdl(); progress(); save(true); }
+const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const dd = s => { const [y,m,d] = s.split("-"); return `${+d} ${MES[+m-1]}`; };
+const row = (e, i) => { const on = i in st.sel;
+  return `<div class="ar${on ? " on" : ""}"><button type="button" class="arh" data-k="${i}"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}</span><span class="pk">${on ? ic("check") : ic("add")}</span></button>
+    ${on ? `<div class="ab">${fld("ev", "sel." + i, "O que você espera do distrito e do pastor?", st.sel[i], "")}</div>` : ""}</div>`; };
+function agenda() {
+  const box = $("#alist"); if (!box) return;
+  const q = norm(($("#aq") || {}).value || "").trim(), id = cur[0];
+  const sel = Object.keys(st.sel).map(Number).sort((x, y) => AG[x].d.localeCompare(AG[y].d));
+  let list = AG.map((e, i) => [e, i]).filter(([e, i]) => !(i in st.sel));
+  list = q ? list.filter(([e]) => norm(e.n).includes(q)) : list.filter(([e]) => fl === "dep" ? e.p.includes(id) : fl === "ev" ? e.ev : e.tr);
+  const more = list.length > 12 && !box.dataset.all; const shown = more ? list.slice(0, 12) : list;
+  box.innerHTML = (sel.length ? `<p class="lbl">Suas escolhas</p>${sel.map(i => row(AG[i], i)).join("")}<p class="lbl">${q ? "Resultados" : "Mais atividades"}</p>` : "")
+    + (shown.length ? shown.map(([e, i]) => row(e, i)).join("") : `<p class="empty">Nada encontrado. Use “Outra atividade”.</p>`)
+    + (more ? `<button type="button" class="ghost sm" data-more="1">Ver mais ${list.length - 12}</button>` : "");
+  box.querySelectorAll("textarea").forEach(grow);
+}
+function extras() {
+  const box = $("#extras"); if (!box) return;
+  box.innerHTML = st.extra.map((x, i) => `<article class="sub-card"><header>${ic("cal")}<b>Outra atividade</b><button type="button" class="rm" data-rmx="${i}" aria-label="Remover">${ic("x")}</button></header>
+    <div class="row2"><div><label class="f">Atividade</label><input class="t" data-p="extra.${i}.nome" value="${esc(x.nome)}" placeholder="Nome"></div>
+    <div><label class="f">Data</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="extra.${i}.data" value="${esc(x.data)}"></div></div>
+    ${fld("ev", `extra.${i}.exp`, "O que você espera do distrito?", x.exp, "")}</article>`).join("");
+  box.querySelectorAll("textarea").forEach(grow);
+}
+function grow(t){ t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.08}) : null;
+function fx(){ document.querySelectorAll("#form textarea").forEach(grow);
+  requestAnimationFrame(() => document.querySelectorAll("#form .rv").forEach(c => { if (!io || c.getBoundingClientRect().top < innerHeight) c.classList.add("in"); else io.observe(c); })); }
+
+const filled = o => Object.values(o).some(v => typeof v === "string" && v.trim());
+function done() {
+  const s = st;
+  return { id: !!s.id.nome.trim(), a: filled(s.a) || Object.keys(s.pdmSel || {}).length > 0, b: s.vis.some(v => ["txt","obj","enc","prep","ativ","nec","out"].some(k => (v[k] || "").trim())),
+    c: s.ev.some(e => e.exp.trim()), e: Object.values(s.sel || {}).some(v => v.trim()) || (s.extra || []).some(x => x.exp.trim()), d: !!s.d.trim() };
+}
+function progress() {
+  const ok = done(); if (!st.vis.length) delete ok.b;
+  const n = Object.values(ok).filter(Boolean).length;
+  $("#pBar").style.width = (n / Object.keys(ok).length * 100) + "%";
+  $("#saved").dataset.n = n;
+}
+
+function setP(p, v) { const k = p.split("."); let o = st; while (k.length > 1) o = o[k.shift()]; o[k[0]] = v; }
+function save(now) {
+  clearTimeout(tSave);
+  const go = () => { LS.set("pe27v3:" + cur[0], st); $("#saved").textContent = "Salvo automaticamente"; };
+  if (now) go(); else { $("#saved").textContent = "Salvando…"; tSave = setTimeout(go, 500); }
+}
+
+function open(id) {
+  const d = D.find(x => x[0] === id); if (!d) return;
+  cur = d; st = LS.get("pe27v3:" + id) || fresh(id); st.pdmSel = st.pdmSel || {}; if (LIDER[id]) st.id.nome = LIDER[id];
+  const fi = $("#fIcon"), tmp = document.createElement("div"); tmp.innerHTML = depIc(d); const sp = tmp.firstElementChild;
+  fi.className = sp.className; fi.innerHTML = sp.innerHTML;
+  const fot = LIDER[id] && FOTOS[LIDER[id]];
+  if (fot) { fi.className = "i m-foto"; fi.innerHTML = ""; const im = new Image(); im.src = fot; im.alt = LIDER[id]; fi.append(im); }
+  $("#fDep").textContent = d[2];
+  const art = /^(Desbravadores)/.test(d[2]) ? "dos" : /^(Publicações)/.test(d[2]) ? "das" : /^(Ministério|Evangelismo|Serviço)/.test(d[2]) ? "do" : "da";
+  $("#tDep").textContent = art + " " + d[2]; $("#sDep").textContent = d[2];
+  const nmL = LIDER[id] || "líder do departamento"; document.querySelectorAll(".tNome").forEach(x => x.textContent = nmL);
+  $("#tPro").textContent = FEM.has(LIDER[id]) ? "procurada" : LIDER[id] ? "procurado" : "procurado(a)";
+  $("#fTitle").innerHTML = `O que você espera do <b>Pr. Eduardo</b> no Distrito de Ivaiporã, na área ${art} ${esc(d[2])}, em 2027?`;
+  if (LIDER[id]) { const s = document.createElement("span"); s.className = "ld"; s.textContent = LIDER[id]; $("#fDep").append(s); }
+   $("#tOk").checked = false; $("#bSend").disabled = true;
+  $("#err").hidden = true; $("#saved").textContent = st.enviado ? "Enviado · pode editar e reenviar" : "";
+  render(); show("vForm"); document.querySelectorAll("#form textarea").forEach(grow);
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+}
+function home() { cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
+
+function texto() {
+  const s = st, dep = cur[0] === "outro" ? (s.id.depNome.trim() || "Outro") : cur[2], L = [];
+  const add = (t, v) => { if (v && v.trim()) L.push(`_${t}:_ ${v.trim()}`); };
+  L.push("*PLANEJAMENTO 2027 · DISTRITO DE IVAIPORÃ*", "Pr. Eduardo Montanha · ANP", "",
+    `*Departamento:* ${dep}${LIDER[cur[0]] ? " (" + LIDER[cur[0]] + ")" : ""}`, `*Nome:* ${s.id.nome.trim()}`, "",
+    "*A · ALINHAMENTO ESTRATÉGICO 2027*");
+  const n0 = L.length; if ((s.a.txt || "").trim()) L.push(s.a.txt.trim()); A_F.forEach(([k, l]) => add(l, s.a[k])); if (L.length === n0) L.push("(sem respostas)");
+  const vs = s.vis.filter(v => v.data || v.local || (v.txt || "").trim() || V_F.some(([k]) => v[k].trim()) || (v.prog || "").trim() || (v.anx || []).length);
+  if (vs.length) L.push("", "*B · VISITA AO DISTRITO*");
+  vs.forEach((v, i) => { L.push(`▸ Visita ${i+1}: ${fd(v.data)} · ${v.local || "local a definir"}`); if ((v.txt || "").trim()) L.push(v.txt.trim()); V_F.forEach(([k, l]) => add(l.replace("?", ""), v[k])); add("Programação pronta", v.prog || ""); if ((v.anx || []).length) L.push("_Anexos da visita:_ " + v.anx.map(anN).join(", ")); });
+  L.push("", "*FRENTES DE EVANGELISMO 2027*");
+  const es = s.ev.filter(e => e.nome.trim() || e.exp.trim());
+  if (!es.length) L.push("(nenhum evento informado)");
+  es.forEach(e => { L.push(`▸ ${e.nome || "Evento"} · ${fr(e.data, e.fim)}`); add("Descrição", e.desc); add("Expectativas e orientações", e.exp); });
+  const ag = Object.entries(s.sel || {}).filter(([i, v]) => v.trim()).sort((x, y) => AG[x[0]].d.localeCompare(AG[y[0]].d));
+  const ex = (s.extra || []).filter(x => x.nome.trim() || x.exp.trim());
+  if (ag.length || ex.length) {
+    L.push("", "*AGENDA ANP 2027*");
+    ag.forEach(([i, v]) => { const e = AG[i]; L.push(`▸ ${e.n} · ${fr(e.d, e.f)}`); add("Expectativas", v); });
+    ex.forEach(x => { L.push(`▸ ${x.nome || "Atividade"} · ${fr(x.data)}`); add("Expectativas", x.exp); });
+  }
+  const pk = Object.keys(s.pdmSel || {}).map(Number).sort((a, z) => a - z);
+  if (pk.length) { L.push("", "*FOCOS DO PLANO DE DESENVOLVIMENTO MINISTERIAL*"); pk.forEach(i => L.push(`• ${PDM[i][0]}${s.pdmSel[i].trim() ? " — " + s.pdmSel[i].trim() : ""}`)); }
+  if ((s.pdm || "").trim()) L.push("", "*ALÉM DO PLANO DE DESENVOLVIMENTO MINISTERIAL*", s.pdm.trim());
+  L.push("", "*CONSTRUINDO JUNTOS*", s.d.trim() || "(sem contribuições)");
+  if (allAnx(s).length) L.push("", "*ANEXOS*", ...allAnx(s).map(n => "• " + n));
+  const qd = new Date(s.termo || Date.now());
+  L.push("", "*TERMO DE ALINHAMENTO 2027*", `Confirmado por ${s.id.nome.trim()} em ${qd.toLocaleDateString("pt-BR")} às ${qd.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"})}.`,
+    `Eu, ${s.id.nome.trim()}, responsável pela área de ${dep}, registro que fui ${FEM.has(s.id.nome.trim()) ? "procurada" : "procurado"} pelo Pr. Eduardo Montanha, do Distrito de Ivaiporã, para alinhar o que espero do distrito em 2027. Confirmo que estas contribuições expressam as orientações do meu departamento e reconheço o compromisso do Pr. Eduardo de trabalhar alinhado a elas ao longo do ano.`);
+  return L.join("\n");
+}
+
+async function copiar(btn) {
+  const t = btn.textContent;
+  try { await navigator.clipboard.writeText(lastTxt || texto()); btn.textContent = "Copiado"; }
+  catch (e) { btn.textContent = "Selecione o texto abaixo e copie"; }
+  setTimeout(() => btn.textContent = t, 1800);
+}
+
+$("#grid").addEventListener("click", e => { const b = e.target.closest(".dep"); if (b) open(b.dataset.id); });
+$("#q").addEventListener("input", e => grid(e.target.value));
+$("#bBack").addEventListener("click", home);
+function confirmRm(k){ if (k.dataset.c) return true; k.dataset.c = 1; k.querySelector(".pk").textContent = "Remover?"; setTimeout(() => { delete k.dataset.c; }, 2500); return false; }
+$("#form").addEventListener("input", e => { const t = e.target; if (t.tagName === "TEXTAREA") { const c = t.closest(".tb")?.querySelector("[data-cnt]"); if (c) c.textContent = t.value.length; }
+  if (t.dataset.base) setTimeout(() => { const c = t.closest(".tb").querySelector(".tbc[aria-pressed=true]"); c && c.classList.toggle("ok", !!t.value.trim()); }); if (t.id === "nm") document.querySelectorAll(".tNome").forEach(x => x.textContent = t.value.trim() || "líder do departamento"); if (t.id === "aq") { $("#alist").dataset.all = ""; agenda(); return; } if (t.id === "pdq") { pds(); return; } if (t.tagName === "TEXTAREA") grow(t); if (!t.dataset.p) return; setP(t.dataset.p, t.value); progress(); save(); });
+$("#form").addEventListener("change", e => { const t = e.target;
+  if (t.dataset.up) { const fs = [...t.files]; t.value = ""; subir(t.dataset.up, fs); return; } if (t.dataset.p) { setP(t.dataset.p, t.value); progress(); save(); } });
+$("#form").addEventListener("click", e => {
+  const tb = e.target.closest("[data-tab]");
+  if (tb) { const box = tb.closest(".tb"), t = box.querySelector("textarea"), k = tb.dataset.tab;
+    t.dataset.p = t.dataset.base + "." + k; t.value = getP(t.dataset.p) || ""; t.placeholder = PH[k] || ""; grow(t);
+    box.querySelectorAll(".tbc").forEach(c => c.setAttribute("aria-pressed", c === tb)); t.focus(); return; }
+  const ra = e.target.closest("[data-rma]"); if (ra) { const [p, i] = ra.dataset.rma.split("|"); getA(p).splice(+i, 1); anx(); save(true); return; }
+  const pd = e.target.closest("[data-pd]"); if (pd) { pdToggle(+pd.dataset.pd); return; }
+  const pa = e.target.closest("[data-pda]"); if (pa) { $("#pdq").value = ""; pdToggle(+pa.dataset.pda, true); document.querySelector(`#pdl textarea[data-p="pdmSel.${pa.dataset.pda}"]`)?.focus(); return; }
+  const px = e.target.closest("[data-pdx]"); if (px) { pdToggle(+px.dataset.pdx, false); return; }
+  const sb = e.target.closest("[data-sl]");
+  if (sb) { const sl = $("#sl"); sl.scrollBy({left: +sb.dataset.sl * (sl.firstElementChild.offsetWidth + 10), behavior: "smooth"}); return; }
+  const k = e.target.closest("[data-k]");
+  if (k) { const i = +k.dataset.k; if (i in st.sel) { if (!st.sel[i].trim() || confirmRm(k)) delete st.sel[i]; } else st.sel[i] = ""; agenda(); progress(); save(true);
+    if (i in st.sel) document.querySelector(`#alist textarea[data-p="sel.${i}"]`)?.focus(); return; }
+  const f = e.target.closest("[data-f]");
+  if (f) { fl = f.dataset.f; $("#aq").value = ""; $("#alist").dataset.all = ""; document.querySelectorAll("#flt .chip").forEach(c => c.setAttribute("aria-pressed", c === f)); agenda(); return; }
+  if (e.target.closest("[data-more]")) { $("#alist").dataset.all = "1"; agenda(); return; }
+  if (e.target.closest("[data-x]")) { st.extra.push({nome:"",data:"",exp:""}); extras(); save(true); $("#extras .sub-card:last-child input")?.focus(); return; }
+  const rx = e.target.closest("[data-rmx]");
+  if (rx) { st.extra.splice(+rx.dataset.rmx, 1); extras(); progress(); save(true); return; }
+  const q = e.target.closest("[data-q]");
+  if (q) { const t = document.querySelector(`#form textarea[data-p="${q.dataset.q}"]`); if (!t) return;
+    const v = t.value.replace(/\s+$/, ""); t.value = (v ? v + "\n" : "") + q.dataset.t + ": ";
+    setP(q.dataset.q, t.value); grow(t); progress(); save(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); return; }
+  const c = e.target.closest("[data-chip]");
+  if (c) { const v = st.a.exp.trim(); st.a.exp = (v ? v + "\n" : "") + "• " + c.dataset.chip; render(); save(true); return; }
+  const a = e.target.closest("[data-add]");
+  if (a) { if (a.dataset.add === "vis") st.vis.push({data:"",local:"",obj:"",enc:"",prep:"",ativ:"",nec:"",out:""}); else st.ev.push({nome:"",data:"",desc:"",exp:""});
+    render(); save(true); const list = document.querySelectorAll(`#s-${a.dataset.add === "vis" ? "b" : "c"} .sub-card`); list[list.length-1]?.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  const r = e.target.closest("[data-rm]");
+  if (r) { st[r.dataset.rm].splice(+r.dataset.i, 1); render(); save(true); }
+});
+
+$("#tOk").addEventListener("change", e => { $("#bSend").disabled = !e.target.checked; });
+$("#bSend").addEventListener("click", async () => {
+  const bt = $("#bSend"), er = m => { $("#err").textContent = m; $("#err").hidden = false; };
+  if (!$("#tOk").checked) return er("Marque o termo de alinhamento para enviar.");
+  if (!st.id.nome.trim()) { er("Escreva o nome do líder para enviar."); document.getElementById("nm")?.focus(); return; }
+  if (subindo(st)) return er("Aguarde os anexos terminarem de enviar.");
+  $("#err").hidden = true; const t0 = bt.innerHTML; bt.disabled = true; bt.textContent = "Enviando…";
+  const em = new Date().toISOString(), so = {...st, termo: em, enviadoEm: em};
+  const prevSt = st; st = so; const txt = texto(); st = prevSt;
+  try {
+    const r = await client.models.Resposta.create({departamentoId: cur[0], departamento: cur[2], liderNome: st.id.nome.trim(), texto: txt,
+      dados: JSON.stringify(so), anexos: JSON.stringify(anxObjs(so)), enviadoEm: em}, {authMode: "identityPool"});
+    const errs = (r && r.errors) || [];
+    if (errs.length && !errs.every(x => /not authorized to access/i.test(x.message || ""))) throw new Error(errs.map(x => x.message).join("; "));
+  } catch (e) { console.error(e); bt.disabled = false; bt.innerHTML = t0; return er("Não foi possível enviar agora. Verifique a internet e tente de novo."); }
+  st.enviado = true; st.termo = em; st.enviadoEm = em; save(true); lastTxt = txt;
+  bt.disabled = false; bt.innerHTML = t0;
+  $("#dPrev").textContent = lastTxt.replace(/\*/g, "").replace(/_([^_]+):_/g, "$1:");
+  show("vDone");
+});
+$("#dEdit").addEventListener("click", () => open(cur[0]));
+$("#dOther").addEventListener("click", home);
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!calm) {
+  $("#grid").addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const b = e.target.closest(".dep"); if (!b) return; const r = b.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    b.style.transform = `perspective(500px) rotateX(${-y*14}deg) rotateY(${x*14}deg) translateZ(6px)`; b.style.boxShadow = `${-x*10}px ${8 - y*6}px 22px rgba(11,22,48,.16)`; });
+  $("#grid").addEventListener("pointerout", e => { const b = e.target.closest(".dep"); if (b && !b.contains(e.relatedTarget)) { b.style.transform = ""; b.style.boxShadow = ""; } });
+  const fl = $("#fl"), hero = $(".hero");
+  if (false) hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); fl.style.setProperty("--px", ((e.clientX - r.left)/r.width - .5) * -18 + "px"); fl.style.setProperty("--py", ((e.clientY - r.top)/r.height - .5) * -12 + "px"); });
+}
+/* ===== Painel do pastor: login AWS (Cognito) + respostas do banco + anexos do S3 ===== */
+let PR = {}, NENV = {}, pSel = null, OWN = false, lkModo = "entrar", lkEmail = "";
+const lkErr = m => { $("#lkErr").textContent = m; $("#lkErr").hidden = !m; };
+function lkSet(modo, msg) {
+  lkModo = modo; lkErr("");
+  const T = {entrar: ["Área restrita", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
+    esqueci: ["Recuperar senha", "Enviar código"], nova: ["Nova senha", "Salvar nova senha"]}[modo];
+  $("#lkT").textContent = T[0]; $("#lkGo").textContent = T[1];
+  $("#lkMsg").textContent = msg || (modo === "entrar" ? "Este painel é exclusivo do Pr. Eduardo Montanha." : modo === "criar" ? "Crie o acesso do painel com seu e-mail e uma senha." : "");
+  $("#lkEW").hidden = modo === "codigo" || modo === "nova";
+  $("#lkSW").hidden = modo === "codigo" || modo === "esqueci";
+  $("#lkSL").textContent = modo === "nova" ? "Nova senha" : "Senha";
+  $("#lkS").autocomplete = modo === "entrar" ? "current-password" : "new-password";
+  $("#lkCW").hidden = !(modo === "codigo" || modo === "nova");
+  $("#lkH").hidden = !(modo === "criar" || modo === "nova");
+  $("#lkNew").hidden = $("#lkForgot").hidden = modo !== "entrar";
+}
+function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== "#painel") history.replaceState(null, "", "#painel"); }
+async function ehAdmin(forcar) {
+  try { const s = await fetchAuthSession({forceRefresh: !!forcar}); const g = (s.tokens && s.tokens.accessToken.payload["cognito:groups"]) || [];
+    return g.includes("ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
+}
+async function entrarPainel(forcar) {
+  const a = await ehAdmin(forcar);
+  if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== "#painel") history.replaceState(null, "", "#painel"); await carregar(); return true; }
+  if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", "Esta conta não tem acesso ao painel."); }
+  return false;
+}
+async function abrirPainel() { if (!(await entrarPainel())) trava(); }
+$("#lkF").addEventListener("submit", async e => {
+  e.preventDefault(); lkErr("");
+  const em = $("#lkE").value.trim().toLowerCase(), pw = $("#lkS").value, cd = $("#lkC").value.trim(), bt = $("#lkGo"), t0 = bt.textContent;
+  if (!$("#lkEW").hidden && !/^\S+@\S+\.\S+$/.test(em)) return lkErr("Digite um e-mail válido.");
+  if (!$("#lkSW").hidden && pw.length < 8) return lkErr("A senha precisa ter pelo menos 8 caracteres.");
+  if (!$("#lkCW").hidden && !cd) return lkErr("Digite o código que chegou no seu e-mail.");
+  bt.disabled = true; bt.textContent = "Aguarde…";
+  try {
+    if (lkModo === "entrar") {
+      lkEmail = em; await signOut().catch(() => {});
+      const r = await signIn({username: em, password: pw});
+      if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { lkSet("codigo", "Digite o código que enviamos para " + em + "."); return; }
+      if (!(await entrarPainel(true))) return;
+    } else if (lkModo === "criar") {
+      lkEmail = em; $("#lkSave").value = pw;
+      await signUp({username: em, password: pw, options: {userAttributes: {email: em}}});
+      lkSet("codigo", "Enviamos um código para " + em + ". Digite abaixo.");
+    } else if (lkModo === "codigo") {
+      await confirmSignUp({username: lkEmail, confirmationCode: cd});
+      const pw0 = $("#lkSave").value;
+      if (pw0) { await signIn({username: lkEmail, password: pw0}); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
+      lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
+    } else if (lkModo === "esqueci") {
+      lkEmail = em; await resetPassword({username: em});
+      lkSet("nova", "Enviamos um código para " + em + ". Digite o código e a nova senha.");
+    } else if (lkModo === "nova") {
+      await confirmResetPassword({username: lkEmail, confirmationCode: cd, newPassword: pw});
+      lkSet("entrar", "Senha alterada. Entre com a nova senha.");
+    }
+  } catch (x) {
+    console.error(x);
+    const n = x && x.name, M = {NotAuthorizedException: "E-mail ou senha incorretos.", UserNotFoundException: "E-mail ou senha incorretos.",
+      UsernameExistsException: "Este e-mail já tem conta. Use Entrar.", CodeMismatchException: "Código incorreto.", ExpiredCodeException: "Código vencido. Peça outro.",
+      InvalidPasswordException: "Senha fraca: use 8 caracteres ou mais, com um número.", LimitExceededException: "Muitas tentativas. Espere alguns minutos.",
+      UserAlreadyAuthenticatedException: "Você já está conectado."};
+    if (n === "UserAlreadyAuthenticatedException" && (await entrarPainel(true))) return;
+    lkErr(M[n] || "Não foi possível agora. Tente de novo.");
+  } finally { bt.disabled = false; if (bt.textContent === "Aguarde…") bt.textContent = t0; }
+});
+{ const h = document.createElement("input"); h.type = "hidden"; h.id = "lkSave"; $("#lkF").append(h); }
+$("#lkNew").addEventListener("click", () => lkSet("criar"));
+$("#lkForgot").addEventListener("click", () => lkSet("esqueci"));
+$("#lkBack").addEventListener("click", () => home());
+
+const js = v => { if (!v) return null; if (typeof v === "object") return v; try { const o = JSON.parse(v); return typeof o === "string" ? JSON.parse(o) : o; } catch (e) { return null; } };
+async function carregar() {
+  $("#pInfo").textContent = "Carregando respostas…";
+  try {
+    const all = []; let nt = null;
+    do { const r = await client.models.Resposta.list({authMode: "userPool", limit: 500, nextToken: nt}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); all.push(...(r.data || [])); nt = r.nextToken; } while (nt);
+    PR = {}; NENV = {};
+    all.forEach(r => { const k = r.departamentoId; NENV[k] = (NENV[k] || 0) + 1; const o = PR[k];
+      if (!o || (r.enviadoEm || r.createdAt) > (o.enviadoEm || o.createdAt)) PR[k] = r; });
+    $("#pInfo").textContent = `As respostas chegam aqui automaticamente. Atualizado às ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.`;
+  } catch (e) { console.error(e); $("#pInfo").textContent = "Não consegui carregar agora. Toque em Atualizar."; }
+  painel();
+}
+function painel() {
+  const ids = D.map(d => d[0]), n = ids.filter(i => PR[i]).length;
+  $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
+  $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
+  $("#pGrid").innerHTML = D.map((d, i) => { const r = PR[d[0]];
+    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st">${r ? "Respondeu · " + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : "Pendente"}</span></button>`; }).join("");
+  const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
+  const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
+  $("#pBars").innerHTML = top.length ? top.map(([f, v]) => `<div class="br"><span>${esc(f)}</span><div class="tr"><i style="width:${v / mx * 100}%"></i></div><em>${v}</em></div>`).join("") : `<p class="empty">Aparece assim que chegarem respostas com prioridades.</p>`;
+  if (pSel) detalhe(pSel);
+}
+const tx = t => String(t || "").replace(/\*/g, "").replace(/_([^_]+):_/g, "$1:");
+const par = v => v && String(v).trim() ? `<p class="tx">${esc(String(v).trim())}</p>` : "";
+const flsH = (A) => { const L = (A || []).filter(a => typeof a === "object" && a.k);
+  return L.length ? `<div class="fls">${L.map(a => `<a href="#" data-key="${esc(a.k)}" data-img="${/^image\//.test(a.t || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.n) ? 1 : ""}" target="_blank" rel="noopener"><span class="pi">${/\.pdf$/i.test(a.n) ? "PDF" : "IMG"}</span><span>${esc(a.n)}</span></a>`).join("")}</div>` : ""; };
+function blocos(s) {
+  const B = [], add = (t, h) => { if (h && h.trim()) B.push(`<div class="rb"><h4>${t}</h4>${h}</div>`); };
+  const pk = Object.keys(s.pdmSel || {}).map(Number).sort((a, z) => a - z);
+  add("Plano de Desenvolvimento Ministerial", pk.map(i => `<div class="it"><b>${i + 1}. ${esc(PDM[i] ? PDM[i][0] : "")}</b>${par(s.pdmSel[i])}</div>`).join("") + (s.pdm && s.pdm.trim() ? `<div class="it"><small>Além dessas prioridades</small>${par(s.pdm)}</div>` : ""));
+  const a = s.a || {}; add("Alinhamento estratégico", par(a.txt) + A_F.map(([k, l]) => a[k] && a[k].trim() ? `<div class="it"><small>${l}</small>${par(a[k])}</div>` : "").join("") + flsH(s.anx));
+  (s.vis || []).forEach((v, i) => add("Visita ao distrito · " + esc(fd(v.data)) + (v.local ? " · " + esc(v.local) : ""), par(v.txt) + V_F.map(([k, l]) => v[k] && v[k].trim() ? `<div class="it"><small>${l}</small>${par(v[k])}</div>` : "").join("") + flsH(v.anx)));
+  add("Frentes de evangelismo 2027", (s.ev || []).filter(e => (e.exp || "").trim()).map(e => `<div class="it"><b>${esc(e.nome)}</b><small>${esc(fr(e.data, e.fim))}</small>${par(e.exp)}</div>`).join(""));
+  add("Agenda ANP 2027", Object.entries(s.sel || {}).sort((x, y) => (AG[x[0]] ? AG[x[0]].d : "").localeCompare(AG[y[0]] ? AG[y[0]].d : "")).map(([i, v]) => AG[i] ? `<div class="it"><b>${esc(AG[i].n)}</b><small>${esc(fr(AG[i].d, AG[i].f))}</small>${par(v) || `<span class="vz">Marcado, sem comentário</span>`}</div>` : "").join("")
+    + (s.extra || []).filter(x => (x.nome || "").trim() || (x.exp || "").trim()).map(x => `<div class="it"><b>${esc(x.nome || "Outra atividade")}</b><small>${esc(fr(x.data))}</small>${par(x.exp)}</div>`).join(""));
+  add("Construindo juntos", par(s.d));
+  const q = new Date(s.termo || s.enviadoEm || Date.now());
+  add("Termo de alinhamento 2027", `<p class="tx">Confirmado por ${esc((s.id && s.id.nome) || "")} em ${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.</p>`);
+  return B.join("") || `<p class="vz">Enviado sem respostas preenchidas.</p>`;
+}
+async function detalhe(id) {
+  const d = D.find(x => x[0] === id), r = PR[id]; pSel = id; $("#pDet").hidden = false;
+  $("#pDetT").textContent = d ? d[2] : id;
+  if (!r) { $("#pDetM").textContent = "Ainda sem resposta." + (LIDER[id] ? " Líder: " + LIDER[id] + "." : ""); $("#pDetX").innerHTML = ""; $("#pPdf").hidden = $("#pCopy").hidden = true; return; }
+  $("#pPdf").hidden = $("#pCopy").hidden = false;
+  const q = new Date(r.enviadoEm || r.createdAt), s = js(r.dados) || {};
+  $("#pDetM").textContent = `${r.liderNome || ""} · enviado em ${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}${NENV[id] > 1 ? ` · ${NENV[id]} envios (mostrando o mais recente)` : ""}`;
+  $("#pDetX").innerHTML = blocos(s);
+  for (const el of $("#pDetX").querySelectorAll("a[data-key]")) {
+    try { const u = (await getUrl({path: el.dataset.key, options: {expiresIn: 3600}})).url.toString(); el.href = u;
+      if (el.dataset.img) { const im = new Image(); im.src = u; im.alt = ""; im.loading = "lazy"; el.querySelector(".pi").replaceWith(im); }
+    } catch (e) { el.removeAttribute("href"); el.title = "Não foi possível abrir"; }
+  }
+}
+$("#bPainel").addEventListener("click", () => abrirPainel());
+$("#pBack").addEventListener("click", home);
+$("#pRef").addEventListener("click", () => carregar());
+$("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; home(); });
+$("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
+$("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
+$("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
+$("#pPdf").addEventListener("click", () => window.print());
+if (import.meta.env.DEV && location.search.includes("demo")) {
+  const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
+    vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente"}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
+  PR = {mulher: {departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
+  show("vPainel"); painel(); detalhe("mulher");
+}
+
+grid();
+const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else if (h === "painel") abrirPainel();
+window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
