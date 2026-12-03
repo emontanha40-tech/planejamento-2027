@@ -413,6 +413,20 @@ body.np .ig{display:none}
 .evb svg{width:17px;height:17px}
 .evb.del{color:#8a96ad}.evb.del.conf{background:#c43d3d;border-color:#c43d3d;color:#fff}
 .addb{width:100%;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px dashed var(--line);border-radius:14px;background:none;color:var(--blue);font:700 14px Archivo,sans-serif;cursor:pointer}
+.conv{margin:4px 0 14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--tint)}
+.conv textarea{font-size:14px;line-height:1.5}
+.send.wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#1f3a6e;margin-top:12px}
+.send.wa svg{flex:none}
+.dep .st.cv{color:#3d64a8}
+.intro{position:relative;overflow:hidden;text-align:left}
+.intro::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#1f3a6e,#2dd4bf)}
+.intro .ik{font:800 10.5px Archivo,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#3d64a8}
+.intro h2{margin:8px 0 6px;font:24px "Archivo Black",sans-serif;color:var(--blue)}
+.intro .il{margin:0 0 12px;font:15px/1.55 Georgia,serif;color:var(--ink)}
+.ist{list-style:none;counter-reset:s;margin:0 0 12px;padding:0}
+.ist li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.ist li::before{content:counter(s);grid-row:span 2;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 12px Archivo,sans-serif}
+.ist li b{font:800 14px Archivo,sans-serif;color:var(--blue)}.ist li span{font-size:13.5px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -482,6 +496,19 @@ body.np .ig{display:none}
 
   <div class="view" id="vForm" hidden>
     <button type="button" class="back" id="bBack"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Todos os departamentos</button>
+    <section class="card intro" id="fIntro" hidden>
+      <span class="ik">Convite · Planejamento 2027</span>
+      <h2>Olá, <span id="iNome"></span>!</h2>
+      <p class="il">O <b>Pr. Eduardo Montanha</b> convida você a construírem juntos o planejamento 2027 do Distrito de Ivaiporã, na área <b id="iDep"></b>.</p>
+      <ol class="ist">
+        <li><b>Prioridades</b><span>Marque até 3 das 12 competências pastorais.</span></li>
+        <li><b>Alinhamento</b><span>Suas metas, orientações e sugestões para 2027.</span></li>
+        <li><b>Visita e frentes</b><span>O que você espera do distrito em cada momento.</span></li>
+        <li><b>Termo</b><span>Confirmação conjunta, firmada pelos dois.</span></li>
+      </ol>
+      <p class="hint">Cerca de 5 minutos. Tudo é opcional: escreva, anexe fotos e PDFs ou grave áudios. Seu rascunho fica salvo.</p>
+      <button type="button" class="send" id="iGo">Começar</button>
+    </section>
     <section class="card">
       <div class="qhead"><span class="i" id="fIcon"></span>
         <div><p class="kick" id="fDep"></p><h2 id="fTitle">O que você espera do distrito em 2027?</h2></div></div>
@@ -538,7 +565,16 @@ body.np .ig{display:none}
     <section class="card"><div class="step"><b>≡</b> Departamentos</div><div class="grid" id="pGrid"></div></section>
     <p class="pfoot"><span id="pInfo"></span><button type="button" id="pRef">Atualizar</button><button type="button" id="pOut">Sair</button></p>
     <section class="card" id="pDet" hidden><div class="step"><b>›</b> <span id="pDetT"></span></div>
-      <p class="hint" id="pDetM"></p><div class="resp" id="pDetX"></div>
+      <p class="hint" id="pDetM"></p>
+      <div class="conv" id="pConv" hidden>
+        <label class="f" for="cvTel">WhatsApp do líder</label>
+        <input class="t" id="cvTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(44) 99999-9999">
+        <label class="f" for="cvMsg">Convite que será enviado</label>
+        <textarea class="t" id="cvMsg" rows="9"></textarea>
+        <button type="button" class="send wa" id="cvGo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.3-.5-.5-.9-1-1.3-1.7-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>Enviar convite pelo WhatsApp</button>
+        <p class="hint" id="cvInfo"></p>
+      </div>
+      <div class="resp" id="pDetX"></div>
       <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
     </section>
   </div>

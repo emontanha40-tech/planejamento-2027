@@ -371,6 +371,8 @@ function save(now) {
 
 function open(id) { recStop();
   const d = D.find(x => x[0] === id); if (!d) return;
+  const vi = LS.get("pe27intro:" + id), lsSt = LS.get("pe27v3:" + id);
+  $("#fIntro").hidden = !!(vi || (lsSt && lsSt.enviado)); $("#iNome").textContent = (LIDER[id] || "líder").split(" ")[0]; $("#iDep").textContent = d[2];
   cur = d; st = LS.get("pe27v3:" + id) || fresh(id); st.pdmSel = st.pdmSel || {}; if (LIDER[id]) st.id.nome = LIDER[id];
   const fi = $("#fIcon"), tmp = document.createElement("div"); tmp.innerHTML = depIc(d); const sp = tmp.firstElementChild;
   fi.className = sp.className; fi.innerHTML = sp.innerHTML;
@@ -656,7 +658,8 @@ function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos 
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
   $("#pGrid").innerHTML = D.map((d, i) => { const r = PR[d[0]];
-    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : "Pendente"}</span></button>`; }).join("");
+    const cv = !r && CV(d[0]).enviado;
+    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st${cv ? " cv" : ""}">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : cv ? "Convite enviado" : "Pendente"}</span></button>`; }).join("");
   const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
   const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
   $("#pTop").hidden = !top.length;
@@ -685,6 +688,7 @@ function blocos(s, r) {
 async function detalhe(id) {
   const d = D.find(x => x[0] === id), r = PR[id]; pSel = id; $("#pDet").hidden = false;
   $("#pDetT").textContent = d ? d[2] : id;
+  $("#pConv").hidden = !!r; if (!r) convite(id);
   if (!r) { $("#pDetM").textContent = "Ainda sem resposta." + (LIDER[id] ? " Líder: " + LIDER[id] + "." : ""); $("#pDetX").innerHTML = ""; $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = true; return; }
   $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = false;
   const q = new Date(r.enviadoEm || r.createdAt), s = js(r.dados) || {};
@@ -730,7 +734,22 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   b.disabled = true; b.textContent = "Assinando…";
   try { const x = await client.models.Resposta.update({id: r.id, termoPastorEm: new Date().toISOString()}, {authMode: "userPool"}); if (x.errors && x.errors.length) throw new Error(x.errors[0].message); await carregar(); }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
+$("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0], 1); $("#fIntro").hidden = true; scrollTo({top: $("#vForm").getBoundingClientRect().top + scrollY - 10, behavior: "smooth"}); });
 $("#pAgBtn").addEventListener("click", abrirAgenda);
+/* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
+const CV = id => LS.get("pe27cv:" + id) || {};
+const linkDep = id => location.origin + "/#" + id;
+function msgPadrao(id) { const d = D.find(x => x[0] === id) || [, , id], nm = (LIDER[id] || "").split(" ")[0];
+  return `Olá${nm ? ", " + nm : ""}! Aqui é o Pr. Eduardo Montanha, do Distrito de Ivaiporã.\n\nEstou construindo o Planejamento 2027 do distrito e quero alinhar com a área ${d[2]}. Preparei um espaço rápido para você registrar suas prioridades, visitas e frentes de evangelismo. Pode escrever, anexar arquivos ou gravar áudio, e tudo é opcional.\n\n${linkDep(id)}\n\nMuito obrigado pela parceria!`; }
+function convite(id) { const c = CV(id); $("#cvTel").value = c.tel || ""; $("#cvMsg").value = c.msg || msgPadrao(id); grow($("#cvMsg"));
+  $("#cvInfo").textContent = c.enviado ? "Convite enviado em " + dh(c.enviado) + "." : ""; }
+const cvSalvar = () => { if (!pSel) return; const c = CV(pSel); c.tel = $("#cvTel").value.trim(); const m = $("#cvMsg").value; c.msg = m === msgPadrao(pSel) ? "" : m; LS.set("pe27cv:" + pSel, c); };
+$("#cvTel").addEventListener("input", cvSalvar); $("#cvMsg").addEventListener("input", e => { grow(e.target); cvSalvar(); });
+$("#cvGo").addEventListener("click", () => { if (!pSel) return; cvSalvar();
+  let n = ($("#cvTel").value || "").replace(/\D/g, ""); if (n.length === 10 || n.length === 11) n = "55" + n;
+  const url = (n ? "https://wa.me/" + n : "https://wa.me/") + "?text=" + encodeURIComponent($("#cvMsg").value);
+  const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
+  const c = CV(pSel); c.enviado = new Date().toISOString(); LS.set("pe27cv:" + pSel, c); convite(pSel); painel(); });
 // Ferramentas: o próprio link (target=_blank / App Store) abre fora; nunca navega dentro do app.
 document.querySelectorAll(".fe[data-ext]").forEach(a => a.addEventListener("click", () => aviso("Abrindo " + a.querySelector(".fn").textContent + "…")));
 $("#agBack").addEventListener("click", () => show("vPainel"));
