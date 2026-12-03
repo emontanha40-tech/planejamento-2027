@@ -201,8 +201,8 @@ function render() {
     <p class="pdmc">Entendo que os <b>12 cartões abaixo</b> resumem as prioridades e os compromissos pastorais do Plano de Desenvolvimento Ministerial. Reconheço cada um deles e estou disposto a cumpri-los no meu ministério.</p>
     <div class="sl" id="sl">${PDM.map(([t, l], i) => `<button type="button" class="sli" data-pd="${i}" aria-pressed="${i in s.pdmSel}"><span class="n">${i+1}</span><span class="ok">${ic("check")}</span><b>${t}</b><span class="l">${l}</span></button>`).join("")}</div>
     <div class="slc"><button type="button" class="sb" data-sl="-1" aria-label="Anterior">${ic("x").replace(I.x,'<path d="M15 6l-6 6 6 6"/>')}</button><button type="button" class="sb" data-sl="1" aria-label="Próximo">${ic("x").replace(I.x,'<path d="M9 6l6 6-6 6"/>')}</button></div>
-    <label class="f" for="pdq">A quais destas prioridades você gostaria que o Pr. Eduardo dedicasse atenção especial?</label>
-    <p class="hint">Toque nos cartões para marcar.</p>
+    <label class="f" for="pdq">Quais são as 3 prioridades mais importantes para a atuação do Pr. Eduardo em 2027?</label>
+    <p class="hint">Toque para marcar até 3.</p>
     <div id="pdl"></div>
     <label class="f">Quer acrescentar algo além dessas 12 competências?</label>
     ${oneBox("pdm", s.pdm || "", "Escreva aqui o que mais você espera do Pr. Eduardo além dessas competências: prioridades, orientações, sugestões…", "pdmAnx")}
@@ -280,7 +280,8 @@ function pds() {
   const m = q ? PDM.map((p, i) => [p, i]).filter(([p, i]) => !(i in st.pdmSel) && norm(p[0]).startsWith(q)) : [];
   box.innerHTML = m.map(([p, i]) => `<button type="button" class="chip" data-pda="${i}">${ic("add")}${p[0]}</button>`).join("");
 }
-function pdToggle(i, on) { if (on === undefined) on = !(i in st.pdmSel); if (on) st.pdmSel[i] = st.pdmSel[i] || ""; else delete st.pdmSel[i]; pdl(); progress(); save(true); }
+function pdToggle(i, on) { if (on === undefined) on = !(i in st.pdmSel);
+  if (on && !(i in st.pdmSel) && Object.keys(st.pdmSel).length >= 3) { aviso("Você já marcou 3. Desmarque uma para trocar."); return; } if (on) st.pdmSel[i] = st.pdmSel[i] || ""; else delete st.pdmSel[i]; pdl(); progress(); save(true); }
 const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const dd = s => { const [y,m,d] = s.split("-"); return `${+d} ${MES[+m-1]}`; };
 const row = (e, i) => { const on = i in st.sel;
