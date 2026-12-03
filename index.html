@@ -373,6 +373,12 @@ button.clip{background:#fff;font-family:inherit}
 .dsd i{width:6px;height:6px;border-radius:99px;background:var(--line);transition:all .45s var(--sv-ease)}
 .dsd i.on{width:22px;background:linear-gradient(90deg,#1f3a6e,#2dd4bf)}
 @media (prefers-reduced-motion:reduce){.ds,.ds *,.ds::after{animation:none!important;transition:none!important}.ds .ct>*{opacity:1;filter:none;transform:none}}
+.dst{margin:6px -16px 2px}
+.pfoot{display:flex;justify-content:center;align-items:center;gap:14px;margin:6px 0 18px;font-size:12px;color:var(--mute)}
+.pfoot button{border:0;background:none;font:700 13px Archivo,sans-serif;color:var(--blue);padding:8px 4px;cursor:pointer}
+.pfoot #pOut{color:var(--mute)}
+body.np .ig{display:none}
+.pbtn.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--teal),0 10px 24px -10px rgba(31,58,110,.6)}
 </style>
 </head>
 <body>
@@ -490,15 +496,12 @@ button.clip{background:#fff;font-family:inherit}
   </section>
   <div class="view" id="vPainel" hidden>
     <button type="button" class="back" id="pBack"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Início</button>
-    <section class="card"><div class="step"><b>✓</b> Meu painel · Planejamento 2027</div>
-      <p class="hint" id="pInfo">As respostas chegam aqui automaticamente.</p>
-      <div class="kpi"><div><b id="kR">0</b><span>responderam</span></div><div><b id="kP">0</b><span>pendentes</span></div><div><b id="kV">0</b><span>visitas previstas</span></div></div>
-      <div class="dst" id="pDst"></div><div class="dsd" id="pDstD"></div>
-      <div class="row-b"><button type="button" class="ghost" id="pRef">Atualizar</button><button type="button" class="ghost" id="pOut">Sair</button></div>
-    </section>
+    <div hidden><b id="kR"></b><b id="kP"></b><b id="kV"></b></div>
+    <div class="dst" id="pDst"></div><div class="dsd" id="pDstD"></div>
     <button type="button" class="card agcard" id="pAgBtn"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="agt"><b>Agenda ANP 2027</b><small id="pAgN">Calendário oficial da ANP</small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <section class="card" id="pTop"><div class="step"><b>★</b> Prioridades mais pedidas</div><div class="bars" id="pBars"></div></section>
     <section class="card"><div class="step"><b>≡</b> Departamentos</div><div class="grid" id="pGrid"></div></section>
+    <p class="pfoot"><span id="pInfo"></span><button type="button" id="pRef">Atualizar</button><button type="button" id="pOut">Sair</button></p>
     <section class="card" id="pDet" hidden><div class="step"><b>›</b> <span id="pDetT"></span></div>
       <p class="hint" id="pDetM"></p><div class="resp" id="pDetX"></div>
       <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
