@@ -695,9 +695,9 @@ function swipe(el, fn) {
 function vizinho(id, dir) { const i = D.findIndex(d => d[0] === id); return D[(i + dir + D.length) % D.length]; }
 function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; document.body.append(el); }
   el.textContent = t; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
-swipe($("#vForm"), dir => { if (!cur) return; recStop(); const n = vizinho(cur[0], dir);
-  $("#vForm").dataset.dir = dir; open(n[0]); aviso((dir > 0 ? "" : "‹ ") + n[2] + (dir > 0 ? " ›" : "")); });
-swipe($("#pDet"), dir => { if (!pSel) return; const n = vizinho(pSel, dir); $("#pDet").dataset.dir = dir; detalhe(n[0]); aviso((dir > 0 ? "" : "‹ ") + n[2] + (dir > 0 ? " ›" : "")); });
+// Deslizar para a direita = voltar à tela principal (não avança para outro departamento).
+swipe($("#vForm"), dir => { if (dir > 0 || !cur) return; recStop(); home(); });
+swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#pGrid").scrollIntoView({behavior: "smooth", block: "start"}); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
