@@ -189,12 +189,14 @@ function render() {
        <div><label class="f">Local</label><input class="t" data-p="vis.${i}.local" value="${esc(v.local)}" placeholder="Igreja ou local"></div></div>`}
       ${oneBox(`vis.${i}.txt`, v.txt || "", "Objetivo da visita, o que espera encontrar, o que preparar antes, atividades, necessidades e a programação pronta…", `vis.${i}.anx`)}
     </article>`).join("") : `<p class="pend">${ic("cal")}<span>Sem visita ao distrito no itinerário. Tem alguma prevista?</span></p>`;
+  const PEN = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>', LIX = '<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   const ev = s.ev.length ? s.ev.map((e, i) => `<article class="sub-card">
-      <header>${ic(e.frente ? "mega" : "cal")}<b>${esc(e.nome)}</b>${e.frente ? `<em class="tag">Frente 2027</em>` : ""}</header>
+      <header>${ic(e.frente ? "mega" : "cal")}<b>${esc(e.nome || "Nova frente")}</b><span class="eva"><button type="button" class="evb" data-eved="${i}" aria-label="${e.fixo ? "Editar" : "Concluir edição"}">${e.fixo ? PEN : ic("check")}</button><button type="button" class="evb del" data-evrm="${i}" aria-label="Excluir">${LIX}</button></span></header>
       ${e.fixo ? `<p class="fix">${esc(fr(e.data, e.fim))}${e.desc ? " · " + esc(e.desc) : ""}</p>` :
-      `<div class="row2"><div><label class="f">Evento</label><input class="t" data-p="ev.${i}.nome" value="${esc(e.nome)}" placeholder="Nome do evento"></div>
-       <div><label class="f">Data</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="ev.${i}.data" value="${esc(e.data)}"></div></div>
-       <label class="f">Descrição</label>${ta(`ev.${i}.desc`, e.desc, "Opcional")}`}
+      `<label class="f">Nome</label><input class="t" data-p="ev.${i}.nome" value="${esc(e.nome)}" placeholder="Nome da frente ou evento">
+       <div class="row2"><div><label class="f">Início</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="ev.${i}.data" value="${esc(e.data)}"></div>
+       <div><label class="f">Fim</label><input class="t" type="date" min="2027-01-01" max="2027-12-31" data-p="ev.${i}.fim" value="${esc(e.fim || "")}"></div></div>
+       <label class="f">Descrição</label>${ta(`ev.${i}.desc`, e.desc || "", "Opcional")}`}
       ${fld("ev", `ev.${i}.exp`, "O que você espera do distrito?", e.exp, "")}
     </article>`).join("") : "";
 
@@ -216,7 +218,7 @@ function render() {
     ${oneBox("a.txt", s.a.txt || "", "Escreva aqui suas expectativas, prioridades, metas, orientações, sugestões e direcionamentos para o distrito em 2027…", "anx")}
   </section>
   ${s.vis.length ? `<section class="card rv" id="s-b"><div class="step"><b>2</b> Sua visita ao Distrito de Ivaiporã</div>${vis}</section>` : ""}
-  <section class="card rv" id="s-c"><div class="step"><b>${s.vis.length ? 3 : 2}</b> Frentes de evangelismo 2027</div>${ev}</section>
+  <section class="card rv" id="s-c"><div class="step"><b>${s.vis.length ? 3 : 2}</b> Frentes de evangelismo 2027</div>${ev}<button type="button" class="addb" data-add="ev">${ic("plus")}Adicionar frente</button></section>
   <section class="card rv" id="s-d"><div class="step"><b>${s.vis.length ? 4 : 3}</b> Construindo juntos</div>
     <p class="apoio">Sua experiência fortalece nosso trabalho.</p>
     ${qk("d", "d")}${ta("d", s.d, D_F, 3)}${audW("dAnx")}
@@ -463,8 +465,13 @@ $("#form").addEventListener("click", e => {
   const c = e.target.closest("[data-chip]");
   if (c) { const v = st.a.exp.trim(); st.a.exp = (v ? v + "\n" : "") + "• " + c.dataset.chip; render(); save(true); return; }
   const a = e.target.closest("[data-add]");
-  if (a) { if (a.dataset.add === "vis") st.vis.push({data:"",local:"",obj:"",enc:"",prep:"",ativ:"",nec:"",out:""}); else st.ev.push({nome:"",data:"",desc:"",exp:""});
+  if (a) { if (a.dataset.add === "vis") st.vis.push({data:"",local:"",obj:"",enc:"",prep:"",ativ:"",nec:"",out:""}); else st.ev.push({nome:"",data:"",fim:"",desc:"",exp:"",frente:true,fixo:false});
     render(); save(true); const list = document.querySelectorAll(`#s-${a.dataset.add === "vis" ? "b" : "c"} .sub-card`); list[list.length-1]?.scrollIntoView({behavior:"smooth",block:"center"}); return; }
+  const ed = e.target.closest("[data-eved]");
+  if (ed) { const x = st.ev[+ed.dataset.eved]; if (x) { if (!x.fixo && !(x.nome || "").trim()) x.nome = "Nova frente"; x.fixo = !x.fixo; render(); save(true); } return; }
+  const er = e.target.closest("[data-evrm]");
+  if (er) { if (!er.dataset.c) { er.dataset.c = 1; er.classList.add("conf"); aviso("Toque de novo para excluir"); setTimeout(() => { if (er.isConnected) { delete er.dataset.c; er.classList.remove("conf"); } }, 2500); return; }
+    st.ev.splice(+er.dataset.evrm, 1); render(); save(true); aviso("Frente excluída"); return; }
   const r = e.target.closest("[data-rm]");
   if (r) { st[r.dataset.rm].splice(+r.dataset.i, 1); render(); save(true); }
 });
