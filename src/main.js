@@ -1,6 +1,6 @@
 import { Amplify } from "aws-amplify";
 import { generateClient } from "aws-amplify/data";
-import { uploadData, getUrl } from "aws-amplify/storage";
+import { uploadData, getUrl, remove } from "aws-amplify/storage";
 import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword } from "aws-amplify/auth";
 import outputs from "../amplify_outputs.json";
 
@@ -504,7 +504,7 @@ if (!calm) {
   if (false) hero.addEventListener("pointermove", e => { const r = hero.getBoundingClientRect(); fl.style.setProperty("--px", ((e.clientX - r.left)/r.width - .5) * -18 + "px"); fl.style.setProperty("--py", ((e.clientY - r.top)/r.height - .5) * -12 + "px"); });
 }
 /* ===== Painel do pastor: login AWS (Cognito) + respostas do banco + anexos do S3 ===== */
-let PR = {}, NENV = {}, pSel = null, OWN = false, lkModo = "entrar", lkEmail = "";
+let PR = {}, NENV = {}, TODAS = {}, pSel = null, OWN = false, lkModo = "entrar", lkEmail = "";
 const lkErr = m => { $("#lkErr").textContent = m; $("#lkErr").hidden = !m; };
 function lkSet(modo, msg) {
   lkModo = modo; lkErr("");
@@ -582,8 +582,8 @@ async function carregar() {
   try {
     const all = []; let nt = null;
     do { const r = await client.models.Resposta.list({authMode: "userPool", limit: 500, nextToken: nt}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); all.push(...(r.data || [])); nt = r.nextToken; } while (nt);
-    PR = {}; NENV = {};
-    all.forEach(r => { const k = r.departamentoId; NENV[k] = (NENV[k] || 0) + 1; const o = PR[k];
+    PR = {}; NENV = {}; TODAS = {};
+    all.forEach(r => { const k = r.departamentoId; NENV[k] = (NENV[k] || 0) + 1; (TODAS[k] = TODAS[k] || []).push(r); const o = PR[k];
       if (!o || (r.enviadoEm || r.createdAt) > (o.enviadoEm || o.createdAt)) PR[k] = r; });
     $("#pInfo").textContent = `As respostas chegam aqui automaticamente. Atualizado às ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}.`;
   } catch (e) { console.error(e); $("#pInfo").textContent = "Não consegui carregar agora. Toque em Atualizar."; }
@@ -621,8 +621,8 @@ function blocos(s) {
 async function detalhe(id) {
   const d = D.find(x => x[0] === id), r = PR[id]; pSel = id; $("#pDet").hidden = false;
   $("#pDetT").textContent = d ? d[2] : id;
-  if (!r) { $("#pDetM").textContent = "Ainda sem resposta." + (LIDER[id] ? " Líder: " + LIDER[id] + "." : ""); $("#pDetX").innerHTML = ""; $("#pPdf").hidden = $("#pCopy").hidden = true; return; }
-  $("#pPdf").hidden = $("#pCopy").hidden = false;
+  if (!r) { $("#pDetM").textContent = "Ainda sem resposta." + (LIDER[id] ? " Líder: " + LIDER[id] + "." : ""); $("#pDetX").innerHTML = ""; $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = true; return; }
+  $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = false;
   const q = new Date(r.enviadoEm || r.createdAt), s = js(r.dados) || {};
   $("#pDetM").textContent = `${r.liderNome || ""} · enviado em ${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}${NENV[id] > 1 ? ` · ${NENV[id]} envios (mostrando o mais recente)` : ""}`;
   $("#pDetX").innerHTML = blocos(s);
@@ -641,6 +641,15 @@ $("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-p
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
 $("#pPdf").addEventListener("click", () => window.print());
+$("#pDel").addEventListener("click", async e => { const bt = e.currentTarget, id = pSel, L = TODAS[id] || [];
+  if (!L.length) return;
+  if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = `Toque de novo para apagar ${L.length > 1 ? L.length + " envios" : "a resposta"}`; setTimeout(() => { delete bt.dataset.c; bt.textContent = "Apagar resposta"; }, 3000); return; }
+  delete bt.dataset.c; bt.disabled = true; bt.textContent = "Apagando…";
+  for (const r of L) {
+    for (const a of (js(r.anexos) || [])) { try { await remove({path: a.k}); } catch (x) {} }
+    try { await client.models.Resposta.delete({id: r.id}, {authMode: "userPool"}); } catch (x) { console.error(x); }
+  }
+  bt.disabled = false; bt.textContent = "Apagar resposta"; await carregar(); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};

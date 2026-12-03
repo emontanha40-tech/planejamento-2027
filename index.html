@@ -8,8 +8,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Planejamento Administrativo 2027 · Distrito Ivaiporã">
 <meta property="og:description" content="Alinhamento 2027 do Distrito de Ivaiporã com os departamentos da ANP. Toque no link e contribua.">
-<meta property="og:image" content="%OG_BASE%/thumb.png">
-<meta property="og:url" content="%OG_BASE%/">
+<meta property="og:image" content="%VITE_SITE_URL%/thumb.png">
+<meta property="og:url" content="%VITE_SITE_URL%/">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
@@ -229,6 +229,7 @@ button.sli{font:inherit;text-align:left;cursor:pointer;position:relative;color:i
 .sub-card{animation:in .25s ease}}
 
 .tbf{flex-wrap:wrap}.tbf .tbh{flex:1 1 150px}
+.ghost.del{color:#c43d3d;border-color:#f0c9c9;margin-top:8px}
 .tbb{display:flex;gap:6px;flex:none;margin-left:auto}
 button.clip{background:#fff;font-family:inherit}
 .audw{display:flex;align-items:center;gap:10px;margin:8px 0 4px}
@@ -388,7 +389,7 @@ button.clip{background:#fff;font-family:inherit}
     <section class="card"><div class="step"><b>≡</b> Departamentos</div><div class="grid" id="pGrid"></div></section>
     <section class="card" id="pDet" hidden><div class="step"><b>›</b> <span id="pDetT"></span></div>
       <p class="hint" id="pDetM"></p><div class="resp" id="pDetX"></div>
-      <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Exportar PDF</button></div>
+      <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Exportar PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
     </section>
   </div>
 
