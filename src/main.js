@@ -163,8 +163,8 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda"]) $("#"+id).hidden = id !== v;
-  const np = v === "vPainel" || v === "vAgenda" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlan"]) $("#"+id).hidden = id !== v;
+  const np = v === "vPainel" || v === "vAgenda" || v === "vPlan" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -746,6 +746,8 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
 $("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0], 1); $("#fIntro").hidden = true; scrollTo({top: $("#vForm").getBoundingClientRect().top + scrollY - 10, behavior: "smooth"}); });
 $("#pAgBtn").addEventListener("click", abrirAgenda);
+$("#pPlanBtn").addEventListener("click", () => show("vPlan"));
+$("#plBack").addEventListener("click", () => show("vPainel"));
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
 const CV = id => LS.get("pe27cv:" + id) || {};
 const linkDep = id => location.origin + "/#" + id;
@@ -791,12 +793,13 @@ function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement
 // Deslizar para a direita = voltar à tela principal (não avança para outro departamento).
 swipe($("#vForm"), dir => { if (dir > 0 || !cur) return; recStop(); home(); });
 swipe($("#vAgenda"), dir => { if (dir < 0) show("vPainel"); });
+swipe($("#vPlan"), dir => { if (dir < 0 && $("#pDet").hidden) show("vPainel"); });
 swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#pGrid").scrollIntoView({behavior: "smooth", block: "start"}); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
   PR = {mulher: {id: "a1b2c3d4-9999", departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
-  show("vPainel"); painel(); detalhe("mulher");
+  show("vPlan"); painel(); detalhe("mulher");
 }
 
 grid();
