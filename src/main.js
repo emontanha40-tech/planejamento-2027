@@ -163,8 +163,8 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlan"]) $("#"+id).hidden = id !== v;
-  const np = v === "vPainel" || v === "vAgenda" || v === "vPlan" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda"]) $("#"+id).hidden = id !== v;
+  const np = v === "vPainel" || v === "vAgenda" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -667,9 +667,13 @@ function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos 
   const ids = D.map(d => d[0]), n = ids.filter(i => PR[i]).length;
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
-  $("#pGrid").innerHTML = D.map((d, i) => { const r = PR[d[0]];
+  const cardDep = (d, i) => { const r = PR[d[0]];
     const cv = !r && CV(d[0]).enviado;
-    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st${cv ? " cv" : ""}">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : cv ? "Convite enviado" : "Pendente"}</span></button>`; }).join("");
+    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st${cv ? " cv" : ""}">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : cv ? "Convite enviado" : "Pendente"}</span></button>`; };
+  const ADM = ["presidencia", "secretaria", "tesouraria"];
+  $("#pGridA").innerHTML = D.filter(d => ADM.includes(d[0])).map(cardDep).join("");
+  $("#pGrid").innerHTML = D.filter(d => !ADM.includes(d[0])).map(cardDep).join("");
+  $("#depN").textContent = `${n} de ${ids.length} responderam · toque para ${$("#depBtn").getAttribute("aria-expanded") === "true" ? "recolher" : "abrir"}`;
   const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
   const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
   $("#pTop").hidden = !top.length;
@@ -715,7 +719,7 @@ $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
 $("#pRef").addEventListener("click", async () => { const b = $("#pRef"); b.classList.add("gira"); await carregar(); b.classList.remove("gira"); });
 $("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
-$("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
+$("#depG").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
 const dh = v => { const q = new Date(v); return `${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`; };
@@ -748,8 +752,8 @@ $("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0
 $("#pAgBtn").addEventListener("click", abrirAgenda);
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); });
-$("#pPlanBtn").addEventListener("click", () => show("vPlan"));
-$("#plBack").addEventListener("click", () => show("vPainel"));
+$("#depBtn").addEventListener("click", () => { const b = $("#depBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#depG").hidden = !on;
+  $("#depN").textContent = $("#depN").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir")); if (!on && pSel) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
 const CV = id => LS.get("pe27cv:" + id) || {};
 const linkDep = id => location.origin + "/#" + id;
@@ -795,13 +799,12 @@ function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement
 // Deslizar para a direita = voltar à tela principal (não avança para outro departamento).
 swipe($("#vForm"), dir => { if (dir > 0 || !cur) return; recStop(); home(); });
 swipe($("#vAgenda"), dir => { if (dir < 0) show("vPainel"); });
-swipe($("#vPlan"), dir => { if (dir < 0 && $("#pDet").hidden) show("vPainel"); });
-swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#pGrid").scrollIntoView({behavior: "smooth", block: "start"}); });
+swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#depSec").scrollIntoView({behavior: "smooth", block: "start"}); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
   PR = {mulher: {id: "a1b2c3d4-9999", departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
-  show("vPlan"); painel(); detalhe("mulher");
+  show("vPainel"); painel(); $("#depBtn").click(); detalhe("mulher");
 }
 
 grid();
