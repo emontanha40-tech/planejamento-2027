@@ -431,7 +431,7 @@ button.fe{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .evb.del{color:#8a96ad}.evb.del.conf{background:#c43d3d;border-color:#c43d3d;color:#fff}
 .addb{width:100%;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px dashed var(--line);border-radius:14px;background:none;color:var(--blue);font:700 14px Archivo,sans-serif;cursor:pointer}
 .conv{margin:4px 0 14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--tint)}
-.conv textarea{font-size:14px;line-height:1.5}
+.conv textarea{font-size:16px;line-height:1.5}
 .send.wa{display:flex;align-items:center;justify-content:center;gap:10px;background:#1f3a6e;margin-top:12px}
 .send.wa svg{flex:none}
 .dep .st.cv{color:#3d64a8}
@@ -555,7 +555,8 @@ body.est #estBar{display:flex}
 #estBar .pub{background:var(--teal);color:#0b2540}
 #estBar .tag{font:800 9px Archivo,sans-serif;letter-spacing:.16em;color:var(--teal);padding:0 6px;writing-mode:vertical-rl;transform:rotate(180deg)}
 body.est .pfoot{margin-bottom:96px}
-#estSh{position:fixed;inset:auto 0 0 0;z-index:90;max-height:78vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -20px 50px -20px rgba(20,37,74,.45);transform:translateY(105%);transition:transform .3s var(--sv-ease)}
+#estSh{position:fixed;inset:auto 0 0 0;z-index:90;max-height:78vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -20px 50px -20px rgba(20,37,74,.45);transform:translateY(105%);transition:transform .28s var(--sv-ease);overscroll-behavior:contain;will-change:transform;touch-action:pan-y}
+#estSh.arr{transition:none}
 #estSh.on{transform:none}
 #estSh::before{content:"";display:block;width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
 #estSh h3{margin:0 0 12px;font:800 12px Archivo,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
@@ -741,7 +742,7 @@ body.np #vLock:not([hidden]){position:fixed;inset:0;z-index:70;margin:0;border:0
 #vLock .ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#efeaff;margin-top:10px}
 #vLock .err{color:#fda4af}#vLock .hint{color:rgba(233,227,255,.6)}
 /* Entrada no ambiente após o login */
-#entrada{position:fixed;inset:0;z-index:9998;background:#0a0420;display:grid;place-items:center;overflow:hidden;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+#entrada{position:fixed;inset:0;z-index:9998;background:#0a0420;display:grid;place-items:center;overflow:hidden;transition:opacity .42s cubic-bezier(.2,.8,.2,1),transform .42s cubic-bezier(.2,.8,.2,1)}
 #entrada::before{content:"";position:absolute;inset:-6%;background:linear-gradient(180deg,rgba(10,4,32,.2),rgba(10,4,32,.85)),url(/destaques/onevoice/ov-fundo.jpg) center/cover;animation:moZoom 8s ease-in-out infinite alternate}
 #entrada .en{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px}
 #entrada .anel{position:relative;width:132px;height:132px;display:grid;place-items:center}
@@ -801,7 +802,7 @@ html[data-etapa="carregando"] body>*:not(#abertura):not(#entrada):not(script):no
 html[data-etapa="login"] body>*:not(main):not(#abertura):not(#entrada):not(script):not(svg),
 html[data-etapa="login"] main>*:not(#vLock){visibility:hidden}
 html:not([data-etapa="app"]),html:not([data-etapa="app"]) body{background:#0a0420!important}
-#cortina{position:fixed;left:0;right:0;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));z-index:10000;background:#0a0420;opacity:1;transition:opacity .5s ease;pointer-events:none}#cortina.sai,#cortina.nasce{opacity:0}#cortina:not(.sai){transition-duration:.35s}
+#cortina{position:fixed;left:0;right:0;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));z-index:10000;background:#0a0420;opacity:1;transition:opacity .38s cubic-bezier(.2,.8,.2,1);pointer-events:none}#cortina.sai,#cortina.nasce{opacity:0}#cortina:not(.sai){transition-duration:.35s}
 @keyframes palcoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 html[data-etapa="carregando"]::after{content:"";position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(255,255,255,.12);border-top-color:#a78bfa;border-right-color:#22d3ee;animation:enGira 1s linear infinite}
 /* Abertura em motion contínuo: funde no login sem arrastar */
@@ -869,8 +870,17 @@ body.est .fe.vivo{transform:scale(1.08);z-index:5;filter:drop-shadow(0 12px 18px
 .svpcard .svpd{width:9px;height:9px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 4px rgba(255,255,255,.12)}.svpcard .svpd.on{background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.25)}
 .svk{display:grid;gap:10px;padding:16px;border-radius:18px;background:linear-gradient(180deg,#f5f3ff,#fff);box-shadow:inset 0 0 0 1px #ddd6fe;margin:0 0 12px}
 .svk b{font:800 11px Archivo,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#4c1d95}.svk p{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
-.svk input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font:500 14px Archivo,sans-serif;background:#fff}
+.svk input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font:500 16px Archivo,sans-serif;background:#fff}
 .svk button{padding:12px;border:0;border-radius:12px;font:800 12px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,#7c3aed,#0ea5e9)}
+/* ===== Calibração de toque e movimento (3 ambientes) ===== */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,summary,label,select,[data-pid],[data-acc],.agcard,.ds{touch-action:manipulation;-webkit-touch-callout:none}
+button,summary,.agcard{-webkit-user-select:none;user-select:none}
+:where(button:not(:disabled),a[href],summary,[data-pid]):active{opacity:.62}
+:where(button:disabled){opacity:.55}
+.feg,.ldi,.dg{overscroll-behavior:contain}
+img{-webkit-user-drag:none}
+@media (prefers-reduced-motion:reduce){#cortina,#entrada,#estSh{transition-duration:.01s!important}}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
@@ -976,7 +986,7 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
 </head>
 <body>
 <div id="abertura" aria-hidden="true"><div class="ab-bg"></div><div class="ab-gl"></div><div class="ab-pt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="ab-lg"><img class="ab-em" src="/destaques/onevoice/ov-emblema.png" alt=""><span class="ab-ln"></span><img class="ab-tx" src="/destaques/onevoice/ov-texto.png" alt=""></div>
+  <div class="ab-lg"><img class="ab-em" src="/destaques/onevoice/ov-emblema.png" alt="" decoding="async"><span class="ab-ln"></span><img class="ab-tx" src="/destaques/onevoice/ov-texto.png" alt="" decoding="async"></div>
   <p class="ab-sub">Missão para todos <b>·</b> 2027</p></div>
 <script>(function(){var a=document.getElementById("abertura");try{if(sessionStorage.getItem("ab27")||matchMedia("(prefers-reduced-motion: reduce)").matches){a.remove();return}sessionStorage.setItem("ab27","1")}catch(e){}
 document.documentElement.classList.add("abrindo");document.documentElement.dataset.etapa="abertura";var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#0a0420";
@@ -989,7 +999,7 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="emb" viewBox="52 123 84 84"><path transform="matrix(1,0,0,-1,123.741,180.2575)" d="M0 0C.315 0 .503 .176 .503 .43 .503 .714 .345 .836-.006 .836H-.302V0ZM-.762 1.223H.012C.672 1.223 .968 .963 .968 .442 .968 .061 .738-.151 .496-.248L1.198-1.422H.678L.073-.375H-.302V-1.422H-.762ZM1.943-.097C1.943 .95 1.162 1.804 .067 1.804-1.029 1.804-1.816 1.011-1.816-.097-1.816-1.144-1.029-1.997 .067-1.997 1.102-1.997 1.943-1.204 1.943-.097M-2.154-.097C-2.154 1.192-1.222 2.125 .067 2.125 1.295 2.125 2.288 1.192 2.288-.097 2.288-1.386 1.356-2.318 .067-2.318-1.222-2.318-2.154-1.386-2.154-.097M-28.121 .053C-28.121 2.741-25.726 5.2-22.873 8.053L-19.711 11.215C-17.613 13.312-13.208 17.72-15.045 21.876-15.166 22.15-14.967 22.285-14.781 22.059-12.003 18.661-12.948 13.373-18.411 7.91L-22.883 3.447C-25.706 .625-27.071-.747-27.776-4.169-27.829-4.425-28.121-4.424-28.121-4.169ZM-38.394 10.878C-41.608 7.664-42.384 3.94-39.828 1.726-39.614 1.541-39.725 1.314-40.005 1.441-43.192 2.894-45.704 8.171-40.24 13.635L-29.303 24.562C-26.48 27.385-25.115 28.73-24.409 32.151-24.357 32.407-24.064 32.406-24.064 32.151V27.958C-24.064 25.27-26.46 22.812-29.313 19.959ZM-44.179 6.547C-46.958 9.945-46.013 15.233-40.549 20.697L-29.291 31.945C-26.468 34.768-25.103 36.139-24.398 39.561-24.345 39.817-24.053 39.816-24.053 39.561V35.34C-24.053 32.651-26.448 30.193-29.301 27.34L-39.25 17.392C-41.347 15.294-45.753 10.887-43.916 6.73-43.795 6.456-43.994 6.321-44.179 6.547M-46.085 13.955C-47.088 17.197-46.433 22.168-41.734 26.867L-29.305 39.302C-26.482 42.125-25.113 43.475-24.408 46.897-24.355 47.153-24.063 47.152-24.063 46.897V42.704C-24.063 40.015-26.459 37.557-29.312 34.704L-40.031 23.988C-45.004 19.015-45.787 16.674-45.764 13.95-45.761 13.661-46 13.68-46.085 13.955M-20.567 17.729C-17.353 20.942-16.577 24.666-19.133 26.88-19.347 27.066-19.235 27.293-18.956 27.165-15.769 25.712-13.256 20.435-18.72 14.971L-22.871 10.83C-25.694 8.008-27.06 6.663-27.765 3.241-27.817 2.985-28.11 2.986-28.11 3.241V7.434C-28.11 10.123-25.714 12.581-22.861 15.434ZM-12.876 14.651C-11.873 11.409-12.528 6.438-17.227 1.739L-22.87-3.909C-23.027-4.067-23.18-4.22-23.329-4.369H-27.213C-26.262-2.736-24.652-1.101-22.863 .689L-18.93 4.618C-13.957 9.591-13.174 11.932-13.197 14.656-13.2 14.945-12.961 14.927-12.876 14.651M-27.766-11.504C-27.819-11.76-28.111-11.759-28.111-11.504V-7.317C-28.111-7.222-28.034-7.145-27.94-7.145L-25.865-7.144C-26.788-8.364-27.378-9.62-27.766-11.504M-18.555-11.388C-23.954-10.478-26.897-13.047-27.778-15.453-27.856-15.666-28.108-15.634-28.108-15.431L-28.111-14.682C-28.111-11.994-25.716-9.536-22.863-6.683L-18.149-1.965-5.591-4.125C-5.591-4.125-2.003-7.712 1.064-10.783 6.979-3.804 10.549 5.225 10.549 15.09 10.549 37.203-7.378 55.129-29.49 55.129-51.604 55.129-69.53 37.203-69.53 15.09-69.53 5.225-65.96-3.804-60.045-10.783-56.978-7.712-53.39-4.125-53.39-4.125L-39.136-1.675C-32.534-.526-30.886-2.011-30.875-4.197-30.875-4.292-30.952-4.369-31.047-4.369L-35.163-4.368C-35.258-4.368-35.335-4.445-35.335-4.539V-6.973C-35.335-7.067-35.258-7.144-35.163-7.144H-31.043C-30.949-7.144-30.872-7.221-30.872-7.316-30.872-7.316-30.873-15.284-30.873-15.431-30.873-15.634-31.125-15.666-31.203-15.453-32.084-13.047-35.027-10.478-40.426-11.388-40.426-11.388-49.813-13.01-56.776-14.209-49.625-20.871-40.035-24.949-29.49-24.949-18.946-24.949-9.356-20.871-2.205-14.209-9.168-13.01-18.555-11.388-18.555-11.388"/></symbol></svg>
 <div class="top">
-      <img class="anp" src="/assets/anp-logo-azul.png" alt="Igreja Adventista do Sétimo Dia · Associação Norte Paranaense">
+      <img class="anp" src="/assets/anp-logo-azul.png" alt="Igreja Adventista do Sétimo Dia · Associação Norte Paranaense" decoding="async">
       <button type="button" class="pbtn" id="bPainel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Meu painel</button>
     </div>
 <header class="hero" id="hero">
@@ -1098,7 +1108,7 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
 
   <section class="card view lock" id="vLock" hidden>
     <div class="lkfx" aria-hidden="true"><span class="lkbg"></span><span class="lkgl"></span></div>
-    <div class="lkov" aria-hidden="true"><img class="e" src="/destaques/onevoice/ov-emblema.png" alt=""><i></i><img class="x" src="/destaques/onevoice/ov-texto.png" alt=""></div>
+    <div class="lkov" aria-hidden="true"><img class="e" src="/destaques/onevoice/ov-emblema.png" alt="" decoding="async"><i></i><img class="x" src="/destaques/onevoice/ov-texto.png" alt="" decoding="async"></div>
     <div class="lk"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
     <h2 id="lkT" hidden></h2>
     <p id="lkMsg" hidden></p>

@@ -177,7 +177,7 @@ const Palco = {
     const imgs = [...document.querySelectorAll("#pDst img")].slice(0, 4).map(i => i.complete ? Promise.resolve() : (i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
     const abre = () => { c.classList.add("sai"); setTimeout(() => c.remove(), 550); };
     /* só abre quando: a abertura/entrada já saíram por completo, o fundo do app voltou ao normal e o carrossel tem as imagens prontas */
-    const telasSairam = () => new Promise(r => { const t0 = Date.now(), v = () => (!document.getElementById("abertura") && !document.getElementById("entrada") && !document.documentElement.classList.contains("escuro")) || Date.now() - t0 > 2500 ? r() : setTimeout(v, 60); v(); });
+    const telasSairam = () => new Promise(r => { const t0 = Date.now(), v = () => (!document.getElementById("abertura") && !document.getElementById("entrada") && !document.documentElement.classList.contains("escuro")) || Date.now() - t0 > 1800 ? r() : setTimeout(v, 40); v(); });
     const fotos = Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 1200))]);
     Promise.all([telasSairam(), fotos]).then(() => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(abre)), 120)); },
   decidir() { if (document.getElementById("abertura") && !document.getElementById("abertura").classList.contains("sai")) return this.ir("abertura");
@@ -581,7 +581,7 @@ async function ehAdmin(forcar) {
 function entradaAnim() { if (document.getElementById("entrada")) return; const e = document.createElement("div"); e.id = "entrada";
   e.innerHTML = `<div class="en"><div class="anel"><img src="/destaques/onevoice/ov-emblema.png" alt=""></div><b>Entrando</b><small>${esc(AMB_NOME || "Distrito de " + (typeof MEU_DIST !== "undefined" ? MEU_DIST : "Ivaiporã"))}</small></div>`;
   document.body.append(e); Palco.ir("entrada"); const t0 = Date.now();
-  return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => { Palco.decidir(); e.remove(); }, 500); }, Math.max(0, 1500 - (Date.now() - t0))); }
+  return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => { Palco.decidir(); e.remove(); }, 420); }, Math.max(0, 1050 - (Date.now() - t0))); }
 async function entrarPainel(forcar) {
   const doLogin = !$("#vLock").hidden;
   const a = await ehAdmin(forcar);
@@ -1748,3 +1748,13 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 if (DEV) { const b = document.createElement("button"); b.type = "button"; b.className = "svpcard"; b.id = "svpCard";
   b.innerHTML = `<span class="svpi"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18.3 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span><b>Studio Visual Pro</b><small>Motor SVP · diretor de arte com IA</small></span><i class="svpd" id="svpD"></i>`;
   $("#pBlocos").before(b); b.addEventListener("click", () => shSvp()); }
+
+/* ===== Folha inferior: arrastar para baixo fecha (padrão iOS) ===== */
+{ const f = $("#estSh"); let y0 = null, dy = 0;
+  f.addEventListener("touchstart", e => { if (!f.classList.contains("on") || f.scrollTop > 0 || e.target.closest("input,textarea,select")) return; y0 = e.touches[0].clientY; dy = 0; }, {passive: true});
+  f.addEventListener("touchmove", e => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy < 0) { dy = 0; return; } if (dy > 8) { f.classList.add("arr"); f.style.transform = `translateY(${dy}px)`; } }, {passive: true});
+  const fim = () => { if (y0 === null) return; y0 = null; f.classList.remove("arr"); f.style.transform = "";
+    if (dy > 110) { const x = f.querySelector('[data-sh="ok"]'); if (x) x.click(); else { f.classList.remove("on"); f.setAttribute("aria-hidden", "true"); document.querySelectorAll("#pBlocos .sel").forEach(z => z.classList.remove("sel")); } } dy = 0; };
+  f.addEventListener("touchend", fim); f.addEventListener("touchcancel", fim); }
+/* evita toque duplo acidental em botões que disparam rede */
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[type=submit]"); if (!b) return; if (b.dataset.t1 && Date.now() - b.dataset.t1 < 450) { e.preventDefault(); e.stopPropagation(); return; } b.dataset.t1 = Date.now(); }, true);
