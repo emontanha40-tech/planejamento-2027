@@ -550,7 +550,7 @@ async function ehAdmin(forcar) {
 }
 async function entrarPainel(forcar) {
   const a = await ehAdmin(forcar);
-  if (a === "sim" && RCA) { show("vRca"); if (location.hash !== HASH) history.replaceState(null, "", HASH); rcaCarregar(); return true; }
+  if (a === "sim" && RCA) { show("vRca"); if (location.hash !== HASH) history.replaceState(null, "", HASH); rcaCarregar(); lyAtualizar(true); return true; }
   if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== HASH) history.replaceState(null, "", HASH); if (DEV) { $("#pInfo").textContent = "Ambiente do Desenvolvedor"; painel(); } else await carregar(); return true; }
   if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : RCA ? "Esta conta não é do RCA." : "Esta conta não tem acesso ao painel."); }
   return false;
@@ -1503,6 +1503,22 @@ $("#valBtn").addEventListener("click", () => { if (!ACEITE) valCarregar(); });
 $("#visBtn").addEventListener("click", () => { if (ACEITE) visCarregar(); else valCarregar(); });
 window.addEventListener("painel", () => { if (!DEV && !RCA) valCarregar(); });
 
+/* ===== Engenharia de blocos (padrão único para App, Dev e RCA) =====
+   Todo bloco acoplado nasce desta função: ícone marinho, título em caixa alta, selo opcional e seta.
+   Toque abre/fecha o conteúdo ali mesmo. Para criar um bloco novo em qualquer ambiente:
+   <template data-bloco="id" data-ic="nomeDoIcone" data-t="Título" data-extra="idDoSelo">conteúdo</template> */
+const ICONES = {autorizar: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M12 9v6M9 12h6"/>', pessoas: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.6-.4 4.6 1.4 5 4.2"/>',
+  termo: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M9 11.5h6M9 15h6M9 18h3.5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  aceite: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>', auditoria: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>'};
+const SETA = '<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+function blocoHTML({id, ic, t, extra, corpo}) {
+  return `<section class="card fer" id="${id}Sec"><button type="button" class="agcard" data-acc aria-expanded="false" aria-controls="${id}G"><span class="agi"><svg class="ic" viewBox="0 0 24 24">${ICONES[ic] || ""}</svg></span><span class="agt"><b>${esc(t)}</b></span>${extra ? `<span class="vst" id="${extra}"></span>` : ""}${SETA}</button><div class="feg dg" id="${id}G" hidden>${corpo}</div></section>`; }
+function montaBlocos(box) { if (!box) return; box.querySelectorAll("template[data-bloco]").forEach(tp => {
+  tp.insertAdjacentHTML("beforebegin", blocoHTML({id: tp.dataset.bloco, ic: tp.dataset.ic, t: tp.dataset.t, extra: tp.dataset.extra, corpo: tp.innerHTML})); tp.remove(); }); }
+document.querySelectorAll(".blocos").forEach(montaBlocos);
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".agcard[data-acc]"); if (!b) return;
+  const on = b.getAttribute("aria-expanded") !== "true", g = document.getElementById(b.getAttribute("aria-controls")); b.setAttribute("aria-expanded", on); if (g) { g.hidden = !on; if (on) mostrar(g); } });
+
 /* ===== RCA · Regularização e Controle de Acessos (vê QUEM acessa, nunca os dados) ===== */
 let RC_EU = "";
 async function audita(acao, alvo, detalhe) { try { await client.models.Auditoria.create({acao, alvo, detalhe: detalhe || "", feitoPor: RC_EU, em: new Date().toISOString()}, {authMode: "userPool"}); } catch (e) { console.error(e); } }
@@ -1511,8 +1527,9 @@ async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email
   if (!client.models.Autorizacao) { $("#rcS").textContent = "O RCA ainda está sendo instalado na AWS. Recarregue em alguns minutos."; return; }
   const [au, ac, ad] = await Promise.all([client.models.Autorizacao.list({authMode: "userPool", limit: 1000}), client.models.Aceite.list({authMode: "userPool", limit: 1000}), client.models.Auditoria.list({authMode: "userPool", limit: 1000})].map(p => p.catch(e => (console.error(e), {data: []}))));
   const A = (au.data || []).sort((a, z) => (a.nome || a.email).localeCompare(z.nome || z.email));
-  $("#rcQ").textContent = `${A.filter(a => !statusAut(a)[1]).length} ativos · ${A.length} no total`;
+  $("#rcQ").textContent = `${A.filter(a => !statusAut(a)[1]).length} ativos`;
   $("#rcL").innerHTML = A.map(a => { const [st, c] = statusAut(a); return `<div class="ri"><b>${esc(a.nome || a.email)}</b><span class="st ${c}">${st}</span><small>${esc(a.email)} · ${esc(a.funcao || "")}${a.area ? " · " + esc(a.area) : ""}${a.validade ? " · até " + a.validade.split("-").reverse().join("/") : ""}</small><button type="button" data-rc="${esc(a.email)}" data-st="${a.status === "revogado" ? "ativo" : "revogado"}">${a.status === "revogado" ? "Reativar" : "Revogar"}</button></div>`; }).join("") || `<p class="hint">Nenhum acesso cadastrado ainda.</p>`;
+  $("#acQ").textContent = (ac.data || []).length ? String((ac.data || []).length) : "";
   $("#acL").innerHTML = (ac.data || []).sort((a, z) => (z.aceitoEm || "").localeCompare(a.aceitoEm || "")).map(x => `<div class="ri"><b>${esc(x.email || "—")}</b><span class="st">v${esc(x.versao)}</span><small>${dtBR(x.aceitoEm)}</small></div>`).join("") || `<p class="hint">Nenhum aceite registrado.</p>`;
   $("#auL").innerHTML = (ad.data || []).sort((a, z) => (z.em || "").localeCompare(a.em || "")).slice(0, 80).map(x => `<div class="ri"><b>${esc(x.acao)} · ${esc(x.alvo || "")}</b><small>${dtBR(x.em)} · por ${esc(x.feitoPor || "—")}${x.detalhe ? " · " + esc(x.detalhe) : ""}</small></div>`).join("") || `<p class="hint">Sem registros.</p>`;
   const t = await cfgLer("termo"); TERMO = t && t.v ? t : TERMO0; $("#tmV").value = TERMO.v; $("#tmT").value = TERMO.t;
