@@ -37,6 +37,45 @@ const schema = a.schema({
     })
     .identifier(['chave'])
     .authorization((allow) => [allow.group('DEV'), allow.authenticated().to(['read'])]),
+  /**
+   * RCA – Regularização e Controle de Acessos.
+   * O RCA cadastra quem pode usar o app (e-mail, função, área, validade). Só o RCA lê e altera.
+   * O RCA nunca lê dados dos pastores (Plano, Visita): esses modelos não dão acesso ao grupo RCA.
+   */
+  Autorizacao: a
+    .model({
+      email: a.string().required(),
+      nome: a.string(),
+      funcao: a.string(),
+      area: a.string(),
+      validade: a.date(),
+      status: a.string(),
+      autorizadoPor: a.string(),
+      atualizadoEm: a.datetime(),
+    })
+    .identifier(['email'])
+    .authorization((allow) => [allow.group('RCA')]),
+
+  /** Registro de auditoria do RCA: só se cria e lê, nunca se altera. */
+  Auditoria: a
+    .model({ acao: a.string().required(), alvo: a.string(), detalhe: a.string(), feitoPor: a.string(), em: a.datetime() })
+    .authorization((allow) => [allow.group('RCA').to(['create', 'read'])]),
+
+  /** Aceite do termo LGPD (versionado), confirmado por código no e-mail. O RCA vê QUEM aceitou, nada além disso. */
+  Aceite: a
+    .model({ versao: a.string().required(), email: a.string(), aceitoEm: a.datetime(), dispositivo: a.string() })
+    .authorization((allow) => [allow.owner().to(['create', 'read']), allow.group('RCA').to(['read'])]),
+
+  /** Minhas visitas: dados pessoais de pastoral. Só o dono lê e escreve. Nem DEV, nem RCA, nem a empresa. */
+  Visita: a
+    .model({ pessoa: a.string().required(), igreja: a.string(), data: a.date(), tipo: a.string(), obs: a.string(), origem: a.string() })
+    .authorization((allow) => [allow.owner()]),
+
+  /** Configuração pública do RCA (termo vigente e sistemas oficiais). O RCA edita; quem tem login lê. */
+  Config: a
+    .model({ chave: a.string().required(), dados: a.json(), atualizadoEm: a.datetime() })
+    .identifier(['chave'])
+    .authorization((allow) => [allow.group('RCA'), allow.authenticated().to(['read'])]),
 });
 
 export type Schema = ClientSchema<typeof schema>;

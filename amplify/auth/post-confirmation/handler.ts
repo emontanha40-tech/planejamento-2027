@@ -9,11 +9,12 @@ const client = new CognitoIdentityProviderClient();
 
 /**
  * Só o PRIMEIRO cadastro confirmado de cada ambiente entra no grupo dele:
- * pelo link do painel → ADMIN; pelo link do Ambiente do Desenvolvedor (#dev) → DEV. Os demais não entram em nada.
+ * pelo link do painel → ADMIN; pelo link do Ambiente do Desenvolvedor (#dev) → DEV; pelo link do RCA (#rca) → RCA. Os demais não entram em nada.
  */
 export const handler: PostConfirmationTriggerHandler = async (event) => {
   if (event.triggerSource !== 'PostConfirmation_ConfirmSignUp') return event;
-  const grupo = event.request.clientMetadata?.amb === 'dev' ? 'DEV' : 'ADMIN';
+  const amb = event.request.clientMetadata?.amb;
+  const grupo = amb === 'dev' ? 'DEV' : amb === 'rca' ? 'RCA' : 'ADMIN';
   const atual = await client.send(
     new ListUsersInGroupCommand({ UserPoolId: event.userPoolId, GroupName: grupo, Limit: 1 }),
   );

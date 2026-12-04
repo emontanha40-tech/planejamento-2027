@@ -677,6 +677,34 @@ html.abrindo,html.abrindo body{overflow:hidden}
 #abertura .ab-sub b{color:#a78bfa}
 @keyframes abSb{from{opacity:0;transform:translateY(10px);letter-spacing:.6em}to{opacity:1;transform:none;letter-spacing:.42em}}
 #abertura .ab-pula{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 26px);z-index:2;color:rgba(255,255,255,.55);font:600 11px Archivo,sans-serif;letter-spacing:.2em;text-transform:uppercase}
+/* Validação de login, Minhas visitas e RCA */
+.vst{font:800 11px Archivo,sans-serif;letter-spacing:.06em;color:#0f9b84;white-space:nowrap}.vst.pend{color:#b45309}
+.lgpd .tm{max-height:46vh;overflow:auto;padding:14px;border-radius:14px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;line-height:1.55;color:var(--ink);white-space:pre-wrap}
+.lgpd .tmv{display:flex;justify-content:space-between;font:700 11px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 2px 8px}
+.lgpd .ck{display:flex;gap:10px;align-items:flex-start;margin:14px 2px;font-size:14px;color:var(--ink)}.lgpd .ck input{width:22px;height:22px;flex:none;position:static;opacity:1;accent-color:var(--blue)}
+.lgpd .cod{display:flex;gap:8px}.lgpd .cod input{flex:1;min-width:0;height:48px;font:22px "Archivo Black",sans-serif;letter-spacing:.3em;text-align:center;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--blue);position:static;opacity:1}
+.lgpd .ok{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:#effaf7;box-shadow:inset 0 0 0 1px #bfe9de;color:#0b5e4f;font-size:14px}
+.lgpd .ok svg{width:30px;height:30px;flex:none}
+.vis .sis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.vis .sis a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px #c7d2e4;color:var(--blue);text-decoration:none;font:700 12.5px Archivo,sans-serif;text-align:center}
+.vis .sis a i{width:38px;height:38px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 13px Archivo,sans-serif;font-style:normal}
+.vis .vf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vis .vf .w{grid-column:1/-1}
+.vis .vf input,.vis .vf select{height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink);width:100%;min-width:0;position:static;opacity:1}
+.vis .vl{margin-top:14px}.vis .vi{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.vis .vi b{display:block;font-size:14.5px;color:var(--ink)}.vis .vi small{color:var(--mute);font-size:12.5px}
+.vis .vi time{font:800 12px Archivo,sans-serif;color:var(--blue);text-align:center;line-height:1.1;min-width:40px}.vis .vi time span{display:block;font-size:18px}
+.vis .vi button{border:0;background:none;color:var(--mute);font-size:18px;width:32px;height:32px}
+.vis .imp{display:flex;gap:8px;margin:10px 0 0}.vis .imp label{flex:1;display:grid;place-items:center;height:44px;border:1.5px dashed var(--line);border-radius:12px;color:var(--blue);font:700 13.5px Archivo,sans-serif;cursor:pointer}
+.vis .trava{padding:16px;border-radius:14px;background:#fff8ec;box-shadow:inset 0 0 0 1px #f3d9a8;color:#7a4b05;font-size:14px}
+.rca .step small{font:600 12px Archivo,sans-serif;color:var(--mute);margin-left:6px}
+.rcf .rc2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rcl .ri{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.rcl .ri b{font-size:14.5px;color:var(--ink);word-break:break-all}.rcl .ri small{grid-column:1;color:var(--mute);font-size:12.5px}
+.rcl .ri .st{font:800 10.5px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:#effaf7;color:#0f9b84}
+.rcl .ri .st.rev{background:#fdeeee;color:#b42318}.rcl .ri .st.ven{background:#fff4e5;color:#b45309}
+.rcl .ri button{grid-column:2;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:700 12px Archivo,sans-serif;color:var(--blue)}
+.rcl.au .ri{grid-template-columns:1fr}.rcl.au small{grid-column:1}
+#sbL .sb{display:grid;grid-template-columns:1fr 1.6fr auto;gap:6px;margin:0 0 8px}#sbL input{height:42px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--tint);width:100%;min-width:0;position:static;opacity:1}#sbL button{border:0;background:none;color:#b42318;font-size:18px}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
@@ -932,6 +960,10 @@ a.addEventListener("click",fim);setTimeout(fim,3600)})();</script>
     <section class="card fer" id="mpSec"><button type="button" class="agcard" id="mpBtn" aria-expanded="false" aria-controls="mpG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></span><span class="agt"><b>Meu Planejamento</b><small id="mpN"></small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg" id="mpG" hidden><button type="button" class="fe" data-plano="planejador"><span class="fi"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 3h6v3H9z"/><path d="M8.5 11.5l1.5 1.5 3-3M8.5 16.5h7"/></svg></span><span class="fn">Meu Planejador</span></button><button type="button" class="fe" data-plano="itinerario"><span class="fi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.3"/></svg></span><span class="fn">Meu Itinerário</span></button><button type="button" class="fe" data-plano="adm"><span class="fi"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V10M10 20V10M14 20V10M18 20V10"/><path d="M3 9l9-5 9 5z"/></svg></span><span class="fn">Meu Planejamento Adm</span></button></div></section>
     <section class="card fer" id="migSec"><button type="button" class="agcard" id="migBtn" aria-expanded="false" aria-controls="migG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2.5v4M10 4.5h4"/><path d="M5 21V11l7-4.5 7 4.5v10"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21"/><path d="M3 21h18"/></svg></span><span class="agt"><b>Minhas Igrejas</b></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="migG" hidden><div id="migV"></div></div></section>
     <section class="card fer" id="igaSec"><button type="button" class="agcard" id="igaBtn" aria-expanded="false" aria-controls="igaG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></span><span class="agt"><b>Igrejas ANP</b></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="igaG" hidden><div id="igaV"></div></div></section>
+    <section class="card fer" id="valSec"><button type="button" class="agcard" id="valBtn" aria-expanded="false" aria-controls="valG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span><span class="agt"><b>Validação de login</b></span><span class="vst" id="valR"></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="feg dg lgpd" id="valG" hidden><div id="valV"></div></div></section>
+    <section class="card fer" id="visSec"><button type="button" class="agcard" id="visBtn" aria-expanded="false" aria-controls="visG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><circle cx="12" cy="13.5" r="2"/><path d="M9.2 20c.4-1.8 1.4-2.8 2.8-2.8s2.4 1 2.8 2.8"/></svg></span><span class="agt"><b>Minhas visitas</b></span><span class="vst" id="visR"></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="feg dg vis" id="visG" hidden><div id="visV"></div></div></section>
     <section class="card fer" id="admSec"><button type="button" class="agcard" id="admBtn" aria-expanded="false" aria-controls="admG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5V10l7-5 7 5v10.5"/><path d="M9.5 20.5v-5h5v5"/></svg></span><span class="agt"><b>Administração</b><small id="admN">Carregando…</small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="admG" hidden><div class="grid" id="pGridA"></div></div></section>
     <section class="card fer" id="depSec"><button type="button" class="agcard" id="depBtn" aria-expanded="false" aria-controls="depG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.6-.4 4.6 1.4 5 4.2"/></svg></span><span class="agt"><b>Departamentos</b><small id="depN">Carregando…</small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="depG" hidden><div class="grid" id="pGrid"></div><div id="pTop" hidden><div class="sg">Prioridades mais pedidas</div><div class="bars" id="pBars"></div></div></div></section>
     </div>
@@ -949,6 +981,28 @@ a.addEventListener("click",fim);setTimeout(fim,3600)})();</script>
       <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
     </section>
     <p class="pfoot"><button type="button" id="pRef" aria-label="Atualizar" title="Atualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><span id="pInfo"></span><button type="button" id="pOut">Sair</button></p>
+  </div>
+
+  <div class="view" id="vRca" hidden>
+    <section class="card rca"><div class="step"><b>◈</b> Autorizar acesso</div>
+      <p class="hint">Cadastre o e-mail institucional de quem pode usar o app. O RCA controla <b>quem</b> acessa — nunca vê os dados de ninguém.</p>
+      <form id="rcF" class="rcf">
+        <label class="f" for="rcE">E-mail institucional</label><input class="t" id="rcE" type="email" inputmode="email" autocomplete="off" required placeholder="nome.sobrenome@adventistas.org">
+        <label class="f" for="rcN">Nome</label><input class="t" id="rcN" type="text" placeholder="Pr. Nome Sobrenome">
+        <div class="rc2"><div><label class="f" for="rcFn">Função</label><select class="t" id="rcFn"><option>Pastor distrital</option><option>Departamental</option><option>Administração</option><option>Secretaria</option><option>Outro</option></select></div>
+          <div><label class="f" for="rcV">Válido até</label><input class="t" id="rcV" type="date"></div></div>
+        <label class="f" for="rcA">Área liberada</label><input class="t" id="rcA" type="text" placeholder="Ex.: Distrito de Ivaiporã">
+        <button type="submit" class="send">Autorizar acesso</button><p class="hint" id="rcS"></p>
+      </form></section>
+    <section class="card rca"><div class="step"><b>◉</b> Acessos <small id="rcQ"></small></div><div id="rcL" class="rcl"></div></section>
+    <section class="card rca"><div class="step"><b>§</b> Termo LGPD vigente</div>
+      <label class="f" for="tmV">Versão</label><input class="t" id="tmV" type="text">
+      <label class="f" for="tmT">Texto do termo</label><textarea class="t" id="tmT" rows="10"></textarea>
+      <button type="button" class="send" id="tmGo">Salvar nova versão</button><p class="hint">Ao mudar a versão, todos precisam aceitar de novo.</p></section>
+    <section class="card rca"><div class="step"><b>⇄</b> Sistemas oficiais</div><p class="hint">Endereços que aparecem no bloco "Minhas visitas" para o pastor entrar com o próprio login.</p><div id="sbL"></div><button type="button" class="ghost" id="sbAdd">＋ Adicionar sistema</button><button type="button" class="send" id="sbGo">Salvar sistemas</button></section>
+    <section class="card rca"><div class="step"><b>✓</b> Aceites do termo</div><div id="acL" class="rcl"></div></section>
+    <section class="card rca"><div class="step"><b>≡</b> Auditoria</div><div id="auL" class="rcl au"></div></section>
+    <p class="pfoot"><span>RCA · Regularização e Controle de Acessos</span><button type="button" id="rcOut">Sair</button></p>
   </div>
 
   <div class="view" id="vPlano" hidden>

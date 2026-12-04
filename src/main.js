@@ -1,7 +1,7 @@
 import { Amplify } from "aws-amplify";
 import { generateClient } from "aws-amplify/data";
 import { uploadData, getUrl, remove } from "aws-amplify/storage";
-import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword, resendSignUpCode } from "aws-amplify/auth";
+import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword, resendSignUpCode, sendUserAttributeVerificationCode, confirmUserAttribute, fetchUserAttributes } from "aws-amplify/auth";
 import outputs from "../amplify_outputs.json";
 import { DISTRITOS } from "./distritos.js";
 
@@ -155,7 +155,7 @@ const fd = s => s ? s.split("-").reverse().slice(0,2).join("/") : "data a defini
 const fr = (a, z) => !a ? "data a confirmar no calendário ANP" : z ? `${fd(a)} a ${fd(z)}` : fd(a);
 let cur = null, st = null, tSave = 0, lastTxt = "";
 
-if (FOTO && location.hash !== "#dev") { $("#av").innerHTML = ""; $("#av").style.backgroundImage = `url("${FOTO}")`; }
+if (FOTO && location.hash !== "#dev" && location.hash !== "#rca") { $("#av").innerHTML = ""; $("#av").style.backgroundImage = `url("${FOTO}")`; }
 
 function badge(id){ const s = LS.get("pe27v3:"+id); return s ? (s.enviado ? `<em class="bd ok2">${ic("check")}Enviado</em>` : "") : ""; }
 function grid(f = "") {
@@ -164,8 +164,8 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0);
-  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano","vRca"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0);
+  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock" || v === "vRca"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -517,10 +517,10 @@ let PR = {}, NENV = {}, TODAS = {}, pSel = null, OWN = false, lkModo = "entrar",
 const lkErr = m => { $("#lkErr").textContent = m; $("#lkErr").hidden = !m; };
 function lkSet(modo, msg) {
   lkModo = modo; lkErr("");
-  const T = {entrar: [DEV ? "Ambiente do Desenvolvedor" : "Área restrita", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
+  const T = {entrar: [DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : "Área restrita", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
     esqueci: ["Recuperar senha", "Enviar código"], nova: ["Nova senha", "Salvar nova senha"]}[modo];
   $("#lkT").textContent = T[0]; $("#lkGo").textContent = T[1];
-  $("#lkMsg").textContent = msg || (modo === "entrar" ? (DEV ? "Acesso exclusivo para editar e publicar o app." : "Este painel é exclusivo do Pr. Eduardo Montanha.") : modo === "criar" ? (DEV ? "Crie a conta do desenvolvedor com um e-mail diferente do painel." : "Crie o acesso do painel com seu e-mail e uma senha.") : "");
+  $("#lkMsg").textContent = msg || (modo === "entrar" ? (RCA ? "Acesso exclusivo para autorizar e revogar acessos." : DEV ? "Acesso exclusivo para editar e publicar o app." : "Este painel é exclusivo do Pr. Eduardo Montanha.") : modo === "criar" ? (RCA ? "Crie a conta do RCA com um e-mail exclusivo para esta função." : DEV ? "Crie a conta do desenvolvedor com um e-mail diferente do painel." : "Crie o acesso do painel com seu e-mail e uma senha.") : "");
   $("#lkEW").hidden = modo === "codigo" || modo === "nova";
   $("#lkSW").hidden = modo === "codigo" || modo === "esqueci";
   $("#lkSL").textContent = modo === "nova" ? "Nova senha" : "Senha";
@@ -531,21 +531,27 @@ function lkSet(modo, msg) {
   $("#lkForgot").textContent = modo === "codigo" ? "Reenviar código" : "Esqueci minha senha";
 }
 function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
-const DEV = location.hash === "#dev";
+const DEV = location.hash === "#dev", RCA = location.hash === "#rca";
+const AMB_NOME = DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : "";
+if (RCA) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Ambiente"; w.querySelector("h1").textContent = "RCA";
+    w.querySelector(".role").textContent = "Regularização e Controle de Acessos"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
+  const av = $("#av"); if (av) { av.classList.add("avdev"); av.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg>'; }
+  document.title = "RCA · Regularização e Controle de Acessos"; }
 if (DEV) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Ambiente do"; w.querySelector("h1").textContent = "Desenvolvedor";
     w.querySelector(".role").textContent = "Edição do app"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
   const av = $("#av"); if (av) { av.classList.add("avdev"); av.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>'; }
   document.title = "Ambiente do Desenvolvedor · Planejamento 2027"; }
-const HASH = DEV ? "#dev" : "#painel";
+const HASH = DEV ? "#dev" : RCA ? "#rca" : "#painel";
 const comPrazo = (p, ms = 20000) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error("prazo"), {name: "Prazo"})), ms))]);
 async function ehAdmin(forcar) {
   try { const s = await fetchAuthSession({forceRefresh: !!forcar}); const g = (s.tokens && s.tokens.accessToken.payload["cognito:groups"]) || [];
-    return g.includes(DEV ? "DEV" : "ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
+    return g.includes(DEV ? "DEV" : RCA ? "RCA" : "ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
 }
 async function entrarPainel(forcar) {
   const a = await ehAdmin(forcar);
+  if (a === "sim" && RCA) { show("vRca"); if (location.hash !== HASH) history.replaceState(null, "", HASH); rcaCarregar(); return true; }
   if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== HASH) history.replaceState(null, "", HASH); if (DEV) { $("#pInfo").textContent = "Ambiente do Desenvolvedor"; painel(); } else await carregar(); return true; }
-  if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : "Esta conta não tem acesso ao painel."); }
+  if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : RCA ? "Esta conta não é do RCA." : "Esta conta não tem acesso ao painel."); }
   return false;
 }
 async function abrirPainel() { if (!(await entrarPainel())) trava(); }
@@ -568,7 +574,7 @@ $("#lkF").addEventListener("submit", async e => {
       catch (x) { if (x && x.name === "UsernameExistsException") { try { await comPrazo(resendSignUpCode({username: em})); lkSet("codigo", "Este e-mail já tinha começado o cadastro. Enviamos um código novo para " + em + "."); return; } catch (y) { throw x; } } throw x; }
       lkSet("codigo", "Enviamos um código para " + em + ". Confira também a caixa de spam.");
     } else if (lkModo === "codigo") {
-      await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : "painel"}}}));
+      await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}}));
       const pw0 = $("#lkSave").value;
       if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
@@ -770,7 +776,7 @@ $("#pAgBtn").addEventListener("click", abrirAgenda);
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["mp", "alvo", "mig", "iga", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+for (const k of ["mp", "alvo", "mig", "iga", "val", "vis", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   if ($("#" + k + "N")) $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
@@ -829,7 +835,7 @@ if (import.meta.env.DEV && location.search.includes("demo")) {
 grid();
 // Página inicial única: o painel (com login). Líderes entram pelo link do próprio departamento (…/#id).
 const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else abrirPainel();
-window.addEventListener("hashchange", () => { if ((location.hash === "#dev") !== DEV) { location.reload(); return; } const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
+window.addEventListener("hashchange", () => { if ((location.hash === "#dev") !== DEV || (location.hash === "#rca") !== RCA) { location.reload(); return; } const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
 
 /* Atualização automática: o ícone na tela de início reabre a versão antiga da memória do celular.
    Ao voltar para o app (e a cada 5 min aberto), confere /version.json e recarrega se houver versão nova. */
@@ -1425,3 +1431,104 @@ function slideAcao(a) { const k = slideAtual; if (!k) return; const C = LYR.carr
     f.click(); return; }
   else if (a === "link") { const atual = C.link[k] || ($(`#pDst [data-k="${CSS.escape(k)}"]`) || {}).getAttribute?.("href") || ""; const v = prompt("Link ao tocar na arte (deixe vazio para tirar):", atual); if (v === null) return; if (v.trim()) C.link[k] = v.trim(); else delete C.link[k]; }
   salvaRascunho(); destaques(); const el = $(`#pDst [data-k="${CSS.escape(k)}"]`); if (el) { slideSel(el); el.scrollIntoView({behavior: "smooth", inline: "center", block: "nearest"}); } }
+
+/* ===== LGPD: termo versionado, Validação de login e Minhas visitas (dados só do dono) ===== */
+const TERMO0 = {v: "1.0", t: `TERMO DE USO E PRIVACIDADE · PLANEJAMENTO 2027
+
+1. Finalidade. Este app organiza, em um só lugar, informações públicas da Associação (agenda, igrejas, materiais) e os dados que VOCÊ mesmo registra ou envia (alvos, itinerário, visitas pastorais).
+
+2. Seus dados são só seus. Visitas, alvos e relatórios que você enviar ficam ligados à sua conta. Ninguém mais tem acesso: nem o Ambiente do Desenvolvedor, nem o RCA, nem a empresa que fornece o app.
+
+3. Sistemas oficiais (ACMS, 7Me, Minha ES). O app não pede, não guarda e não usa sua senha desses sistemas. Você entra neles com o seu próprio login, no site oficial, e decide o que exportar e enviar para cá.
+
+4. Controle de acessos (RCA). O RCA autoriza quem pode usar o app (e-mail, função, área e validade) e registra cada liberação. O RCA não vê seus dados.
+
+5. Seus direitos (LGPD, Lei 13.709/2018). Você pode consultar, corrigir, baixar e apagar seus dados a qualquer momento, e retirar este aceite.
+
+6. Validação. O aceite é confirmado por um código enviado ao seu e-mail e fica registrado com a versão do termo, a data e o seu e-mail.`};
+let TERMO = TERMO0, SISTEMAS = [], ACEITE = null, VISITAS = [], visCarregado = false;
+const dtBR = d => new Date(d).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
+async function cfgLer(k) { try { if (!client.models.Config) return null; const r = await client.models.Config.get({chave: k}, {authMode: "userPool"}); return r.data ? js(r.data.dados) : null; } catch (e) { console.error(e); return null; } }
+async function valCarregar() {
+  const t = await cfgLer("termo"); if (t && t.v) TERMO = t; const sb = await cfgLer("sistemas"); SISTEMAS = Array.isArray(sb) ? sb : [];
+  try { if (client.models.Aceite) { const r = await client.models.Aceite.list({authMode: "userPool"}); ACEITE = (r.data || []).filter(x => x.versao === TERMO.v).sort((a, z) => (z.aceitoEm || "").localeCompare(a.aceitoEm || ""))[0] || null; } } catch (e) { console.error(e); }
+  valRender(); visRender(); }
+let valPasso = "ler";
+function valRender() { const box = $("#valV"); if (!box) return; $("#valR").textContent = ACEITE ? "Validado ✓" : "Pendente"; $("#valR").classList.toggle("pend", !ACEITE);
+  if (ACEITE) { box.innerHTML = `<div class="ok"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg><div><b>Acesso validado</b><br>Termo versão ${esc(ACEITE.versao)} aceito em ${dtBR(ACEITE.aceitoEm)} · ${esc(ACEITE.email || "")}</div></div>
+    <details class="itc" style="margin-top:12px"><summary>Ler o termo</summary><div class="tm">${esc(TERMO.t)}</div></details>`; return; }
+  box.innerHTML = `<div class="tmv"><span>Termo LGPD</span><span>versão ${esc(TERMO.v)}</span></div><div class="tm">${esc(TERMO.t)}</div>
+    ${valPasso === "ler" ? `<label class="ck"><input type="checkbox" id="valCk"> <span>Li e aceito o termo de uso e privacidade, versão ${esc(TERMO.v)}.</span></label><button type="button" class="send" id="valEnv" disabled>Enviar código para o meu e-mail</button>`
+    : `<p class="hint" style="margin-top:14px">Digite o código de 6 números que enviamos para o seu e-mail.</p><div class="cod"><input id="valCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div><button type="button" class="send" id="valOk">Confirmar e validar</button><button type="button" class="ghost" id="valRe">Reenviar código</button>`}
+    <p class="hint" id="valS"></p>`; }
+$("#valV").addEventListener("change", e => { if (e.target.id === "valCk") $("#valEnv").disabled = !e.target.checked; });
+$("#valV").addEventListener("click", async e => { const t = e.target.closest("button"); if (!t) return; const st = m => { const x = $("#valS"); if (x) x.textContent = m; };
+  try {
+    if (t.id === "valEnv" || t.id === "valRe") { t.disabled = true; st("Enviando código…"); await comPrazo(sendUserAttributeVerificationCode({userAttributeKey: "email"})); valPasso = "codigo"; valRender(); $("#valS").textContent = "Código enviado. Confira também o spam."; $("#valCod").focus(); }
+    else if (t.id === "valOk") { const cd = $("#valCod").value.trim(); if (cd.length < 6) return st("Digite os 6 números do código."); t.disabled = true; st("Validando…");
+      await comPrazo(confirmUserAttribute({userAttributeKey: "email", confirmationCode: cd}));
+      const at = await fetchUserAttributes(); const ent = {versao: TERMO.v, email: at.email || "", aceitoEm: new Date().toISOString(), dispositivo: navigator.userAgent.slice(0, 180)};
+      const r = await client.models.Aceite.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+      ACEITE = r.data || ent; valPasso = "ler"; valRender(); visRender(); toastApp("Acesso validado ✓"); }
+  } catch (x) { console.error(x); t.disabled = false; st(x.name === "CodeMismatchException" ? "Código incorreto." : x.name === "ExpiredCodeException" ? "Código vencido. Toque em Reenviar." : x.name === "Prazo" ? "A conexão demorou. Tente de novo." : "Não foi possível agora. Tente de novo."); } });
+const toastApp = t => { let e = $("#estToast"); if (!e) { e = document.createElement("div"); e.id = "estToast"; document.body.append(e); } e.textContent = t; e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 2200); };
+/* Minhas visitas */
+const TIPOS_V = ["Visita", "Estudo bíblico", "Aconselhamento", "Batismo", "Enfermo", "Família"];
+async function visCarregar() { if (visCarregado || !ACEITE) return; visCarregado = true;
+  try { const r = await client.models.Visita.list({authMode: "userPool", limit: 1000}); VISITAS = (r.data || []).sort((a, z) => (z.data || "").localeCompare(a.data || "")); } catch (e) { console.error(e); visCarregado = false; } visRender(); }
+function visRender() { const box = $("#visV"); if (!box) return; $("#visR").textContent = ACEITE && VISITAS.length ? String(VISITAS.length) : "";
+  if (!ACEITE) { box.innerHTML = `<div class="trava">🔒 Para abrir suas visitas, valide seu acesso no bloco <b>Validação de login</b>. É rápido: aceite o termo e confirme o código do e-mail.</div>`; return; }
+  const igs = ((DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1]).map(g => g[0]);
+  box.innerHTML = `${SISTEMAS.length ? `<p class="sg">Sistemas oficiais · entre com o seu login</p><div class="sis">${SISTEMAS.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><i>${esc((x.nome || "?").slice(0, 2).toUpperCase())}</i>${esc(x.nome)}</a>`).join("")}</div>` : ""}
+    <p class="sg">Registrar visita</p><form class="vf" id="visF"><input class="w" id="vfP" placeholder="Pessoa ou família" required><select id="vfI"><option value="">Igreja</option>${igs.map(n => `<option>${esc(n)}</option>`).join("")}</select><input id="vfD" type="date" value="${new Date().toISOString().slice(0, 10)}"><select id="vfT" class="w">${TIPOS_V.map(t => `<option>${t}</option>`).join("")}</select><input class="w" id="vfO" placeholder="Observação (opcional)"><button type="submit" class="send w" style="margin-top:2px">Salvar visita</button></form>
+    <div class="imp"><label><input type="file" id="visImp" accept=".csv,text/csv,text/plain" hidden>Importar relatório (CSV)</label></div><p class="hint">Exportou do ACMS? Salve como CSV com colunas: pessoa; igreja; data; tipo. Fica só na sua conta.</p>
+    <div class="vl">${VISITAS.slice(0, 60).map(v => { const d = v.data ? new Date(v.data + "T12:00:00") : null; return `<div class="vi"><time>${d ? `<span>${d.getDate()}</span>${MESES_C[d.getMonth()]}` : "—"}</time><div><b>${esc(v.pessoa)}</b><small>${esc([v.tipo, v.igreja, v.obs].filter(Boolean).join(" · "))}</small></div><button type="button" data-vx="${esc(v.id)}" aria-label="Apagar">×</button></div>`; }).join("") || `<p class="hint">Nenhuma visita ainda.</p>`}</div>`; }
+$("#visV").addEventListener("submit", async e => { if (e.target.id !== "visF") return; e.preventDefault(); const ent = {pessoa: $("#vfP").value.trim(), igreja: $("#vfI").value, data: $("#vfD").value || null, tipo: $("#vfT").value, obs: $("#vfO").value.trim(), origem: "manual"}; if (!ent.pessoa) return;
+  try { const r = await client.models.Visita.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); VISITAS.unshift(r.data); VISITAS.sort((a, z) => (z.data || "").localeCompare(a.data || "")); visRender(); toastApp("Visita salva"); } catch (x) { console.error(x); toastApp("Não foi possível salvar agora"); } });
+$("#visV").addEventListener("click", async e => { const t = e.target.closest("[data-vx]"); if (!t || !confirm("Apagar esta visita?")) return;
+  try { await client.models.Visita.delete({id: t.dataset.vx}, {authMode: "userPool"}); VISITAS = VISITAS.filter(v => v.id !== t.dataset.vx); visRender(); } catch (x) { console.error(x); } });
+function lerCsv(txt) { const L = txt.replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim()); if (!L.length) return []; const sep = (L[0].match(/;/g) || []).length >= (L[0].match(/,/g) || []).length ? ";" : ",";
+  const cel = l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, "")); let cab = cel(L[0]).map(c => c.toLowerCase()); const temCab = cab.some(c => /pessoa|nome|igreja|data|tipo/.test(c));
+  const idx = n => cab.findIndex(c => c.includes(n)); const ix = temCab ? {p: Math.max(idx("pessoa"), idx("nome")), i: idx("igreja"), d: idx("data"), t: idx("tipo")} : {p: 0, i: 1, d: 2, t: 3};
+  const data = v => { if (!v) return null; const m = v.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null; };
+  return (temCab ? L.slice(1) : L).map(cel).map(c => ({pessoa: c[ix.p] || "", igreja: ix.i >= 0 ? c[ix.i] || "" : "", data: data(ix.d >= 0 ? c[ix.d] : ""), tipo: ix.t >= 0 ? c[ix.t] || "Visita" : "Visita", obs: "", origem: "importado"})).filter(v => v.pessoa); }
+$("#visV").addEventListener("change", async e => { if (e.target.id !== "visImp" || !e.target.files[0]) return; const L = lerCsv(await e.target.files[0].text()).slice(0, 500);
+  if (!L.length) return toastApp("Não encontrei visitas nesse arquivo"); if (!confirm(`Importar ${L.length} visitas para a sua conta?`)) return;
+  let ok = 0; for (const v of L) { try { const r = await client.models.Visita.create(v, {authMode: "userPool"}); if (r.data) { VISITAS.push(r.data); ok++; } } catch (x) { console.error(x); } }
+  VISITAS.sort((a, z) => (z.data || "").localeCompare(a.data || "")); visRender(); toastApp(`${ok} visitas importadas`); });
+$("#valBtn").addEventListener("click", () => { if (!ACEITE) valCarregar(); });
+$("#visBtn").addEventListener("click", () => { if (ACEITE) visCarregar(); else valCarregar(); });
+window.addEventListener("painel", () => { if (!DEV && !RCA) valCarregar(); });
+
+/* ===== RCA · Regularização e Controle de Acessos (vê QUEM acessa, nunca os dados) ===== */
+let RC_EU = "";
+async function audita(acao, alvo, detalhe) { try { await client.models.Auditoria.create({acao, alvo, detalhe: detalhe || "", feitoPor: RC_EU, em: new Date().toISOString()}, {authMode: "userPool"}); } catch (e) { console.error(e); } }
+const statusAut = a => a.status === "revogado" ? ["Revogado", "rev"] : a.validade && a.validade < new Date().toISOString().slice(0, 10) ? ["Vencido", "ven"] : ["Ativo", ""];
+async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email || ""; } catch (e) {}
+  if (!client.models.Autorizacao) { $("#rcS").textContent = "O RCA ainda está sendo instalado na AWS. Recarregue em alguns minutos."; return; }
+  const [au, ac, ad] = await Promise.all([client.models.Autorizacao.list({authMode: "userPool", limit: 1000}), client.models.Aceite.list({authMode: "userPool", limit: 1000}), client.models.Auditoria.list({authMode: "userPool", limit: 1000})].map(p => p.catch(e => (console.error(e), {data: []}))));
+  const A = (au.data || []).sort((a, z) => (a.nome || a.email).localeCompare(z.nome || z.email));
+  $("#rcQ").textContent = `${A.filter(a => !statusAut(a)[1]).length} ativos · ${A.length} no total`;
+  $("#rcL").innerHTML = A.map(a => { const [st, c] = statusAut(a); return `<div class="ri"><b>${esc(a.nome || a.email)}</b><span class="st ${c}">${st}</span><small>${esc(a.email)} · ${esc(a.funcao || "")}${a.area ? " · " + esc(a.area) : ""}${a.validade ? " · até " + a.validade.split("-").reverse().join("/") : ""}</small><button type="button" data-rc="${esc(a.email)}" data-st="${a.status === "revogado" ? "ativo" : "revogado"}">${a.status === "revogado" ? "Reativar" : "Revogar"}</button></div>`; }).join("") || `<p class="hint">Nenhum acesso cadastrado ainda.</p>`;
+  $("#acL").innerHTML = (ac.data || []).sort((a, z) => (z.aceitoEm || "").localeCompare(a.aceitoEm || "")).map(x => `<div class="ri"><b>${esc(x.email || "—")}</b><span class="st">v${esc(x.versao)}</span><small>${dtBR(x.aceitoEm)}</small></div>`).join("") || `<p class="hint">Nenhum aceite registrado.</p>`;
+  $("#auL").innerHTML = (ad.data || []).sort((a, z) => (z.em || "").localeCompare(a.em || "")).slice(0, 80).map(x => `<div class="ri"><b>${esc(x.acao)} · ${esc(x.alvo || "")}</b><small>${dtBR(x.em)} · por ${esc(x.feitoPor || "—")}${x.detalhe ? " · " + esc(x.detalhe) : ""}</small></div>`).join("") || `<p class="hint">Sem registros.</p>`;
+  const t = await cfgLer("termo"); TERMO = t && t.v ? t : TERMO0; $("#tmV").value = TERMO.v; $("#tmT").value = TERMO.t;
+  const sb = await cfgLer("sistemas"); SISTEMAS = Array.isArray(sb) ? sb : [{nome: "ACMS", url: ""}, {nome: "7Me", url: ""}, {nome: "Minha ES", url: ""}]; sbRender(); }
+function sbRender() { $("#sbL").innerHTML = SISTEMAS.map((x, i) => `<div class="sb"><input data-sbn="${i}" value="${esc(x.nome || "")}" placeholder="Nome"><input data-sbu="${i}" type="url" value="${esc(x.url || "")}" placeholder="https://endereço oficial"><button type="button" data-sbx="${i}" aria-label="Remover">×</button></div>`).join(""); }
+async function cfgGravar(chave, dados) { const ent = {chave, dados: JSON.stringify(dados), atualizadoEm: new Date().toISOString()}; let r = await client.models.Config.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Config.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); }
+$("#rcF").addEventListener("submit", async e => { e.preventDefault(); const em = $("#rcE").value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) return $("#rcS").textContent = "E-mail inválido.";
+  const ent = {email: em, nome: $("#rcN").value.trim(), funcao: $("#rcFn").value, area: $("#rcA").value.trim(), validade: $("#rcV").value || null, status: "ativo", autorizadoPor: RC_EU, atualizadoEm: new Date().toISOString()};
+  try { let r = await client.models.Autorizacao.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Autorizacao.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+    await audita("Autorizou", em, `${ent.funcao}${ent.area ? " · " + ent.area : ""}${ent.validade ? " · até " + ent.validade : ""}`); e.target.reset(); $("#rcS").textContent = "Acesso autorizado ✓"; rcaCarregar(); }
+  catch (x) { console.error(x); $("#rcS").textContent = "Não foi possível salvar agora."; } });
+$("#rcL").addEventListener("click", async e => { const b = e.target.closest("[data-rc]"); if (!b) return; if (b.dataset.st === "revogado" && !confirm("Revogar o acesso de " + b.dataset.rc + "?")) return;
+  try { await client.models.Autorizacao.update({email: b.dataset.rc, status: b.dataset.st, atualizadoEm: new Date().toISOString()}, {authMode: "userPool"}); await audita(b.dataset.st === "revogado" ? "Revogou" : "Reativou", b.dataset.rc); rcaCarregar(); } catch (x) { console.error(x); } });
+$("#tmGo").addEventListener("click", async () => { const v = $("#tmV").value.trim(), t = $("#tmT").value.trim(); if (!v || !t) return;
+  if (v === TERMO.v && t !== TERMO.t && !confirm("O texto mudou mas a versão é a mesma. Quem já aceitou NÃO precisará aceitar de novo. Continuar?")) return;
+  try { await cfgGravar("termo", {v, t}); await audita("Termo", "versão " + v, v !== TERMO.v ? "nova versão: todos aceitam de novo" : "texto ajustado"); TERMO = {v, t}; toastApp("Termo salvo"); rcaCarregar(); } catch (x) { console.error(x); toastApp("Não foi possível salvar"); } });
+$("#sbL").addEventListener("input", e => { const t = e.target; if (t.dataset.sbn !== undefined) SISTEMAS[+t.dataset.sbn].nome = t.value; if (t.dataset.sbu !== undefined) SISTEMAS[+t.dataset.sbu].url = t.value.trim(); });
+$("#sbL").addEventListener("click", e => { const b = e.target.closest("[data-sbx]"); if (b) { SISTEMAS.splice(+b.dataset.sbx, 1); sbRender(); } });
+$("#sbAdd").addEventListener("click", () => { SISTEMAS.push({nome: "", url: ""}); sbRender(); });
+$("#sbGo").addEventListener("click", async () => { const L = SISTEMAS.filter(x => x.nome && /^https:\/\//.test(x.url)); if (L.length !== SISTEMAS.filter(x => x.nome || x.url).length) return toastApp("Use endereços que começam com https://");
+  try { await cfgGravar("sistemas", L); await audita("Sistemas oficiais", L.map(x => x.nome).join(", ")); toastApp("Sistemas salvos"); } catch (x) { console.error(x); toastApp("Não foi possível salvar"); } });
+$("#rcOut").addEventListener("click", async () => { await signOut().catch(() => {}); trava(); });

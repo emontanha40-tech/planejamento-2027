@@ -1,10 +1,10 @@
 import { defineAuth } from '@aws-amplify/backend';
 import { postConfirmation } from './post-confirmation/resource';
 
-/** Login do painel (ADMIN: Pr. Eduardo) e do Ambiente do Desenvolvedor (DEV, conta separada). */
+/** Logins: painel (ADMIN), Ambiente do Desenvolvedor (DEV) e RCA – Regularização e Controle de Acessos (RCA). Cada um é uma conta separada. */
 export const auth = defineAuth({
   loginWith: { email: true },
-  groups: ['ADMIN', 'DEV'],
+  groups: ['ADMIN', 'DEV', 'RCA'],
   triggers: { postConfirmation },
   access: (allow) => [
     allow.resource(postConfirmation).to(['addUserToGroup', 'listUsersInGroup']),
