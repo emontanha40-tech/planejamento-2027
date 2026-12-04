@@ -1172,7 +1172,7 @@ async function lyGravar(chave, dados) { if (!client.models.Layout) throw new Err
   if (r.errors && r.errors.length) throw new Error(r.errors[0].message); }
 let lyUlt = 0;
 async function lyAtualizar(forcar) { if (!forcar && Date.now() - lyUlt < 30000) return; lyUlt = Date.now();
-  try { const d = await lyLer("layout"); if (d && d.atual) { const mudou = JSON.stringify(d.atual) !== JSON.stringify(LY); LY = d.atual; LYHist = d.hist || []; LS.set("pe27layout", LY); if (!EST && mudou) { aplicarLayout(LY); midiaRender(); } } } catch (e) { console.error(e); lyUlt = 0; } }
+  try { const d = await lyLer("layout"); if (d && d.atual) { const mudou = JSON.stringify(d.atual) !== JSON.stringify(LY); LY = d.atual; LYHist = d.hist || []; avisoAtualizacao(d.aviso); LS.set("pe27layout", LY); if (!EST && mudou) { aplicarLayout(LY); midiaRender(); } } } catch (e) { console.error(e); lyUlt = 0; } }
 window.addEventListener("painel", () => { aplicarLayout(EST ? LYR : LY); midiaRender(); if (DEV && !EST) entrarEstudio(); else lyAtualizar(); });
 /* tempo real: o app confere o layout publicado ao voltar para a tela e a cada minuto */
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("#vPainel").hidden) lyAtualizar(); });
@@ -1183,7 +1183,7 @@ const DI = {svp: '<path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-
 const dI = k => `<svg class="ic" viewBox="0 0 24 24">${DI[k]}</svg>`;
 document.body.insertAdjacentHTML("beforeend", `<div id="estBar"><div class="eb-ur"><button type="button" data-eb="desf" aria-label="Desfazer" disabled>${dI("desf")}</button><button type="button" data-eb="ref" aria-label="Refazer" disabled>${dI("ref")}</button></div>
   <div class="eb-sc">${[["svp", "SVP"], ["tema", "Tema"], ["novo", "Bloco"], ["midia", "Mídia"], ["previa", "Prévia"], ["versoes", "Versões"]].map(([k, l]) => `<button type="button" data-eb="${k}">${dI(k === "novo" ? "bloco" : k)}<span>${l}</span></button>`).join("")}</div>
-  <button type="button" class="pub" data-eb="publicar">${dI("pub")}<span>Publicar</span></button></div>
+  <button type="button" class="pub" data-eb="publicar">${dI("pub")}<span>Implantar</span></button></div>
   <div id="estSh" aria-hidden="true"></div><div id="estToast"></div>`);
 const toast = t => { const e = $("#estToast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); };
 let pilhaD = [], pilhaR = [], ultEstado = "";
@@ -1193,7 +1193,8 @@ function refazer() { if (!pilhaR.length) return; pilhaD.push(JSON.stringify(LYR)
 const salvaRascunho = (semHist) => { if (!semHist) { const agora = JSON.stringify(LYR); if (ultEstado && ultEstado !== agora) { pilhaD.push(ultEstado); pilhaD = pilhaD.slice(-60); pilhaR = []; } ultEstado = agora; } marcaUR(); midiaChave = ""; midiaRender(); const selId = gSel && gSel.id; aplicarLayout(LYR); if (selId && gSel) { gSel.querySelectorAll(".selp").forEach(x => x.remove()); gSel.insertAdjacentHTML("afterbegin", PILULA); } LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("rascunho", LYR).catch(console.error), 800); };
 const sh = html => { const e = $("#estSh"); e.innerHTML = html; e.classList.add("on"); e.setAttribute("aria-hidden", "false"); };
 const fechaSh = () => { $("#estSh").classList.remove("on"); $("#estSh").setAttribute("aria-hidden", "true"); document.querySelectorAll("#pBlocos>.sel").forEach(x => x.classList.remove("sel")); };
-async function entrarEstudio() { EST = true; document.body.classList.add("est");
+let ORDEM0 = [];
+async function entrarEstudio() { ORDEM0 = [...$("#pBlocos").children].filter(e => e.id && !e.dataset.novo).map(e => e.id); EST = true; document.body.classList.add("est");
   LYR = LS.get("pe27layout-r") || structuredClone(LY);
   try { const r = await lyLer("rascunho"); if (r) LYR = r; } catch (e) { console.error(e); }
   LYR.b = LYR.b || {}; LYR.novos = LYR.novos || []; LYR.tema = LYR.tema || {}; LYR.midia = LYR.midia || []; if (!LYR.ordem || !LYR.ordem.length) LYR.ordem = [...$("#pBlocos").children].filter(e => e.id).map(e => e.id);
@@ -1222,11 +1223,33 @@ function shBloco(id) { const el = $("#" + id), c = LYR.b[id] = LYR.b[id] || {}, 
 function shNovo() { sh(`<h3>Novo bloco</h3><div class="etm"><button type="button" data-nv="link"><i>${svgI("link")}</i>Atalho para link</button><button type="button" data-nv="nota"><i>${svgI("nota")}</i>Nota que abre</button></div><div class="eac"><button type="button" data-sh="ok">Cancelar</button></div>`); }
 function shVersoes() { sh(`<h3>Versões publicadas</h3>${LYHist.length ? LYHist.map((h, i) => `<div class="evr"><span>${new Date(h.em).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</span><button type="button" data-vr="${i}">Trazer para o rascunho</button></div>`).join("") : `<p class="hint">Ainda não há versões anteriores. Elas aparecem aqui a cada publicação.</p>`}
   <div class="eac"><button type="button" data-sh="descartar">Descartar rascunho</button><button type="button" class="p" data-sh="ok">Fechar</button></div>`); }
-async function publicar() { if (!confirmaPub()) return; toast("Publicando…");
-  try { const hist = [{em: new Date().toISOString(), cfg: LY}].concat(LYHist).slice(0, 10);
-    await lyGravar("layout", {atual: LYR, hist}); LY = structuredClone(LYR); LYHist = hist; LS.set("pe27layout", LY); toast("Publicado ✓ · os pastores já recebem ao abrir o app"); }
-  catch (e) { console.error(e); toast("Não foi possível publicar. Confira a internet."); } }
-const confirmaPub = () => true;
+/* Implantar alterações: resumo do que mudou, mensagem personalizada aos ambientes e aprovação antes de publicar */
+function resumoMudancas() { const A = LY || {}, B = LYR || {}, L = []; const dif = (x, y) => JSON.stringify(x || {}) !== JSON.stringify(y || {});
+  const tl = t => Object.fromEntries(Object.entries(t || {}).filter(([, v]) => v !== undefined && v !== "")); if (dif(tl(A.tema), tl(B.tema))) L.push("Tema (cores, letras, cantos)");
+  const ids = new Set([...Object.keys(A.b || {}), ...Object.keys(B.b || {})]); let nb = 0; ids.forEach(k => { if (dif((A.b || {})[k], (B.b || {})[k])) nb++; }); if (nb) L.push(`${nb} bloco(s) ajustado(s)`);
+  const ord0 = (A.ordem && A.ordem.length ? A.ordem : ORDEM0).filter(k => (B.ordem || []).includes(k)); if (JSON.stringify(ord0) !== JSON.stringify((B.ordem || []).filter(k => ord0.includes(k)))) L.push("Ordem dos blocos");
+  const arr = (x, y) => JSON.stringify(x || []) !== JSON.stringify(y || []);
+  if (arr(A.novos, B.novos)) L.push("Blocos novos");
+  if (dif(A.txt, B.txt)) L.push(`Textos (${Object.keys(B.txt || {}).length} editado(s))`);
+  if (dif(A.carr, B.carr)) L.push("Carrossel (artes, ordem, links)");
+  if (arr(A.midia, B.midia)) L.push("Mídia do carrossel");
+  return L; }
+function publicar() { const L = resumoMudancas(); $("#estSh").dataset.id = "";
+  sh(`<h3>Implantar alterações</h3>${L.length ? `<label class="l">O que muda</label><ul class="imu">${L.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="hint">Nenhuma diferença em relação ao que está publicado.</p>`}
+    <label class="l">Ambientes que recebem</label><div class="eop"><button type="button" aria-pressed="true" disabled>App dos pastores</button><button type="button" aria-pressed="true" disabled>Dev</button><button type="button" aria-pressed="true" disabled>RCA</button></div>
+    <label class="l">Mensagem aos usuários (aparece ao abrir o app)</label><textarea id="impMsg" placeholder="Ex.: Atualizamos o visual do painel. Confira os novos blocos!">${L.length ? "Atualizamos o app: " + L.join(", ").toLowerCase() + "." : ""}</textarea>
+    <label class="ck imc"><input type="checkbox" id="impAv" checked> <span>Mostrar a mensagem aos usuários</span></label>
+    <div class="eac"><button type="button" data-sh="ok">Cancelar</button><button type="button" class="p" id="impGo"${L.length ? "" : " disabled"}>Aprovar e implantar</button></div>`); }
+$("#estSh").addEventListener("click", async e => { if (e.target.id !== "impGo") return; const b = e.target, msg = $("#impMsg").value.trim(), av = $("#impAv").checked;
+  b.disabled = true; b.textContent = "Implantando…";
+  try { const em = new Date().toISOString(), hist = [{em, cfg: LY}].concat(LYHist).slice(0, 10), aviso = av && msg ? {texto: msg, em} : null;
+    await lyGravar("layout", {atual: LYR, hist, aviso}); LY = structuredClone(LYR); LYHist = hist; LS.set("pe27layout", LY); fechaSh(); toast("Implantado ✓ · todos os ambientes já recebem"); }
+  catch (x) { console.error(x); b.disabled = false; b.textContent = "Aprovar e implantar"; toast("Não foi possível implantar. Confira a internet."); } });
+/* Aviso de atualização nos ambientes (uma vez por implantação) */
+function avisoAtualizacao(av) { if (!av || !av.texto || EST) return; try { if (localStorage.getItem("pe27aviso") === av.em) return; localStorage.setItem("pe27aviso", av.em); } catch (e) { return; }
+  const d = document.createElement("div"); d.className = "avup"; d.innerHTML = `<b>✦ App atualizado</b><span>${esc(av.texto)}</span><button type="button" aria-label="Fechar">×</button>`;
+  document.body.append(d); requestAnimationFrame(() => d.classList.add("on")); const fecha = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 400); };
+  d.querySelector("button").onclick = fecha; setTimeout(fecha, 9000); }
 $("#estBar").addEventListener("click", e => { const b = e.target.closest("[data-eb]"); if (!b) return; const a = b.dataset.eb;
   if (a === "desf") desfazer(); else if (a === "ref") refazer(); else if (a === "svp") shSvp(); else if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "midia") shMidia(); else if (a === "previa") { document.body.classList.toggle("prev"); b.classList.toggle("on"); toast(document.body.classList.contains("prev") ? "Prévia: como o pastor vai ver" : "Edição"); } else if (a === "publicar") publicar(); });
 $("#estSh").addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return; const d = t.dataset, T = LYR.tema, id = $("#estSh").dataset.id, c = id ? (LYR.b[id] = LYR.b[id] || {}) : null, n = id ? LYR.novos.find(x => x.id === id) : null;
