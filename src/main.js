@@ -1608,4 +1608,10 @@ $("#rcOut").addEventListener("click", async () => { await signOut().catch(() => 
   new MutationObserver(cor).observe(document.body, {childList: true}); new MutationObserver(cor).observe($("#vLock"), {attributes: true, attributeFilter: ["hidden"]}); cor(); })();
 
 /* etapa inicial quando não há abertura (ex.: atualização automática) */
-if (!document.documentElement.dataset.etapa) Palco.ir("carregando"); setTimeout(() => Palco.decidir(), 0);
+setTimeout(() => Palco.decidir(), 0);
+
+/* Diagnóstico da tela infinita (só no Dev): mostra se o iPhone liberou o conteúdo por trás da hora/câmera */
+if (DEV) setTimeout(() => { const inst = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const m = document.createElement("div"); m.style.cssText = "position:fixed;left:0;top:0;height:env(safe-area-inset-top);width:1px;visibility:hidden"; document.body.append(m);
+  const topo = m.getBoundingClientRect().height; m.remove();
+  const ok = inst && topo > 0; toastApp(!inst ? "Diagnóstico: aberto no Safari (tela infinita só no ícone)" : ok ? "Diagnóstico: tela infinita ATIVA ✓" : "Diagnóstico: tela infinita INATIVA · apague e adicione o ícone de novo"); }, 5200);
