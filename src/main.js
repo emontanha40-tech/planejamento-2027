@@ -627,12 +627,12 @@ function destaques() {
   // Artes oficiais: fixas + as do mês atual e do próximo. Tocar abre o site oficial em outra aba.
   const ART = [
     {img: "onevoice27.jpg", t: "OneVoice27 · Missão para todos", url: "https://www.adventistas.org/pt/comunicacao/projeto/onevoice27/", fixo: 1, wide: 1},
-    {img: "jesus-faz-tudo-novo.jpg", t: "Jesus Faz Tudo Novo · Kit oficial", url: "https://downloads.adventistas.org/pt/comunicacao/materiais-de-divulgacao/arte-oficial-jesus-faz-tudo-novo/", fixo: 1},
+    {img: "jesus-faz-tudo-novo.jpg", pos: "50% 92%", t: "Jesus Faz Tudo Novo · Kit oficial", url: "https://downloads.adventistas.org/pt/comunicacao/materiais-de-divulgacao/arte-oficial-jesus-faz-tudo-novo/", fixo: 1},
     {mes: 0, t: "Missão Calebe 2027", sub: "Janeiro · Ministério Jovem", url: "https://downloads.adventistas.org/pt/ministerio-jovem/materiais-de-divulgacao/missao-calebe-2027-materiais-de-divulgacao/"},
-    {img: "10-dias-de-clamor.jpg", mes: 1, t: "10 Dias de Clamor · 18 a 27/02", url: "https://downloads.adventistas.org/pt/ministerio-da-mulher/materiais-de-divulgacao/10-dias-de-clamor-2027/"},
-    {img: "semana-santa-2027.jpg", mes: 2, t: "Semana Santa · 20 a 27/03", url: "https://downloads.adventistas.org/pt/kits/kit-semana-santa/"}];
+    {img: "10-dias-de-clamor.jpg", fit: 1, mes: 1, t: "10 Dias de Clamor · 18 a 27/02", url: "https://downloads.adventistas.org/pt/ministerio-da-mulher/materiais-de-divulgacao/10-dias-de-clamor-2027/"},
+    {img: "semana-santa-2027.jpg", pos: "50% 100%", mes: 2, t: "Semana Santa · 20 a 27/03", url: "https://downloads.adventistas.org/pt/kits/kit-semana-santa/"}];
   ART.filter(a => a.fixo || a.mes === m0 || a.mes === (m0 + 1) % 12).forEach(a => S.push(a.img
-    ? `<a class="ds art${a.wide ? " wide" : ""}" href="${a.url}" target="_blank" rel="noopener"><img class="bg" src="/destaques/${a.img}" alt="" aria-hidden="true" decoding="async"><img class="fg" src="/destaques/${a.img}" alt="${esc(a.t)}" decoding="async"><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
+    ? `<a class="ds art${a.wide ? " wide" : ""}${a.fit ? " fit" : ""}" href="${a.url}" target="_blank" rel="noopener"><img class="bg" src="/destaques/${a.img}" alt="" aria-hidden="true" decoding="async"><img class="fg" src="/destaques/${a.img}" alt="${esc(a.t)}" decoding="async" style="object-position:${a.pos || "50% 50%"}"><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
     : card("c0", "cal", `${kick(a.sub ? a.sub.split(" · ")[0] : "Destaque")}<h3>${esc(a.t)}</h3><p class="sub">${esc(a.sub || "")}</p><a class="kitb" href="${a.url}" target="_blank" rel="noopener">Abrir kit oficial</a>`, "Kit oficial")));
   const mes1 = top(doMes(m0), 4);
   if (mes1.length) S.push(card("c0", "spark", `${kick(hoje.getFullYear() < ano ? "Abre o ano" : "Neste mês")}<h3>Destaques de ${MESES[m0]}</h3><p class="sub">Os grandes momentos da ANP</p>${li(mes1)}`, "Destaques"));

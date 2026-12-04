@@ -448,7 +448,8 @@ button.fe{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .dst .ds{flex:0 0 86vw;aspect-ratio:16/10;min-height:0;margin-right:3vw;padding:14px 16px 26px;border-radius:20px;transform:none!important;will-change:auto}
 .ds::before{display:none}
 .dst .ds.art{min-height:0}
-.ds.art img.fg{inset:0;top:0;height:100%;transform:none;object-fit:contain;-webkit-mask-image:none;mask-image:none}
+.ds.art img.fg{inset:0;top:0;height:100%;transform:none;object-fit:cover;-webkit-mask-image:none;mask-image:none}
+.ds.art:not(.fit) img.bg{display:none}.ds.art.fit img.fg{object-fit:contain}
 .ds .em{width:34px;height:34px;right:12px;top:12px}.ds .em svg.emb{width:34px;height:34px}
 .ds .k{font-size:11px;max-width:calc(100% - 50px)}
 .ds h3{font-size:19px;margin:8px 46px 2px 0}
