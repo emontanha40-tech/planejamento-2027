@@ -517,10 +517,10 @@ let PR = {}, NENV = {}, TODAS = {}, pSel = null, OWN = false, lkModo = "entrar",
 const lkErr = m => { $("#lkErr").textContent = m; $("#lkErr").hidden = !m; };
 function lkSet(modo, msg) {
   lkModo = modo; lkErr("");
-  const T = {entrar: ["Área restrita", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
+  const T = {entrar: [DEV ? "Ambiente do Desenvolvedor" : "Área restrita", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
     esqueci: ["Recuperar senha", "Enviar código"], nova: ["Nova senha", "Salvar nova senha"]}[modo];
   $("#lkT").textContent = T[0]; $("#lkGo").textContent = T[1];
-  $("#lkMsg").textContent = msg || (modo === "entrar" ? "Este painel é exclusivo do Pr. Eduardo Montanha." : modo === "criar" ? "Crie o acesso do painel com seu e-mail e uma senha." : "");
+  $("#lkMsg").textContent = msg || (modo === "entrar" ? (DEV ? "Acesso exclusivo para editar e publicar o app." : "Este painel é exclusivo do Pr. Eduardo Montanha.") : modo === "criar" ? (DEV ? "Crie a conta do desenvolvedor com um e-mail diferente do painel." : "Crie o acesso do painel com seu e-mail e uma senha.") : "");
   $("#lkEW").hidden = modo === "codigo" || modo === "nova";
   $("#lkSW").hidden = modo === "codigo" || modo === "esqueci";
   $("#lkSL").textContent = modo === "nova" ? "Nova senha" : "Senha";
@@ -529,15 +529,17 @@ function lkSet(modo, msg) {
   $("#lkH").hidden = !(modo === "criar" || modo === "nova");
   $("#lkNew").hidden = $("#lkForgot").hidden = modo !== "entrar";
 }
-function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== "#painel") history.replaceState(null, "", "#painel"); }
+function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
+const DEV = location.hash === "#dev";
+const HASH = DEV ? "#dev" : "#painel";
 async function ehAdmin(forcar) {
   try { const s = await fetchAuthSession({forceRefresh: !!forcar}); const g = (s.tokens && s.tokens.accessToken.payload["cognito:groups"]) || [];
-    return g.includes("ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
+    return g.includes(DEV ? "DEV" : "ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
 }
 async function entrarPainel(forcar) {
   const a = await ehAdmin(forcar);
-  if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== "#painel") history.replaceState(null, "", "#painel"); await carregar(); return true; }
-  if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", "Esta conta não tem acesso ao painel."); }
+  if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== HASH) history.replaceState(null, "", HASH); if (DEV) { $("#pInfo").textContent = "Ambiente do Desenvolvedor"; painel(); } else await carregar(); return true; }
+  if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : "Esta conta não tem acesso ao painel."); }
   return false;
 }
 async function abrirPainel() { if (!(await entrarPainel())) trava(); }
@@ -559,7 +561,7 @@ $("#lkF").addEventListener("submit", async e => {
       await signUp({username: em, password: pw, options: {userAttributes: {email: em}}});
       lkSet("codigo", "Enviamos um código para " + em + ". Digite abaixo.");
     } else if (lkModo === "codigo") {
-      await confirmSignUp({username: lkEmail, confirmationCode: cd});
+      await confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : "painel"}}});
       const pw0 = $("#lkSave").value;
       if (pw0) { await signIn({username: lkEmail, password: pw0}); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
@@ -647,6 +649,7 @@ function destaques() {
   if (conv.length) S.push(card("c2", "cap", `${kick("Convocação")}<h3>Treinamentos e concílios</h3><p class="sub">Reserve na sua agenda pastoral</p>${li(conv)}`, "Presença pastoral"));
   const m1 = (m0 + 1) % 12, mes2 = top(doMes(m1), 4);
   if (mes2.length) S.push(card("c3", "cal", `${kick("Já se prepare")}<h3>Vem aí: ${MESES[m1]}</h3><p class="sub">O que está chegando no próximo mês</p>${li(mes2)}`, "Próximo mês"));
+  if (typeof MID_HTML !== "undefined") S.unshift(...MID_HTML);
   box.innerHTML = S.join("");
   $("#pDstD").innerHTML = S.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
   // Coverflow 3D: cada cartão gira e afunda conforme a distância do centro.
@@ -818,7 +821,7 @@ if (import.meta.env.DEV && location.search.includes("demo")) {
 grid();
 // Página inicial única: o painel (com login). Líderes entram pelo link do próprio departamento (…/#id).
 const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else abrirPainel();
-window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
+window.addEventListener("hashchange", () => { if ((location.hash === "#dev") !== DEV) { location.reload(); return; } const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
 
 /* Atualização automática: o ícone na tela de início reabre a versão antiga da memória do celular.
    Ao voltar para o app (e a cada 5 min aberto), confere /version.json e recarrega se houver versão nova. */
@@ -1083,6 +1086,12 @@ const CORES = ["#1f3a6e", "#0f4c81", "#0e7490", "#1e5631", "#6b1d2f", "#b45309",
 const FONTES = [["Archivo Black", "Padrão"], ["Montserrat", "Montserrat"], ["Poppins", "Poppins"], ["Playfair Display", "Clássica"], ["Bebas Neue", "Bebas"]];
 const ICN = {link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', nota: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 15h6"/>', estrela: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>', video: '<rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/>', pessoas: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/>', livro: '<path d="M4 5.5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20.5a2 2 0 0 1 2-2h13v2"/>', coracao: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', musica: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'};
 const svgI = k => `<svg class="ic" viewBox="0 0 24 24">${ICN[k] || ICN.link}</svg>`;
+/* SVG vindo da IA: só formas geométricas, sem scripts, links ou estilos */
+function limpaSvg(src) { const ok = {path: ["d"], circle: ["cx", "cy", "r"], rect: ["x", "y", "width", "height", "rx", "ry"], line: ["x1", "y1", "x2", "y2"], polyline: ["points"], polygon: ["points"], ellipse: ["cx", "cy", "rx", "ry"]};
+  try { const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${src}</svg>`, "image/svg+xml"), out = [];
+    doc.documentElement.querySelectorAll("*").forEach(el => { const t = el.tagName.toLowerCase(); if (!ok[t]) return;
+      out.push(`<${t} ${ok[t].filter(a => el.hasAttribute(a)).map(a => `${a}="${String(el.getAttribute(a)).replace(/[^0-9a-zA-Z.,\s\-]/g, "")}"`).join(" ")}/>`); });
+    return out.slice(0, 12).join(""); } catch (e) { return ""; } }
 const EI = {mv: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>', ed: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>', tam: '<rect x="3.5" y="6" width="7" height="12" rx="1.5"/><rect x="13.5" y="6" width="7" height="12" rx="1.5"/>', olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'};
 const eic = k => `<svg class="ic" viewBox="0 0 24 24">${EI[k]}</svg>`;
 const LYV = {tema: {}, ordem: [], b: {}, novos: []};
@@ -1093,12 +1102,15 @@ const fontesCarregadas = new Set(["Archivo Black"]);
 function carregaFonte(f) { if (!f || fontesCarregadas.has(f)) return; fontesCarregadas.add(f);
   const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f)}:wght@700;800&display=swap`; document.head.append(l); }
 function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><span class="agt"><b>${esc(n.nome || "Novo bloco")}</b></span>`;
+  if (n.tipo === "imagem") return `<section class="card fer nbl nimg" id="${n.id}" data-novo="1">${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy">` : ""}<div class="agt nimt"><b>${esc(n.nome || "")}</b></div></section>`;
   if (n.tipo === "nota") return `<section class="card fer nbl" id="${n.id}" data-novo="1"><button type="button" class="agcard" aria-expanded="false">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="nbt" hidden>${esc(n.txt || "")}</div></section>`;
   return `<button type="button" class="card agcard" id="${n.id}" data-novo="1" data-url="${esc(n.url || "")}">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`; }
 function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema || {};
   R.setProperty("--blue", T.c || ""); R.setProperty("--teal", T.a || ""); R.setProperty("--bd", T.bd || T.c || ""); R.setProperty("--rc", (T.r ?? 14) + "px");
   if (!T.c) ["--blue", "--teal", "--bd"].forEach(k => R.removeProperty(k));
   if (T.f && T.f !== "Archivo Black") { carregaFonte(T.f); R.setProperty("--ft", `"${T.f}"`); } else R.removeProperty("--ft");
+  if (T.fb && T.fb !== "Archivo") { carregaFonte(T.fb); R.setProperty("--fb", `"${T.fb}"`); } else R.removeProperty("--fb");
+  R.setProperty("--ts", T.ts || 1);
   const box = $("#pBlocos"); box.querySelectorAll("[data-novo]").forEach(e => e.remove());
   (L.novos || []).forEach(n => box.insertAdjacentHTML("beforeend", blocoNovoHTML(n)));
   const todos = [...box.children].filter(e => e.id), ordem = (L.ordem || []).filter(id => todos.some(e => e.id === id));
@@ -1108,49 +1120,59 @@ function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema
     const c = (L.b || {})[el.id] || {}, b = el.querySelector(".agt b"), ag = el.querySelector(".agi");
     if (b) b.textContent = c.nome || el.dataset.nomeOrig || b.textContent;
     el.classList.toggle("meio", c.t === "meio"); el.classList.toggle("oculto", !!c.oculto);
-    if (ag) { ag.classList.toggle("cx", !!c.cor); ag.style.setProperty("--cx", c.cor || ""); }
-    if (!el.querySelector(".edb")) el.insertAdjacentHTML("afterbegin", `<div class="edb"><button type="button" class="mv" data-ea="mv" aria-label="Arrastar">${eic("mv")}</button><button type="button" data-ea="ed" aria-label="Editar">${eic("ed")}</button><button type="button" data-ea="tam" aria-label="Tamanho">${eic("tam")}</button><button type="button" data-ea="olho" aria-label="Mostrar ou esconder">${eic("olho")}</button></div>`); }); }
+    if (ag) { ag.classList.toggle("cx", !!c.cor); ag.style.setProperty("--cx", c.cor || "");
+      if (ag.dataset.orig === undefined) ag.dataset.orig = ag.innerHTML;
+      ag.innerHTML = c.svg ? `<svg class="ic" viewBox="0 0 24 24">${limpaSvg(c.svg)}</svg>` : ag.dataset.orig; }
+  }); }
 /* cliques dos blocos novos (funcionam também fora do Estúdio) */
-$("#pBlocos").addEventListener("click", e => { if (e.target.closest(".edb")) return; const el = e.target.closest("[data-novo]"); if (!el) return;
+$("#pBlocos").addEventListener("click", e => { const el = e.target.closest("[data-novo]"); if (!el) return;
   if (el.dataset.url) { if (!EST) window.open(el.dataset.url, "_blank"); return; }
   const bt = el.querySelector(".agcard"), on = bt.getAttribute("aria-expanded") !== "true"; bt.setAttribute("aria-expanded", on); el.querySelector(".nbt").hidden = !on; });
 /* nuvem */
-async function lyLer(chave) { const r = await client.models.Plano.get({chave}, {authMode: "userPool"}); return r.data ? js(r.data.dados) : null; }
-async function lyGravar(chave, dados) { const ent = {chave, dados: JSON.stringify(dados), atualizadoEm: new Date().toISOString()};
-  let r = await client.models.Plano.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Plano.create(ent, {authMode: "userPool"});
+async function lyLer(chave) { if (!client.models.Layout) return null; const r = await client.models.Layout.get({chave}, {authMode: "userPool"}); return r.data ? js(r.data.dados) : null; }
+async function lyGravar(chave, dados) { if (!client.models.Layout) throw new Error("Ambiente ainda sendo instalado na AWS");
+  const ent = {chave, dados: JSON.stringify(dados), atualizadoEm: new Date().toISOString()};
+  let r = await client.models.Layout.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Layout.create(ent, {authMode: "userPool"});
   if (r.errors && r.errors.length) throw new Error(r.errors[0].message); }
-let lyBuscou = false;
-window.addEventListener("painel", async () => { aplicarLayout(EST ? LYR : LY); if (lyBuscou) return; lyBuscou = true;
-  try { const d = await lyLer("layout"); if (d && d.atual) { LY = d.atual; LYHist = d.hist || []; LS.set("pe27layout", LY); if (!EST) aplicarLayout(LY); } } catch (e) { console.error(e); lyBuscou = false; } });
+let lyUlt = 0;
+async function lyAtualizar(forcar) { if (!forcar && Date.now() - lyUlt < 30000) return; lyUlt = Date.now();
+  try { const d = await lyLer("layout"); if (d && d.atual) { const mudou = JSON.stringify(d.atual) !== JSON.stringify(LY); LY = d.atual; LYHist = d.hist || []; LS.set("pe27layout", LY); if (!EST && mudou) { aplicarLayout(LY); midiaRender(); } } } catch (e) { console.error(e); lyUlt = 0; } }
+window.addEventListener("painel", () => { aplicarLayout(EST ? LYR : LY); midiaRender(); if (DEV && !EST) entrarEstudio(); else lyAtualizar(); });
+/* tempo real: o app confere o layout publicado ao voltar para a tela e a cada minuto */
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("#vPainel").hidden) lyAtualizar(); });
+setInterval(() => { if (document.visibilityState === "visible" && !$("#vPainel").hidden && !EST) lyAtualizar(true); }, 60000);
 aplicarLayout(LY);
 /* interface do Estúdio */
-document.body.insertAdjacentHTML("beforeend", `<div id="estBar"><span class="tag">RASCUNHO</span>
+document.body.insertAdjacentHTML("beforeend", `<div id="estBar"><span class="tag">DEV</span>
+  <button type="button" data-eb="svp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>SVP</button>
   <button type="button" data-eb="tema"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h8.5"/></svg>Tema</button>
   <button type="button" data-eb="novo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Bloco</button>
   <button type="button" data-eb="versoes"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4l3 2"/></svg>Versões</button>
-  <button type="button" data-eb="sair"><svg class="ic" viewBox="0 0 24 24">${EI.x}</svg>Sair</button>
+  <button type="button" data-eb="midia"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg>Mídia</button>
+  <button type="button" data-eb="previa"><svg class="ic" viewBox="0 0 24 24">${EI.olho}</svg>Prévia</button>
   <button type="button" class="pub" data-eb="publicar"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Publicar</button></div>
   <div id="estSh" aria-hidden="true"></div><div id="estToast"></div>`);
 const toast = t => { const e = $("#estToast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); };
-const salvaRascunho = () => { aplicarLayout(LYR); LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("layout-rascunho", LYR).catch(console.error), 800); };
+const salvaRascunho = () => { const selId = gSel && gSel.id; aplicarLayout(LYR); if (selId && gSel) { gSel.querySelectorAll(".selp").forEach(x => x.remove()); gSel.insertAdjacentHTML("afterbegin", PILULA); } LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("rascunho", LYR).catch(console.error), 800); };
 const sh = html => { const e = $("#estSh"); e.innerHTML = html; e.classList.add("on"); e.setAttribute("aria-hidden", "false"); };
 const fechaSh = () => { $("#estSh").classList.remove("on"); $("#estSh").setAttribute("aria-hidden", "true"); document.querySelectorAll("#pBlocos>.sel").forEach(x => x.classList.remove("sel")); };
 async function entrarEstudio() { EST = true; document.body.classList.add("est");
   LYR = LS.get("pe27layout-r") || structuredClone(LY);
-  try { const r = await lyLer("layout-rascunho"); if (r) LYR = r; } catch (e) { console.error(e); }
-  LYR.b = LYR.b || {}; LYR.novos = LYR.novos || []; LYR.tema = LYR.tema || {}; if (!LYR.ordem || !LYR.ordem.length) LYR.ordem = [...$("#pBlocos").children].filter(e => e.id).map(e => e.id);
-  aplicarLayout(LYR); toast("Estúdio aberto · o app real não muda até você publicar"); }
+  try { const r = await lyLer("rascunho"); if (r) LYR = r; } catch (e) { console.error(e); }
+  LYR.b = LYR.b || {}; LYR.novos = LYR.novos || []; LYR.tema = LYR.tema || {}; LYR.midia = LYR.midia || []; if (!LYR.ordem || !LYR.ordem.length) LYR.ordem = [...$("#pBlocos").children].filter(e => e.id).map(e => e.id);
+  aplicarLayout(LYR); midiaChave = ""; midiaRender(); document.body.classList.add("devamb"); toast("Ambiente do Desenvolvedor · segure um bloco para editar"); }
 function sairEstudio() { EST = false; document.body.classList.remove("est"); fechaSh(); aplicarLayout(LY); }
-$("#pEst").addEventListener("click", () => EST ? sairEstudio() : entrarEstudio());
 const swatches = (sel, attr) => `<div class="esw">${CORES.map(c => `<button type="button" style="background:${c}" data-${attr}="${c}" aria-pressed="${c === sel}" aria-label="${c}"></button>`).join("")}<input type="color" data-${attr}c value="${sel || "#1f3a6e"}" aria-label="Outra cor"></div>`;
 function shTema() { const T = LYR.tema;
   sh(`<h3>Tema do app</h3><label class="l">Modelos prontos</label><div class="etm">${TEMAS.map(([n, t]) => `<button type="button" data-tm="${n}" aria-pressed="${(T.c || "#1f3a6e") === t.c}"><i><b style="background:${t.c}"></b><b style="background:${t.a}"></b></i>${n}</button>`).join("")}</div>
     <label class="l">Cor principal</label>${swatches(T.c, "tc")}
     <label class="l">Cor de destaque</label><div class="esw">${["#2dd4bf", "#38bdf8", "#c9a24b", "#8bc34a", "#a78bfa", "#f472b6", "#f59e0b"].map(c => `<button type="button" style="background:${c}" data-ta="${c}" aria-pressed="${c === (T.a || "#2dd4bf")}"></button>`).join("")}</div>
     <label class="l">Letra dos títulos</label><div class="eop">${FONTES.map(([f, n]) => `<button type="button" data-tf="${f}" style="font-family:'${f}'" aria-pressed="${(T.f || "Archivo Black") === f}">${n}</button>`).join("")}</div>
+    <label class="l">Letra do texto</label><div class="eop">${[["Archivo", "Padrão"], ["Inter", "Inter"], ["Montserrat", "Montserrat"], ["Lora", "Clássica"]].map(([f, n]) => `<button type="button" data-tfb="${f}" style="font-family:'${f}'" aria-pressed="${(T.fb || "Archivo") === f}">${n}</button>`).join("")}</div>
+    <label class="l">Tamanho dos títulos</label><div class="eop">${[[.9, "Pequeno"], [1, "Médio"], [1.12, "Grande"]].map(([v, n]) => `<button type="button" data-tts="${v}" aria-pressed="${(T.ts || 1) === v}">${n}</button>`).join("")}</div>
     <label class="l">Cantos dos blocos · <span id="trV">${T.r ?? 14}px</span></label><input type="range" min="4" max="28" step="2" value="${T.r ?? 14}" data-tr>
     <div class="eac"><button type="button" data-sh="padrao">Voltar ao padrão</button><button type="button" class="p" data-sh="ok">Pronto</button></div>`);
-  FONTES.forEach(([f]) => carregaFonte(f)); }
+  FONTES.forEach(([f]) => carregaFonte(f)); ["Inter", "Montserrat", "Lora"].forEach(carregaFonte); }
 function shBloco(id) { const el = $("#" + id), c = LYR.b[id] = LYR.b[id] || {}, n = LYR.novos.find(x => x.id === id); el.classList.add("sel");
   sh(`<h3>Editar bloco</h3><label class="l">Nome</label><input type="text" data-bn="${id}" value="${esc(c.nome || nomeDe(el))}">
     ${n && n.tipo === "link" ? `<label class="l">Link (endereço)</label><input type="url" data-bu="${id}" value="${esc(n.url || "")}" placeholder="https://">` : ""}
@@ -1165,16 +1187,18 @@ function shVersoes() { sh(`<h3>Versões publicadas</h3>${LYHist.length ? LYHist.
   <div class="eac"><button type="button" data-sh="descartar">Descartar rascunho</button><button type="button" class="p" data-sh="ok">Fechar</button></div>`); }
 async function publicar() { if (!confirmaPub()) return; toast("Publicando…");
   try { const hist = [{em: new Date().toISOString(), cfg: LY}].concat(LYHist).slice(0, 10);
-    await lyGravar("layout", {atual: LYR, hist}); LY = structuredClone(LYR); LYHist = hist; LS.set("pe27layout", LY); toast("Publicado ✓ · o app real já está atualizado"); }
+    await lyGravar("layout", {atual: LYR, hist}); LY = structuredClone(LYR); LYHist = hist; LS.set("pe27layout", LY); toast("Publicado ✓ · os pastores já recebem ao abrir o app"); }
   catch (e) { console.error(e); toast("Não foi possível publicar. Confira a internet."); } }
 const confirmaPub = () => true;
 $("#estBar").addEventListener("click", e => { const b = e.target.closest("[data-eb]"); if (!b) return; const a = b.dataset.eb;
-  if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "sair") sairEstudio(); else if (a === "publicar") publicar(); });
+  if (a === "svp") shSvp(); else if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "midia") shMidia(); else if (a === "previa") { document.body.classList.toggle("prev"); b.classList.toggle("on"); toast(document.body.classList.contains("prev") ? "Prévia: como o pastor vai ver" : "Edição"); } else if (a === "publicar") publicar(); });
 $("#estSh").addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return; const d = t.dataset, T = LYR.tema, id = $("#estSh").dataset.id, c = id ? (LYR.b[id] = LYR.b[id] || {}) : null, n = id ? LYR.novos.find(x => x.id === id) : null;
   if (d.tm) { Object.assign(T, TEMAS.find(x => x[0] === d.tm)[1]); salvaRascunho(); shTema(); }
   else if (d.tc) { T.c = d.tc; T.bd = d.tc; salvaRascunho(); shTema(); }
   else if (d.ta) { T.a = d.ta; salvaRascunho(); shTema(); }
   else if (d.tf) { T.f = d.tf; salvaRascunho(); shTema(); }
+  else if (d.tfb) { T.fb = d.tfb; salvaRascunho(); shTema(); }
+  else if (d.tts) { T.ts = +d.tts; salvaRascunho(); shTema(); }
   else if (d.bc) { c.cor = d.bc; salvaRascunho(); shBloco(id); }
   else if (d.bt2) { c.t = d.bt2; salvaRascunho(); shBloco(id); }
   else if (d.bi && n) { n.ic = d.bi; salvaRascunho(); shBloco(id); }
@@ -1192,18 +1216,134 @@ $("#estSh").addEventListener("input", e => { const t = e.target, d = t.dataset, 
   else if (d.bn) { (LYR.b[d.bn] = LYR.b[d.bn] || {}).nome = t.value; const n = LYR.novos.find(x => x.id === d.bn); if (n) n.nome = t.value; salvaRascunho(); }
   else if (d.bu) { LYR.novos.find(x => x.id === d.bu).url = t.value.trim(); salvaRascunho(); }
   else if (d.bt) { LYR.novos.find(x => x.id === d.bt).txt = t.value; salvaRascunho(); } });
-document.addEventListener("click", e => { if (!$("#estSh").classList.contains("on")) return; if (!e.target.closest("#estSh, #estBar, .edb")) fechaSh(); }, true);
-/* barra de cada bloco: editar, tamanho, esconder e arrastar */
-$("#pBlocos").addEventListener("click", e => { const b = e.target.closest(".edb button"); if (!b || !EST) return; e.preventDefault(); e.stopPropagation();
-  const el = b.closest("#pBlocos>*"), id = el.id, c = LYR.b[id] = LYR.b[id] || {};
-  if (b.dataset.ea === "ed") shBloco(id);
-  else if (b.dataset.ea === "tam") { c.t = c.t === "meio" ? "cheio" : "meio"; salvaRascunho(); }
-  else if (b.dataset.ea === "olho") { c.oculto = !c.oculto; salvaRascunho(); toast(c.oculto ? "Bloco escondido no app" : "Bloco visível no app"); } }, true);
-(() => { let arr = null;
-  $("#pBlocos").addEventListener("pointerdown", e => { const h = e.target.closest(".edb .mv"); if (!h || !EST) return; e.preventDefault(); arr = h.closest("#pBlocos>*"); arr.classList.add("arr"); h.setPointerCapture(e.pointerId); });
-  $("#pBlocos").addEventListener("pointermove", e => { if (!arr) return; const box = $("#pBlocos");
-    const alvo = [...box.children].find(x => x !== arr && x.id && (() => { const r = x.getBoundingClientRect(); return e.clientY > r.top && e.clientY < r.bottom && e.clientX > r.left - 6 && e.clientX < r.right + 6; })());
-    if (alvo) { const r = alvo.getBoundingClientRect(), depois = alvo.classList.contains("meio") && arr.classList.contains("meio") ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2; alvo[depois ? "after" : "before"](arr); }
-    if (e.clientY > innerHeight - 120) scrollBy(0, 8); else if (e.clientY < 140) scrollBy(0, -8); });
-  const solta = () => { if (!arr) return; arr.classList.remove("arr"); arr = null; LYR.ordem = [...$("#pBlocos").children].filter(x => x.id).map(x => x.id); salvaRascunho(); };
-  $("#pBlocos").addEventListener("pointerup", solta); $("#pBlocos").addEventListener("pointercancel", solta); })();
+document.addEventListener("click", e => { if (!$("#estSh").classList.contains("on")) return; if (!e.target.closest("#estSh, #estBar, .selp")) fechaSh(); }, true);
+/* ===== Gestos do Ambiente do Desenvolvedor =====
+   Segurar o bloco: ele "levanta" e pode ser arrastado. Soltou sem arrastar: fica selecionado.
+   Selecionado: tocar no título edita o texto; tocar no ícone abre o gerador de ícones; a pílula tem largura, esconder e mais. */
+const PILULA = `<div class="selp"><button type="button" data-sp="larg" aria-label="Largura"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></button><button type="button" data-sp="olho" aria-label="Mostrar ou esconder"><svg class="ic" viewBox="0 0 24 24">${EI.olho}</svg></button><button type="button" data-sp="mais" aria-label="Mais opções"><svg class="ic" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg></button></div>`;
+let gSel = null, gArr = null, gTimer = 0, gX = 0, gY = 0, gEngole = false;
+const blocoDe = t => t && t.closest && t.closest("#pBlocos>[id]");
+function selecionar(el) { desselecionar(); gSel = el; el.classList.add("sel"); el.insertAdjacentHTML("afterbegin", PILULA); }
+function desselecionar() { if (!gSel) return; const ti = document.querySelector(".tin"); if (ti) ti.blur(); gSel.classList.remove("sel"); gSel.querySelectorAll(".selp").forEach(x => x.remove()); gSel = null; }
+function gInicio(el, x, y) { if (!EST || document.body.classList.contains("prev")) return; gX = x; gY = y; clearTimeout(gTimer);
+  gTimer = setTimeout(() => { gArr = el; selecionar(el); el.classList.add("vivo"); gEngole = true; if (navigator.vibrate) navigator.vibrate(12); }, 380); }
+function gMove(x, y, ev) { if (gArr) { if (ev && ev.cancelable) ev.preventDefault(); const box = $("#pBlocos");
+    const alvo = [...box.children].find(z => z !== gArr && z.id && (() => { const r = z.getBoundingClientRect(); return y > r.top && y < r.bottom && x > r.left - 6 && x < r.right + 6; })());
+    if (alvo) { const r = alvo.getBoundingClientRect(), depois = alvo.classList.contains("meio") && gArr.classList.contains("meio") && Math.abs(r.top - gArr.getBoundingClientRect().top) < 8 ? x > r.left + r.width / 2 : y > r.top + r.height / 2; alvo[depois ? "after" : "before"](gArr); }
+    if (y > innerHeight - 110) scrollBy(0, 9); else if (y < 130) scrollBy(0, -9); return; }
+  if (Math.abs(x - gX) + Math.abs(y - gY) > 9) clearTimeout(gTimer); }
+function gFim() { clearTimeout(gTimer); if (gEngole) setTimeout(() => { gEngole = false; }, 350); if (!gArr) return; gArr.classList.remove("vivo"); gArr = null; LYR.ordem = [...$("#pBlocos").children].filter(z => z.id).map(z => z.id); salvaRascunho(); }
+$("#pBlocos").addEventListener("touchstart", e => { const el = blocoDe(e.target); if (el && e.touches.length === 1 && !e.target.closest(".selp")) gInicio(el, e.touches[0].clientX, e.touches[0].clientY); }, {passive: true});
+document.addEventListener("touchmove", e => { if (gTimer || gArr) gMove(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive: false});
+document.addEventListener("touchend", gFim); document.addEventListener("touchcancel", gFim);
+$("#pBlocos").addEventListener("mousedown", e => { const el = blocoDe(e.target); if (el && !e.target.closest(".selp")) gInicio(el, e.clientX, e.clientY); });
+document.addEventListener("mousemove", e => { if (gArr || gTimer) gMove(e.clientX, e.clientY, e); });
+document.addEventListener("mouseup", gFim);
+$("#pBlocos").addEventListener("contextmenu", e => { if (EST) e.preventDefault(); });
+/* cliques no ambiente de edição */
+document.addEventListener("click", e => { if (!EST || document.body.classList.contains("prev")) return;
+  if (gEngole) { gEngole = false; e.preventDefault(); e.stopPropagation(); return; }
+  if (e.target.closest("#estSh, #estBar")) return;
+  const el = blocoDe(e.target);
+  if (gSel && el !== gSel) { desselecionar(); if (el) { e.preventDefault(); e.stopPropagation(); } return; }
+  if (!gSel || el !== gSel) return;
+  e.preventDefault(); e.stopPropagation();
+  const sp = e.target.closest("[data-sp]"), c = LYR.b[el.id] = LYR.b[el.id] || {};
+  if (sp) { if (sp.dataset.sp === "larg") { c.t = c.t === "meio" ? "cheio" : "meio"; salvaRascunho(); }
+    else if (sp.dataset.sp === "olho") { c.oculto = !c.oculto; salvaRascunho(); toast(c.oculto ? "Escondido para o pastor" : "Visível para o pastor"); }
+    else shBloco(el.id); return; }
+  if (e.target.closest(".agi")) { shIcone(el.id); return; }
+  const tt = e.target.closest(".agt b"); if (tt) editaTitulo(el, tt); }, true);
+/* edição do título: caixa de texto exatamente sobre o título (funciona dentro de botões e no iPhone) */
+function editaTitulo(el, tt) { const r = tt.getBoundingClientRect(), cs = getComputedStyle(tt), inp = document.createElement("input");
+  inp.className = "tin"; inp.value = tt.textContent; inp.setAttribute("enterkeyhint", "done");
+  Object.assign(inp.style, {left: r.left - 6 + "px", top: r.top - 6 + "px", width: Math.max(r.width + 40, 160) + "px", height: r.height + 12 + "px", font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, color: cs.color});
+  document.body.append(inp); inp.focus({preventScroll: true}); inp.select();
+  let feito = false; const fim = ok => { if (feito) return; feito = true; const nome = inp.value.trim(); setTimeout(() => inp.remove(), 0); if (!ok) return;
+    const c = LYR.b[el.id] = LYR.b[el.id] || {}, n = LYR.novos.find(x => x.id === el.id);
+    if (nome && nome !== (el.dataset.nomeOrig || "")) c.nome = nome; else delete c.nome; if (n) n.nome = nome || n.nome; salvaRascunho(); };
+  inp.addEventListener("keydown", k => { if (k.key === "Enter") { k.preventDefault(); fim(true); } else if (k.key === "Escape") fim(false); });
+  inp.addEventListener("blur", () => fim(true)); setTimeout(() => addEventListener("scroll", () => inp.blur(), {once: true, passive: true}), 600); }
+/* Gerador de ícones: biblioteca + IA */
+function shIcone(id) { const el = $("#" + id), c = LYR.b[id] = LYR.b[id] || {}, atual = el.querySelector(".agi").innerHTML;
+  sh(`<h3>Ícone · ${esc(nomeDe(el))}</h3><div class="icp"><span class="agi${c.cor ? " cx" : ""}" style="--cx:${c.cor || ""}">${atual}</span>
+      <form class="icg" id="icF"><input type="text" id="icT" placeholder="Descreva o ícone: ex. gota de batismo" autocomplete="off"><button type="submit">✦ Gerar</button></form></div>
+    <p class="hint" id="icS"></p>
+    <label class="l">Biblioteca</label><div class="icb">${Object.keys(ICN).map(k => `<button type="button" data-icl="${k}">${svgI(k)}</button>`).join("")}</div>
+    <label class="l">Cor do fundo</label>${swatches(c.cor, "bc")}
+    <div class="eac"><button type="button" data-icor>Ícone original</button><button type="button" class="p" data-sh="ok">Pronto</button></div>`);
+  $("#estSh").dataset.id = id; }
+$("#estSh").addEventListener("submit", async e => { if (e.target.id !== "icF") return; e.preventDefault(); const id = $("#estSh").dataset.id, t = $("#icT").value.trim(); if (!t) return;
+  $("#icS").textContent = "Gerando com o Motor SVP…";
+  try { if (!client.queries || !client.queries.motorSvp) throw new Error("o Motor SVP ainda não foi ligado na AWS");
+    const r = await client.queries.motorSvp({mensagens: JSON.stringify([{papel: "eu", texto: `Crie somente um ícone (sem ações) para o bloco "${nomeDe($("#" + id))}": ${t}`}]), layout: JSON.stringify(LYR), blocos: JSON.stringify(svpBlocos())}, {authMode: "userPool"});
+    const d = js(r.data) || {}; if (!d.icone || !d.icone.svg) throw new Error("a IA não devolveu ícone, tente descrever de outro jeito");
+    (LYR.b[id] = LYR.b[id] || {}).svg = limpaSvg(d.icone.svg); salvaRascunho(); shIcone(id); $("#icS").textContent = "✓ " + (d.resposta || "Ícone aplicado.");
+  } catch (x) { console.error(x); $("#icS").textContent = "Não deu: " + x.message; } });
+$("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-icl],[data-icor]"); if (!t) return; const id = $("#estSh").dataset.id, c = LYR.b[id] = LYR.b[id] || {};
+  if (t.dataset.icl) c.svg = ICN[t.dataset.icl]; else delete c.svg; salvaRascunho(); shIcone(id); });
+/* Mídia: imagens próprias no carrossel (qualquer imagem, com link opcional) */
+const MURL = {};
+async function midiaUrl(path) { if (MURL[path]) return MURL[path]; const r = await getUrl({path, options: {expiresIn: 3600 * 24 * 6}}); return (MURL[path] = r.url.toString()); }
+var MID_HTML = [], midiaChave = "";
+async function midiaRender() { const L = ((EST ? LYR : LY) || {}).midia || [], chave = JSON.stringify(L); if (chave === midiaChave) return; midiaChave = chave;
+  const out = []; for (const m of L) { try { const u = await midiaUrl(m.path); out.push(`<a class="ds art mid" ${m.url ? `href="${esc(m.url)}" target="_blank" rel="noopener"` : ""}><img class="bg" src="${esc(u)}" alt="" aria-hidden="true"><img class="fg" src="${esc(u)}" alt="${esc(m.t || "")}">${m.url ? `<span class="cap" aria-hidden="true"><i>Abrir</i></span>` : ""}</a>`); } catch (e) { console.error(e); } }
+  MID_HTML = out; if (!$("#vPainel").hidden || EST) destaques(); }
+function shMidia() { const L = LYR.midia = LYR.midia || [];
+  sh(`<h3>Mídia do carrossel</h3><p class="hint">Suas imagens entram primeiro no carrossel do painel. Toque em Publicar para o pastor ver.</p>
+    <div class="mdl">${L.map((m, i) => `<div class="mdi"><img data-mdp="${esc(m.path)}" alt=""><div><input type="url" data-mdu="${i}" value="${esc(m.url || "")}" placeholder="Link ao tocar (opcional)"><button type="button" data-mdx="${i}">Remover</button></div></div>`).join("")}</div>
+    <label class="mdn"><input type="file" accept="image/*" id="mdF" hidden><span>＋ Enviar imagem</span></label><p class="hint" id="mdS"></p>
+    <div class="eac"><button type="button" data-sh="ok" class="p" style="grid-column:1/-1">Pronto</button></div>`);
+  document.querySelectorAll("#estSh [data-mdp]").forEach(async im => { try { im.src = await midiaUrl(im.dataset.mdp); } catch (e) {} }); }
+$("#estSh").addEventListener("change", async e => { if (e.target.id !== "mdF" || !e.target.files[0]) return; const f = e.target.files[0];
+  if (f.size > 8e6) { $("#mdS").textContent = "Imagem muito grande (máximo 8 MB)."; return; }
+  $("#mdS").textContent = "Enviando…";
+  try { const path = `midia/${Date.now()}-${f.name.normalize("NFD").replace(/[^\w.]+/g, "-")}`; await uploadData({path, data: f, options: {contentType: f.type}}).result;
+    (LYR.midia = LYR.midia || []).unshift({path, url: ""}); salvaRascunho(); midiaRender(); shMidia(); }
+  catch (x) { console.error(x); $("#mdS").textContent = "Não foi possível enviar agora."; } });
+$("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-mdx]"); if (!t) return; LYR.midia.splice(+t.dataset.mdx, 1); salvaRascunho(); midiaRender(); shMidia(); });
+$("#estSh").addEventListener("input", e => { const t = e.target; if (t.dataset.mdu === undefined) return; LYR.midia[+t.dataset.mdu].url = t.value.trim(); LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("rascunho", LYR).catch(console.error), 800); });
+
+/* ===== Motor SVP: chat de IA do Estúdio (diretor de arte; edita o rascunho, cria ícones e imagens) ===== */
+let SVP = LS.get("pe27svp") || [], svpOcupado = false;
+const svpBlocos = () => [...$("#pBlocos").children].filter(e => e.id).map(e => ({id: e.id, nome: nomeDe(e)}));
+function svpAplicar(r) { const feitos = []; if (!LYR) return feitos;
+  for (const a of r.acoes || []) { const c = a.id ? (LYR.b[a.id] = LYR.b[a.id] || {}) : null, n = a.id ? LYR.novos.find(x => x.id === a.id) : null;
+    if (a.tipo === "tema") { ["c", "a", "f", "r"].forEach(k => { if (a[k] !== undefined) LYR.tema[k] = a[k]; }); if (a.c) LYR.tema.bd = a.c; feitos.push("tema"); }
+    else if (a.tipo === "renomear" && c) { c.nome = a.nome; if (n) n.nome = a.nome; feitos.push("nome"); }
+    else if (a.tipo === "tamanho" && c) { c.t = a.t; feitos.push("tamanho"); }
+    else if (a.tipo === "ocultar" && c) { c.oculto = !!a.oculto; feitos.push(a.oculto ? "escondeu" : "mostrou"); }
+    else if (a.tipo === "cor_icone" && c) { c.cor = a.cor; feitos.push("cor"); }
+    else if (a.tipo === "ordem" && Array.isArray(a.ids)) { LYR.ordem = a.ids; feitos.push("ordem"); }
+    else if (a.tipo === "novo_bloco") { const id = "nb" + Date.now().toString(36) + feitos.length; LYR.novos.push({id, tipo: a.bloco === "nota" ? "nota" : "link", nome: a.nome || "Novo bloco", ic: a.bloco === "nota" ? "nota" : "link", url: a.url || "", txt: a.txt || ""}); LYR.ordem.unshift(id); feitos.push("novo bloco"); }
+    else if (a.tipo === "icone_no_bloco" && c && r.icone && r.icone.svg) { c.svg = limpaSvg(r.icone.svg); feitos.push("ícone"); } }
+  if (feitos.length) salvaRascunho(); return feitos; }
+function svpMsgHTML(m, i) { if (m.papel === "eu") return `<div class="sv eu">${esc(m.texto)}</div>`;
+  const ic = m.icone && m.icone.svg ? limpaSvg(m.icone.svg) : "";
+  return `<div class="sv ia"><p>${esc(m.texto)}</p>${m.feitos && m.feitos.length ? `<small class="svf">✓ No rascunho: ${esc(m.feitos.join(", "))}</small>` : ""}
+    ${ic ? `<div class="svi"><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><select data-svic="${i}" aria-label="Usar ícone no bloco"><option value="">Usar este ícone em…</option>${svpBlocos().map(b => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>` : ""}
+    ${m.imagem && m.imagem.url ? `<div class="svm"><img src="${esc(m.imagem.url)}" alt=""><div><button type="button" data-svim="${i}">Criar bloco com a imagem</button><a href="${esc(m.imagem.url)}" target="_blank" rel="noopener">Abrir</a></div></div>` : ""}
+    ${m.imagem && m.imagem.erro ? `<small class="svf er">${esc(m.imagem.erro)}</small>` : ""}</div>`; }
+function shSvp() { $("#estSh").dataset.id = "";
+  sh(`<h3>Motor SVP <small class="svs">diretor de arte com IA</small></h3><div class="svl" id="svL">${SVP.length ? SVP.map(svpMsgHTML).join("") : `<div class="sv ia"><p>Olá, pastor! Peça o que quiser: "deixe o painel mais sofisticado", "crie um ícone de batismo para o Meu Alvo", "gere um banner da Semana Santa". Tudo vai para o rascunho.</p></div>`}${svpOcupado ? `<div class="sv ia dig"><i></i><i></i><i></i></div>` : ""}</div>
+    <div class="svc">${["Deixe mais sofisticado", "Crie um ícone para…", "Gere uma imagem de…", "Sugira uma nova ordem"].map(t => `<button type="button" data-svq="${t}">${t}</button>`).join("")}</div>
+    <form class="svx" id="svF"><textarea id="svT" rows="1" placeholder="Fale com o SVP…"></textarea><button type="submit" aria-label="Enviar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+    ${SVP.length ? `<button type="button" class="svz" data-svlimpa>Nova conversa</button>` : ""}`);
+  const L = $("#svL"); L.scrollTop = L.scrollHeight; }
+async function svpEnviar(texto) { if (!texto.trim() || svpOcupado) return;
+  SVP.push({papel: "eu", texto: texto.trim()}); svpOcupado = true; shSvp();
+  try { if (!client.queries || !client.queries.motorSvp) throw new Error("O Motor SVP ainda não foi ligado na AWS.");
+    const r = await client.queries.motorSvp({mensagens: JSON.stringify(SVP.map(m => ({papel: m.papel, texto: m.texto}))), layout: JSON.stringify(LYR), blocos: JSON.stringify(svpBlocos())}, {authMode: "userPool"});
+    if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+    const d = js(r.data) || {}; const feitos = svpAplicar(d);
+    SVP.push({papel: "svp", texto: d.resposta || "Feito.", icone: d.icone || null, imagem: d.imagem || null, feitos});
+  } catch (e) { console.error(e); SVP.push({papel: "svp", texto: "Não consegui falar com o motor agora: " + e.message}); }
+  svpOcupado = false; SVP = SVP.slice(-30); LS.set("pe27svp", SVP); if ($("#svL")) shSvp(); }
+$("#estSh").addEventListener("submit", e => { if (e.target.id !== "svF") return; e.preventDefault(); const t = $("#svT").value; $("#svT").value = ""; svpEnviar(t); });
+$("#estSh").addEventListener("keydown", e => { if (e.target.id === "svT" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#svF").requestSubmit(); } });
+$("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-svq],[data-svim],[data-svlimpa]"); if (!t) return;
+  if (t.dataset.svq) { const x = $("#svT"); x.value = t.dataset.svq.replace("…", " "); x.focus(); }
+  else if (t.dataset.svim !== undefined) { const m = SVP[+t.dataset.svim], id = "nb" + Date.now().toString(36); LYR.novos.push({id, tipo: "imagem", nome: "", img: m.imagem.url}); LYR.ordem.unshift(id); salvaRascunho(); toast("Bloco com imagem criado no rascunho"); }
+  else if (t.dataset.svlimpa !== undefined) { SVP = []; LS.set("pe27svp", SVP); shSvp(); } });
+$("#estSh").addEventListener("change", e => { const t = e.target; if (t.dataset.svic === undefined || !t.value) return; const m = SVP[+t.dataset.svic];
+  (LYR.b[t.value] = LYR.b[t.value] || {}).svg = limpaSvg(m.icone.svg); salvaRascunho(); toast("Ícone aplicado no rascunho"); t.value = ""; });

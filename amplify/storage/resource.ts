@@ -8,5 +8,11 @@ export const storage = defineStorage({
       allow.guest.to(['write']),
       allow.groups(['ADMIN']).to(['read', 'write', 'delete']),
     ],
+    /* Mídia do app (imagens do carrossel e blocos): o DEV envia; todos veem. */
+    'midia/*': [
+      allow.groups(['DEV']).to(['read', 'write', 'delete']),
+      allow.authenticated.to(['read']),
+      allow.guest.to(['read']),
+    ],
   }),
 });

@@ -525,7 +525,7 @@ html{overflow-x:hidden}body{overflow-x:clip;position:relative;width:100%}
 .alvo .als small{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
 .alvo .alh{margin:12px 0 0;font-size:11.5px;color:var(--soft)}.alvo .alh b{color:var(--mute)}.alvo .alh #alSt.ok{color:#0f9b84}
 /* ===== Estúdio do app (rascunho editável) ===== */
-:root{--rc:14px;--bd:#34507f;--ft:"Archivo Black"}
+:root{--rc:14px;--bd:#34507f;--ft:"Archivo Black";--fb:Archivo;--ts:1}
 .card{border-radius:var(--rc);border-color:var(--bd)}
 .agcard .agt b,.step,.itm summary b,.pcd b,.alvo .als b,.alvo .alc input,.alr{font-family:var(--ft),"Archivo Black",sans-serif}
 #pBlocos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
@@ -536,15 +536,7 @@ html{overflow-x:hidden}body{overflow-x:clip;position:relative;width:100%}
 #pBlocos>.oculto{display:none}
 .agi.cx{background:var(--cx)!important}
 .nbl .nbt{white-space:pre-wrap;font-size:14px;color:var(--ink);margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
-body.est #pBlocos>*{position:relative;outline:1.5px dashed transparent;outline-offset:3px;transition:outline-color .2s}
-body.est #pBlocos>*:hover{outline-color:#9fb3d6}
 body.est #pBlocos>.oculto{display:block;opacity:.38}
-body.est #pBlocos>.sel{outline-color:var(--teal)}
-.edb{position:absolute;top:-15px;right:8px;z-index:5;display:none;gap:4px;background:#fff;border-radius:99px;padding:3px;box-shadow:0 0 0 1px var(--line),0 6px 16px -6px rgba(20,37,74,.35)}
-body.est .edb{display:flex}
-.edb button{width:28px;height:28px;border:0;border-radius:50%;background:none;color:var(--blue);display:grid;place-items:center;cursor:pointer;touch-action:none}
-.edb button svg{width:16px;height:16px}.edb .mv{cursor:grab;background:var(--tint)}
-#pBlocos>.arr{opacity:.6;outline-color:var(--teal)!important}
 #estBar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 12px);transform:translateX(-50%);z-index:80;display:none;align-items:center;gap:4px;padding:6px;border-radius:20px;background:rgba(20,37,74,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 14px 34px -10px rgba(0,0,0,.5);max-width:calc(100vw - 20px)}
 body.est #estBar{display:flex}
 #estBar button{border:0;background:none;color:#fff;font:700 11px Archivo,sans-serif;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 9px;border-radius:14px;cursor:pointer}
@@ -578,6 +570,55 @@ body.est .pfoot{margin-bottom:96px}
 .evr button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:700 12.5px Archivo,sans-serif;color:var(--blue)}
 #estToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 84px);transform:translate(-50%,-20px);opacity:0;z-index:95;background:var(--blue);color:#fff;font:700 13px Archivo,sans-serif;padding:10px 16px;border-radius:99px;transition:.3s;pointer-events:none}
 #estToast.on{opacity:1;transform:translate(-50%,0)}
+/* Motor SVP (chat) */
+#estSh h3 .svs{font:600 11px Archivo,sans-serif;letter-spacing:0;text-transform:none;color:var(--mute);margin-left:6px}
+.svl{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 8px}
+.sv{max-width:88%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.45}
+.sv.eu{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:5px;white-space:pre-wrap}
+.sv.ia{align-self:flex-start;background:var(--tint);color:var(--ink);border-bottom-left-radius:5px;box-shadow:inset 0 0 0 1px var(--line)}
+.sv.ia p{margin:0;white-space:pre-wrap}
+.svf{display:block;margin-top:6px;font:700 11.5px Archivo,sans-serif;color:#0f9b84}.svf.er{color:#b45309}
+.svi{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.svi span{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--blue);color:#fff}
+.svi span+span{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
+.svi span svg{width:24px;height:24px}
+.svi select{flex:1;min-width:150px;height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue);font:700 13px Archivo,sans-serif;padding:0 8px}
+.svm{margin-top:10px}.svm img{width:100%;border-radius:12px;display:block}
+.svm div{display:flex;gap:8px;margin-top:8px}.svm button,.svm a{flex:1;height:38px;border-radius:10px;border:0;background:var(--blue);color:#fff;font:700 13px Archivo,sans-serif;display:grid;place-items:center;text-decoration:none}.svm a{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
+.sv.dig{display:flex;gap:5px;padding:14px}.sv.dig i{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:svd 1s infinite}.sv.dig i:nth-child(2){animation-delay:.15s}.sv.dig i:nth-child(3){animation-delay:.3s}
+@keyframes svd{0%,100%{opacity:.25}50%{opacity:1}}
+.svc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px 0 8px}.svc::-webkit-scrollbar{display:none}
+.svc button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font:700 12.5px Archivo,sans-serif;color:var(--blue)}
+.svx{display:flex;gap:8px;align-items:flex-end}
+.svx textarea{flex:1;height:46px;min-height:46px;max-height:120px;font:16px Archivo,sans-serif;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--tint);color:var(--ink);resize:none;position:static;opacity:1}
+.svx button{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.svz{display:block;margin:10px auto 0;border:0;background:none;font:700 12.5px Archivo,sans-serif;color:var(--mute)}
+.nimg{padding:0;overflow:hidden}.nimg img{display:block;width:100%;max-height:260px;object-fit:cover}.nimg .nimt{padding:10px 16px}.nimg .nimt b:empty{display:none}.nimg .nimt:has(b:empty){display:none}
+/* Ambiente do Desenvolvedor: gestos */
+.agcard .agt b{font-size:calc(15px * var(--ts,1))}
+body,input,textarea,select,button{font-family:var(--fb),Archivo,sans-serif}
+body.est #pBlocos>*{position:relative;transition:transform .2s var(--sv-ease),box-shadow .2s}
+body.est #pBlocos>.sel{box-shadow:0 0 0 2px var(--teal),0 12px 28px -12px rgba(20,37,74,.35)}
+body.est #pBlocos>.vivo{transform:scale(1.025);box-shadow:0 0 0 2px var(--teal),0 22px 44px -14px rgba(20,37,74,.5);z-index:6;opacity:.96}
+body.est #pBlocos>.sel .agi{cursor:pointer;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--teal)}
+body.est #pBlocos>.sel .agt b{cursor:text;border-bottom:1.5px dashed var(--teal)}
+.tin{position:fixed;z-index:120;border:0;border-radius:10px;padding:0 6px;background:#fff;box-shadow:0 0 0 2px var(--teal),0 10px 24px -10px rgba(20,37,74,.4);outline:none}
+.selp{position:absolute;top:-17px;right:12px;z-index:7;display:flex;gap:2px;background:var(--blue);border-radius:99px;padding:3px;box-shadow:0 8px 20px -8px rgba(20,37,74,.55);animation:abre .2s var(--sv-ease) both}
+.selp button{width:30px;height:30px;border:0;border-radius:50%;background:none;color:#fff;display:grid;place-items:center;cursor:pointer}.selp svg{width:16px;height:16px}
+body.prev #estBar button:not([data-eb=previa]):not(.pub){opacity:.35;pointer-events:none}
+body.prev #pBlocos>.oculto{display:none}
+#estBar button.on{background:rgba(255,255,255,.14)}
+body.est #pBlocos{-webkit-user-select:none;user-select:none}
+.icp{display:flex;align-items:center;gap:12px}
+.icp .agi{width:62px;height:62px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}.icp .agi svg{width:30px;height:30px}
+.icg{flex:1;display:flex;gap:6px}.icg input{flex:1;min-width:0;height:46px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink);position:static;opacity:1}
+.icg button{flex:none;height:46px;padding:0 14px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:700 14px Archivo,sans-serif}
+.icb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}.icb button{aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--blue);display:grid;place-items:center}.icb svg{width:20px;height:20px}
+.mdl{display:flex;flex-direction:column;gap:10px;margin:8px 0}
+.mdi{display:flex;gap:10px;align-items:center}.mdi img{width:86px;height:58px;object-fit:cover;border-radius:10px;background:var(--tint);flex:none}
+.mdi div{flex:1;display:flex;flex-direction:column;gap:6px}.mdi input{height:38px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--tint);width:100%;position:static;opacity:1}
+.mdi button{align-self:flex-start;border:0;background:none;color:#b45309;font:700 12.5px Archivo,sans-serif;padding:0}
+.mdn{display:grid;place-items:center;height:56px;border:1.5px dashed var(--line);border-radius:14px;color:var(--blue);font:700 14px Archivo,sans-serif;cursor:pointer;margin-top:6px}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
@@ -842,7 +883,7 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
       <div class="resp" id="pDetX"></div>
       <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
     </section>
-    <p class="pfoot"><button type="button" id="pRef" aria-label="Atualizar" title="Atualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><button type="button" id="pEst" aria-label="Estúdio do app" title="Estúdio do app"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.6-1.2-.6-2 0-.9.7-1.4 1.6-1.4H17a4 4 0 0 0 4-4C21 6.9 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="14.5" cy="7" r="1.1"/></svg></button><span id="pInfo"></span><button type="button" id="pOut">Sair</button></p>
+    <p class="pfoot"><button type="button" id="pRef" aria-label="Atualizar" title="Atualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><span id="pInfo"></span><button type="button" id="pOut">Sair</button></p>
   </div>
 
   <div class="view" id="vPlano" hidden>

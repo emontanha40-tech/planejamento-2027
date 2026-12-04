@@ -27,6 +27,16 @@ const schema = a.schema({
     })
     .identifier(['chave'])
     .authorization((allow) => [allow.group('ADMIN')]),
+
+  /** Layout do app (tema, blocos, mídia). Só o Ambiente do Desenvolvedor (DEV) edita; quem tem login só lê o publicado. */
+  Layout: a
+    .model({
+      chave: a.string().required(),
+      dados: a.json(),
+      atualizadoEm: a.datetime(),
+    })
+    .identifier(['chave'])
+    .authorization((allow) => [allow.group('DEV'), allow.authenticated().to(['read'])]),
 });
 
 export type Schema = ClientSchema<typeof schema>;
