@@ -714,7 +714,7 @@ async function detalhe(id) {
 $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
 $("#pRef").addEventListener("click", () => carregar());
-$("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; home(); });
+$("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
 $("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
@@ -805,7 +805,8 @@ if (import.meta.env.DEV && location.search.includes("demo")) {
 }
 
 grid();
-const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else if (h === "painel") abrirPainel();
+// Página inicial única: o painel (com login). Líderes entram pelo link do próprio departamento (…/#id).
+const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else abrirPainel();
 window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
 
 /* Atualização automática: o ícone na tela de início reabre a versão antiga da memória do celular.
