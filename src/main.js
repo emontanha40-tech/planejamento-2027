@@ -713,7 +713,7 @@ async function detalhe(id) {
 }
 $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
-$("#pRef").addEventListener("click", () => carregar());
+$("#pRef").addEventListener("click", async () => { const b = $("#pRef"); b.classList.add("gira"); await carregar(); b.classList.remove("gira"); });
 $("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
 $("#pGrid").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
