@@ -877,3 +877,36 @@ $("#plnF").addEventListener("click", e => { const P = PLANOS[plnK]; if (!P || !P
   if (e.target.id === "plnAdd") { plnD[P.r.k].push({}); plnRender(); const L = document.querySelectorAll("#plnR .rw"); const u = L[L.length - 1]; if (u) u.querySelector("input").focus(); }
   const rm = e.target.closest("[data-rm]"); if (rm) { plnD[P.r.k].splice(+rm.dataset.rm, 1); plnRender(); plnMudou(); } });
 swipe($("#vPlano"), dir => { if (dir < 0) $("#plnBack").click(); });
+
+/* ===== Lente de vidro: gota que aparece ao tocar; segurando, desliza entre os itens (como no WhatsApp) ===== */
+(() => {
+  const SEL = ".fe, .dep, .agcard, .pfoot button, .back, .pbtn, .addr";
+  const L = document.createElement("div"); L.id = "lente"; L.setAttribute("aria-hidden", "true"); document.body.append(L);
+  let alvo = null, inicial = null, grupo = null, armado = false, tArm = 0, x0 = 0, y0 = 0, ativo = false;
+  const raio = el => (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 14) + 6;
+  const pos = (el, pop) => { const r = el.getBoundingClientRect(), m = el.matches(".fe") ? 4 : 5;
+    const w = r.width + m * 2, h = r.height + m * 2;
+    L.style.width = w + "px"; L.style.height = h + "px"; L.style.borderRadius = Math.min(raio(el), h / 2) + "px";
+    L.style.transform = `translate3d(${r.left - m}px,${r.top - m}px,0) scale(${pop ? 1.04 : 1})`; };
+  const marca = el => { if (alvo === el) return; if (alvo) alvo.classList.remove("lupa"); alvo = el; if (el) { el.classList.add("lupa"); pos(el, true); } };
+  const fim = solto => { clearTimeout(tArm); if (!ativo) return; ativo = false; L.classList.remove("on"); L.classList.add("sai");
+    const a = alvo; if (alvo) alvo.classList.remove("lupa");
+    if (solto && armado && a && a !== inicial) a.click();
+    alvo = inicial = grupo = null; armado = false; };
+  const comeca = (el, x, y) => { ativo = true; inicial = el; grupo = el.parentElement; x0 = x; y0 = y; armado = false;
+    L.style.transition = "none"; L.classList.remove("sai"); pos(el, false); void L.offsetWidth; L.style.transition = ""; L.classList.add("on"); alvo = null; marca(el);
+    clearTimeout(tArm); tArm = setTimeout(() => { armado = true; }, 230); };
+  const move = (x, y) => { const el = document.elementFromPoint(x, y), it = el && el.closest(SEL); if (it && it.parentElement === grupo) marca(it); };
+  // toque (iPhone)
+  document.addEventListener("touchstart", e => { const el = e.target.closest(SEL); if (!el || e.touches.length > 1) return; const t = e.touches[0]; comeca(el, t.clientX, t.clientY); }, {passive: true});
+  document.addEventListener("touchmove", e => { if (!ativo) return; const t = e.touches[0];
+    if (armado) { e.preventDefault(); move(t.clientX, t.clientY); }
+    else if (Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) > 8) fim(false); }, {passive: false});
+  document.addEventListener("touchend", () => fim(true), {passive: true});
+  document.addEventListener("touchcancel", () => fim(false), {passive: true});
+  // mouse (computador)
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; const el = e.target.closest(SEL); if (el) { comeca(el, e.clientX, e.clientY); armado = true; } });
+  document.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && ativo && e.buttons) move(e.clientX, e.clientY); });
+  document.addEventListener("pointerup", e => { if (e.pointerType === "mouse") fim(true); });
+  addEventListener("scroll", () => { if (!armado) fim(false); }, {passive: true, capture: true});
+})();
