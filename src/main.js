@@ -1158,9 +1158,9 @@ function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><
   if (n.tipo === "nota") return `<section class="card fer nbl" id="${n.id}" data-novo="1"><button type="button" class="agcard" aria-expanded="false">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="nbt" hidden>${esc(n.txt || "")}</div></section>`;
   return `<button type="button" class="card agcard" id="${n.id}" data-novo="1" data-url="${esc(n.url || "")}">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`; }
 /* Textos editáveis: chave = caminho a partir do elemento com id mais próximo; só troca se o texto original ainda for o mesmo */
-function caminho(el) { const p = []; let x = el; while (x && !x.id && x.parentElement) { p.unshift([...x.parentElement.children].indexOf(x)); x = x.parentElement; } return x && x.id ? x.id + (p.length ? ">" + p.join(">") : "") : null; }
-function achaCaminho(k) { const [id, ...p] = k.split(">"); let x = document.getElementById(id); for (const n of p) { x = x && x.children[+n]; } return x || null; }
-const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, #ferG, #mpG, .tin";
+function caminho(el) { const fe = el.closest && el.closest("#pBlocos .fe"); if (fe && el.closest(".fn")) return "app:" + chaveApp(fe); const p = []; let x = el; while (x && !x.id && x.parentElement) { p.unshift([...x.parentElement.children].indexOf(x)); x = x.parentElement; } return x && x.id ? x.id + (p.length ? ">" + p.join(">") : "") : null; }
+function achaCaminho(k) { if (k.startsWith("app:")) { const fe = [...document.querySelectorAll("#pBlocos .fe")].find(f => chaveApp(f) === k.slice(4)); return fe ? fe.querySelector(".fn") : null; } const [id, ...p] = k.split(">"); let x = document.getElementById(id); for (const n of p) { x = x && x.children[+n]; } return x || null; }
+const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, .tin";
 function textosAplicar(L) { const T = L.txt || {};
   document.querySelectorAll("[data-txo]").forEach(e => { if (!T[e.dataset.txk]) { e.textContent = e.dataset.txo; delete e.dataset.txo; delete e.dataset.txk; } });
   for (const [k, v] of Object.entries(T)) { const e = achaCaminho(k); if (!e) continue; const orig = e.dataset.txo ?? e.textContent; if (orig.trim() !== (v.o || "").trim()) continue; e.dataset.txo = orig; e.dataset.txk = k; e.textContent = v.t; } }
@@ -1182,7 +1182,7 @@ function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema
     if (ag) { ag.classList.toggle("cx", !!c.cor); ag.style.setProperty("--cx", c.cor || "");
       if (ag.dataset.orig === undefined) ag.dataset.orig = ag.innerHTML;
       ag.innerHTML = c.svg ? `<svg class="ic" viewBox="0 0 24 24">${limpaSvg(c.svg)}</svg>` : ag.dataset.orig; }
-  }); textosAplicar(L); }
+  }); appsAplicar(L); textosAplicar(L); }
 /* cliques dos blocos novos (funcionam também fora do Estúdio) */
 $("#pBlocos").addEventListener("click", e => { const el = e.target.closest("[data-novo]"); if (!el) return;
   if (el.dataset.url) { if (!EST) window.open(el.dataset.url, "_blank"); return; }
@@ -1235,13 +1235,11 @@ function shTema() { const T = LYR.tema;
     <div class="eac"><button type="button" data-sh="padrao">Voltar ao padrão</button><button type="button" class="p" data-sh="ok">Pronto</button></div>`);
   FONTES.forEach(([f]) => carregaFonte(f)); ["Inter", "Montserrat", "Lora"].forEach(carregaFonte); }
 function shBloco(id) { const el = $("#" + id), c = LYR.b[id] = LYR.b[id] || {}, n = LYR.novos.find(x => x.id === id); el.classList.add("sel");
-  sh(`<h3>Editar bloco</h3><label class="l">Nome</label><input type="text" data-bn="${id}" value="${esc(c.nome || nomeDe(el))}">
-    ${n && n.tipo === "link" ? `<label class="l">Link (endereço)</label><input type="url" data-bu="${id}" value="${esc(n.url || "")}" placeholder="https://">` : ""}
+  sh(`<h3>${esc(nomeDe(el))}</h3>
+    ${n && n.tipo === "link" ? `<label class="l">Link</label><input type="url" data-bu="${id}" value="${esc(n.url || "")}" placeholder="https://">` : ""}
     ${n && n.tipo === "nota" ? `<label class="l">Texto</label><textarea data-bt="${id}">${esc(n.txt || "")}</textarea>` : ""}
-    ${n ? `<label class="l">Ícone</label><div class="eop">${Object.keys(ICN).map(k => `<button type="button" data-bi="${k}" aria-pressed="${n.ic === k}">${svgI(k)}</button>`).join("")}</div>` : ""}
     <label class="l">Cor do ícone</label>${swatches(c.cor, "bc")}
-    <label class="l">Tamanho</label><div class="eop"><button type="button" data-bt2="cheio" aria-pressed="${c.t !== "meio"}">Largura inteira</button><button type="button" data-bt2="meio" aria-pressed="${c.t === "meio"}">Meia largura</button></div>
-    <div class="eac">${n ? `<button type="button" data-sh="apagar" data-id="${id}">Apagar bloco</button>` : `<button type="button" data-sh="restaura" data-id="${id}">Nome original</button>`}<button type="button" class="p" data-sh="ok">Pronto</button></div>`);
+    <div class="elk">${n ? `<button type="button" data-sh="apagar" data-id="${id}">Apagar bloco</button>` : (c.nome || c.svg || c.cor ? `<button type="button" data-sh="restaura" data-id="${id}">Voltar ao original</button>` : "")}</div>`);
   $("#estSh").dataset.id = id; }
 function shNovo() { sh(`<h3>Novo bloco</h3><div class="etm"><button type="button" data-nv="link"><i>${svgI("link")}</i>Atalho para link</button><button type="button" data-nv="nota"><i>${svgI("nota")}</i>Nota que abre</button></div><div class="eac"><button type="button" data-sh="ok">Cancelar</button></div>`); }
 function shVersoes() { sh(`<h3>Versões publicadas</h3>${LYHist.length ? LYHist.map((h, i) => `<div class="evr"><span>${new Date(h.em).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</span><button type="button" data-vr="${i}">Trazer para o rascunho</button></div>`).join("") : `<p class="hint">Ainda não há versões anteriores. Elas aparecem aqui a cada publicação.</p>`}
@@ -1289,7 +1287,7 @@ $("#estSh").addEventListener("click", e => { const t = e.target.closest("button"
   else if (d.vr !== undefined) { LYR = structuredClone(LYHist[+d.vr].cfg); LYR.b = LYR.b || {}; LYR.novos = LYR.novos || []; LYR.tema = LYR.tema || {}; LYR.ordem = LYR.ordem || []; salvaRascunho(); fechaSh(); toast("Versão trazida para o rascunho"); }
   else if (d.sh === "ok") fechaSh();
   else if (d.sh === "padrao") { LYR.tema = {}; salvaRascunho(); shTema(); }
-  else if (d.sh === "restaura") { delete c.nome; salvaRascunho(); shBloco(id); }
+  else if (d.sh === "restaura") { delete c.nome; delete c.svg; delete c.cor; salvaRascunho(); shBloco(id); }
   else if (d.sh === "apagar") { LYR.novos = LYR.novos.filter(x => x.id !== d.id); LYR.ordem = LYR.ordem.filter(x => x !== d.id); delete LYR.b[d.id]; salvaRascunho(); fechaSh(); }
   else if (d.sh === "descartar") { LYR = structuredClone(LY); LYR.b = LYR.b || {}; LYR.novos = LYR.novos || []; LYR.tema = LYR.tema || {}; LYR.ordem = LYR.ordem && LYR.ordem.length ? LYR.ordem : [...$("#pBlocos").children].filter(e => e.id).map(e => e.id); salvaRascunho(); fechaSh(); toast("Rascunho igual ao app publicado"); } });
 $("#estSh").addEventListener("input", e => { const t = e.target, d = t.dataset, id = $("#estSh").dataset.id;
@@ -1355,6 +1353,7 @@ document.addEventListener("click", e => { if (!EST || document.body.classList.co
   if (sp) { if (sp.dataset.sp === "larg") { c.t = c.t === "meio" ? "cheio" : "meio"; salvaRascunho(); }
     else if (sp.dataset.sp === "olho") { c.oculto = !c.oculto; salvaRascunho(); toast(c.oculto ? "Escondido para o pastor" : "Visível para o pastor"); }
     else shBloco(el.id); return; }
+  const feI = e.target.closest(".fe .fi"); if (feI) { shIconeApp(feI.closest(".fe")); return; }
   if (e.target.closest(".agi")) { shIcone(el.id); return; }
   const tt = e.target.closest(".agt b"); if (tt) { editaTitulo(el, tt); return; }
   const tx = textoEditavel(e.target); if (tx) editaTexto(tx); }, true);
@@ -1676,3 +1675,41 @@ $("#visV").addEventListener("click", async e => { const t = e.target.closest("[d
     try { await client.queries.cofreSistemas({acao: "apagar"}, {authMode: "userPool"}); COFRE = {conectado: false}; visRender(); toastApp("Sistemas desconectados"); } catch (x) { console.error(x); } }
   else if (t.dataset.czv) { const [n, ig] = t.dataset.czv.split("|"); $("#vfP").value = n; if (ig) $("#vfI").value = ig; $("#vfP").scrollIntoView({behavior: "smooth", block: "center"}); } }, true);
 $("#visBtn").addEventListener("click", () => cruzCarregar());
+
+/* ===== Apps dentro dos blocos (Tudo em um só lugar, Meu Planejamento): trocar ícone, cor e ordem ===== */
+function chaveApp(fe) { return fe.dataset.plano || fe.getAttribute("href") || (fe.querySelector(".fn") || {}).textContent || ""; }
+function appsAplicar(L) { const A = L.apps || {};
+  document.querySelectorAll("#pBlocos .fe").forEach(fe => { const k = chaveApp(fe), fi = fe.querySelector(".fi"); if (!fi) return;
+    if (fi.dataset.oic === undefined) fi.dataset.oic = fi.innerHTML; const ic = (A.ic || {})[k], cor = (A.cor || {})[k];
+    fi.innerHTML = ic ? `<svg class="ic" viewBox="0 0 24 24">${limpaSvg(ic)}</svg>` : fi.dataset.oic; fi.classList.toggle("cx", !!cor); fi.style.setProperty("--cx", cor || ""); });
+  Object.entries(A.ordem || {}).forEach(([gid, ord]) => { const g = document.getElementById(gid); if (!g) return; const fes = [...g.querySelectorAll(":scope .fe")]; if (!fes.length) return;
+    const pai = fes[0].parentElement; fes.filter(f => f.parentElement === pai).sort((a, z) => { const ia = ord.indexOf(chaveApp(a)), iz = ord.indexOf(chaveApp(z)); return (ia < 0 ? 999 : ia) - (iz < 0 ? 999 : iz); }).forEach(f => pai.append(f)); }); }
+function shIconeApp(fe) { const k = chaveApp(fe), A = LYR.apps = LYR.apps || {}; A.ic = A.ic || {}; A.cor = A.cor || {}; const nome = (fe.querySelector(".fn") || {}).textContent || "App";
+  sh(`<h3>Ícone · ${esc(nome)}</h3><div class="icp"><span class="agi${A.cor[k] ? " cx" : ""}" style="--cx:${A.cor[k] || ""}">${fe.querySelector(".fi").innerHTML}</span>
+      <form class="icg" id="icFa"><input type="text" id="icTa" placeholder="Descreva o ícone" autocomplete="off"><button type="submit">✦ Gerar</button></form></div><p class="hint" id="icSa"></p>
+    <label class="l">Biblioteca</label><div class="icb">${Object.keys(ICN).map(n => `<button type="button" data-ial="${n}">${svgI(n)}</button>`).join("")}</div>
+    <label class="l">Cor do fundo</label>${swatches(A.cor[k], "ac")}<div class="elk">${A.ic[k] || A.cor[k] ? `<button type="button" data-iaor>Voltar ao original</button>` : ""}</div>`);
+  $("#estSh").dataset.app = k; $("#estSh").dataset.id = ""; }
+$("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-ial],[data-iaor],[data-ac]"); const k = $("#estSh").dataset.app; if (!t || !k) return; const A = LYR.apps;
+  if (t.dataset.ial) A.ic[k] = ICN[t.dataset.ial]; else if (t.dataset.ac) A.cor[k] = t.dataset.ac; else { delete A.ic[k]; delete A.cor[k]; }
+  salvaRascunho(); const fe = [...document.querySelectorAll("#pBlocos .fe")].find(f => chaveApp(f) === k); if (fe) shIconeApp(fe); });
+$("#estSh").addEventListener("input", e => { if (e.target.dataset.acc === undefined) return; const k = $("#estSh").dataset.app; if (!k) return; LYR.apps.cor[k] = e.target.value; salvaRascunho(); });
+$("#estSh").addEventListener("submit", async e => { if (e.target.id !== "icFa") return; e.preventDefault(); const k = $("#estSh").dataset.app, t = $("#icTa").value.trim(); if (!t || !k) return; $("#icSa").textContent = "Gerando com o Motor SVP…";
+  try { if (!client.queries || !client.queries.motorSvp) throw new Error("o Motor SVP ainda não foi ligado na AWS");
+    const r = await client.queries.motorSvp({mensagens: JSON.stringify([{papel: "eu", texto: `Crie somente um ícone (sem ações): ${t}`}]), layout: "{}", blocos: "[]"}, {authMode: "userPool"});
+    const d = js(r.data) || {}; if (!d.icone || !d.icone.svg) throw new Error("a IA não devolveu ícone"); LYR.apps.ic[k] = limpaSvg(d.icone.svg); salvaRascunho();
+    const fe = [...document.querySelectorAll("#pBlocos .fe")].find(f => chaveApp(f) === k); if (fe) shIconeApp(fe); } catch (x) { $("#icSa").textContent = "Não deu: " + x.message; } });
+/* segurar um app dentro do bloco selecionado: ele levanta e muda de lugar entre os outros apps */
+let aArr = null, aT = 0, aX = 0, aY = 0;
+function aInicio(fe, x, y) { aX = x; aY = y; clearTimeout(aT); aT = setTimeout(() => { aT = 0; aArr = fe; fe.classList.add("vivo"); gEngole = true; if (navigator.vibrate) navigator.vibrate(12); }, 380); }
+function aMove(x, y, ev) { if (!aArr) { if (aT && Math.abs(x - aX) + Math.abs(y - aY) > 9) { clearTimeout(aT); aT = 0; } return; } if (ev && ev.cancelable) ev.preventDefault();
+  const alvo = [...aArr.parentElement.children].find(z => z !== aArr && z.classList.contains("fe") && (() => { const r = z.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; })());
+  if (alvo) { const r = alvo.getBoundingClientRect(); alvo[x > r.left + r.width / 2 ? "after" : "before"](aArr); } }
+function aFim() { clearTimeout(aT); aT = 0; if (!aArr) return; const pai = aArr.parentElement, g = aArr.closest("[id]"); aArr.classList.remove("vivo"); aArr = null;
+  const gid = pai.closest(".feg") ? pai.closest(".feg").id : g.id; LYR.apps = LYR.apps || {}; (LYR.apps.ordem = LYR.apps.ordem || {})[gid] = [...pai.querySelectorAll(":scope > .fe")].map(chaveApp); salvaRascunho(); setTimeout(() => { gEngole = false; }, 350); }
+document.addEventListener("touchstart", e => { const fe = e.target.closest && e.target.closest("#pBlocos .fe"); if (EST && fe && gSel && gSel.contains(fe) && e.touches.length === 1) { e.stopPropagation(); aInicio(fe, e.touches[0].clientX, e.touches[0].clientY); } }, {capture: true, passive: true});
+document.addEventListener("touchmove", e => { if (aArr || aT) aMove(e.touches[0].clientX, e.touches[0].clientY, e); }, {passive: false});
+document.addEventListener("touchend", aFim);
+document.addEventListener("mousedown", e => { const fe = e.target.closest && e.target.closest("#pBlocos .fe"); if (EST && fe && gSel && gSel.contains(fe)) { e.stopPropagation(); aInicio(fe, e.clientX, e.clientY); } }, true);
+document.addEventListener("mousemove", e => { if (aArr || aT) aMove(e.clientX, e.clientY, e); });
+document.addEventListener("mouseup", aFim);

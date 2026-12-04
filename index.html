@@ -839,6 +839,12 @@ html[data-etapa="carregando"]::after{content:"";position:fixed;left:50%;top:50%;
 #valSec .agi.vselo::after,#valSec .agi.vpend::after{content:"";position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 2.5px #fff}
 #valSec .agi.vselo::after{background:#14b8a6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/11px no-repeat}
 #valSec .agi.vpend::after{width:12px;height:12px;right:-3px;bottom:-3px;background:#f59e0b}
+/* Editor enxuto e apps editáveis */
+#estSh .elk{display:flex;justify-content:center;gap:18px;margin-top:16px}#estSh .elk button{border:0;background:none;font:700 12.5px Archivo,sans-serif;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.fe .fi.cx{background:var(--cx)!important}
+body.est #pBlocos>.sel .fe .fi{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--teal)}
+body.est #pBlocos>.sel .fe .fn{border-bottom:1.5px dashed var(--teal)}
+body.est .fe.vivo{transform:scale(1.08);z-index:5;filter:drop-shadow(0 12px 18px rgba(20,37,74,.35))}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
