@@ -648,7 +648,7 @@ function destaques() {
   $("#pDstD").innerHTML = S.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
   // Coverflow 3D: cada cartão gira e afunda conforme a distância do centro.
   const cards = [...box.querySelectorAll(".ds")], dots = [...$("#pDstD").querySelectorAll("i")];
-  const calma = true; // estrutura fixa: cartões não giram nem afundam, só rolam para o lado
+  const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Mede pela posição de layout (offsetLeft), não pelo retângulo já girado — girar não altera a medida, então não há realimentação (tremida).
   const cf = () => { const mid = box.scrollLeft + box.clientWidth / 2; let at = 0, best = 1e9;
     cards.forEach((el, k) => { const d = (el.offsetLeft + el.offsetWidth / 2 - mid) / el.offsetWidth, a = Math.min(1, Math.abs(d));
