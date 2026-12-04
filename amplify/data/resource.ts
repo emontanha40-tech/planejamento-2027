@@ -1,4 +1,5 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
+import { motorSvp } from '../functions/motor-svp/resource';
 
 /**
  * Respostas dos departamentos.
@@ -27,6 +28,14 @@ const schema = a.schema({
     })
     .identifier(['chave'])
     .authorization((allow) => [allow.group('ADMIN')]),
+
+  /** Motor SVP: chat de IA do Estúdio do app (só o pastor). */
+  motorSvp: a
+    .query()
+    .arguments({ mensagens: a.json(), layout: a.json(), blocos: a.json() })
+    .returns(a.json())
+    .authorization((allow) => [allow.group('ADMIN')])
+    .handler(a.handler.function(motorSvp)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

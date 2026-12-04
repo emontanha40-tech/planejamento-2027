@@ -1083,6 +1083,12 @@ const CORES = ["#1f3a6e", "#0f4c81", "#0e7490", "#1e5631", "#6b1d2f", "#b45309",
 const FONTES = [["Archivo Black", "Padrão"], ["Montserrat", "Montserrat"], ["Poppins", "Poppins"], ["Playfair Display", "Clássica"], ["Bebas Neue", "Bebas"]];
 const ICN = {link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', nota: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 15h6"/>', estrela: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>', video: '<rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/>', pessoas: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/>', livro: '<path d="M4 5.5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20.5a2 2 0 0 1 2-2h13v2"/>', coracao: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', musica: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'};
 const svgI = k => `<svg class="ic" viewBox="0 0 24 24">${ICN[k] || ICN.link}</svg>`;
+/* SVG vindo da IA: só formas geométricas, sem scripts, links ou estilos */
+function limpaSvg(src) { const ok = {path: ["d"], circle: ["cx", "cy", "r"], rect: ["x", "y", "width", "height", "rx", "ry"], line: ["x1", "y1", "x2", "y2"], polyline: ["points"], polygon: ["points"], ellipse: ["cx", "cy", "rx", "ry"]};
+  try { const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${src}</svg>`, "image/svg+xml"), out = [];
+    doc.documentElement.querySelectorAll("*").forEach(el => { const t = el.tagName.toLowerCase(); if (!ok[t]) return;
+      out.push(`<${t} ${ok[t].filter(a => el.hasAttribute(a)).map(a => `${a}="${String(el.getAttribute(a)).replace(/[^0-9a-zA-Z.,\s\-]/g, "")}"`).join(" ")}/>`); });
+    return out.slice(0, 12).join(""); } catch (e) { return ""; } }
 const EI = {mv: '<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>', ed: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>', tam: '<rect x="3.5" y="6" width="7" height="12" rx="1.5"/><rect x="13.5" y="6" width="7" height="12" rx="1.5"/>', olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>'};
 const eic = k => `<svg class="ic" viewBox="0 0 24 24">${EI[k]}</svg>`;
 const LYV = {tema: {}, ordem: [], b: {}, novos: []};
@@ -1093,6 +1099,7 @@ const fontesCarregadas = new Set(["Archivo Black"]);
 function carregaFonte(f) { if (!f || fontesCarregadas.has(f)) return; fontesCarregadas.add(f);
   const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f)}:wght@700;800&display=swap`; document.head.append(l); }
 function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><span class="agt"><b>${esc(n.nome || "Novo bloco")}</b></span>`;
+  if (n.tipo === "imagem") return `<section class="card fer nbl nimg" id="${n.id}" data-novo="1">${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy">` : ""}<div class="agt nimt"><b>${esc(n.nome || "")}</b></div></section>`;
   if (n.tipo === "nota") return `<section class="card fer nbl" id="${n.id}" data-novo="1"><button type="button" class="agcard" aria-expanded="false">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="nbt" hidden>${esc(n.txt || "")}</div></section>`;
   return `<button type="button" class="card agcard" id="${n.id}" data-novo="1" data-url="${esc(n.url || "")}">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`; }
 function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema || {};
@@ -1108,7 +1115,9 @@ function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema
     const c = (L.b || {})[el.id] || {}, b = el.querySelector(".agt b"), ag = el.querySelector(".agi");
     if (b) b.textContent = c.nome || el.dataset.nomeOrig || b.textContent;
     el.classList.toggle("meio", c.t === "meio"); el.classList.toggle("oculto", !!c.oculto);
-    if (ag) { ag.classList.toggle("cx", !!c.cor); ag.style.setProperty("--cx", c.cor || ""); }
+    if (ag) { ag.classList.toggle("cx", !!c.cor); ag.style.setProperty("--cx", c.cor || "");
+      if (ag.dataset.orig === undefined) ag.dataset.orig = ag.innerHTML;
+      ag.innerHTML = c.svg ? `<svg class="ic" viewBox="0 0 24 24">${limpaSvg(c.svg)}</svg>` : ag.dataset.orig; }
     if (!el.querySelector(".edb")) el.insertAdjacentHTML("afterbegin", `<div class="edb"><button type="button" class="mv" data-ea="mv" aria-label="Arrastar">${eic("mv")}</button><button type="button" data-ea="ed" aria-label="Editar">${eic("ed")}</button><button type="button" data-ea="tam" aria-label="Tamanho">${eic("tam")}</button><button type="button" data-ea="olho" aria-label="Mostrar ou esconder">${eic("olho")}</button></div>`); }); }
 /* cliques dos blocos novos (funcionam também fora do Estúdio) */
 $("#pBlocos").addEventListener("click", e => { if (e.target.closest(".edb")) return; const el = e.target.closest("[data-novo]"); if (!el) return;
@@ -1125,6 +1134,7 @@ window.addEventListener("painel", async () => { aplicarLayout(EST ? LYR : LY); i
 aplicarLayout(LY);
 /* interface do Estúdio */
 document.body.insertAdjacentHTML("beforeend", `<div id="estBar"><span class="tag">RASCUNHO</span>
+  <button type="button" data-eb="svp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>SVP</button>
   <button type="button" data-eb="tema"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h8.5"/></svg>Tema</button>
   <button type="button" data-eb="novo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Bloco</button>
   <button type="button" data-eb="versoes"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4l3 2"/></svg>Versões</button>
@@ -1169,7 +1179,7 @@ async function publicar() { if (!confirmaPub()) return; toast("Publicando…");
   catch (e) { console.error(e); toast("Não foi possível publicar. Confira a internet."); } }
 const confirmaPub = () => true;
 $("#estBar").addEventListener("click", e => { const b = e.target.closest("[data-eb]"); if (!b) return; const a = b.dataset.eb;
-  if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "sair") sairEstudio(); else if (a === "publicar") publicar(); });
+  if (a === "svp") shSvp(); else if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "sair") sairEstudio(); else if (a === "publicar") publicar(); });
 $("#estSh").addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return; const d = t.dataset, T = LYR.tema, id = $("#estSh").dataset.id, c = id ? (LYR.b[id] = LYR.b[id] || {}) : null, n = id ? LYR.novos.find(x => x.id === id) : null;
   if (d.tm) { Object.assign(T, TEMAS.find(x => x[0] === d.tm)[1]); salvaRascunho(); shTema(); }
   else if (d.tc) { T.c = d.tc; T.bd = d.tc; salvaRascunho(); shTema(); }
@@ -1207,3 +1217,47 @@ $("#pBlocos").addEventListener("click", e => { const b = e.target.closest(".edb 
     if (e.clientY > innerHeight - 120) scrollBy(0, 8); else if (e.clientY < 140) scrollBy(0, -8); });
   const solta = () => { if (!arr) return; arr.classList.remove("arr"); arr = null; LYR.ordem = [...$("#pBlocos").children].filter(x => x.id).map(x => x.id); salvaRascunho(); };
   $("#pBlocos").addEventListener("pointerup", solta); $("#pBlocos").addEventListener("pointercancel", solta); })();
+
+/* ===== Motor SVP: chat de IA do Estúdio (diretor de arte; edita o rascunho, cria ícones e imagens) ===== */
+let SVP = LS.get("pe27svp") || [], svpOcupado = false;
+const svpBlocos = () => [...$("#pBlocos").children].filter(e => e.id).map(e => ({id: e.id, nome: nomeDe(e)}));
+function svpAplicar(r) { const feitos = []; if (!LYR) return feitos;
+  for (const a of r.acoes || []) { const c = a.id ? (LYR.b[a.id] = LYR.b[a.id] || {}) : null, n = a.id ? LYR.novos.find(x => x.id === a.id) : null;
+    if (a.tipo === "tema") { ["c", "a", "f", "r"].forEach(k => { if (a[k] !== undefined) LYR.tema[k] = a[k]; }); if (a.c) LYR.tema.bd = a.c; feitos.push("tema"); }
+    else if (a.tipo === "renomear" && c) { c.nome = a.nome; if (n) n.nome = a.nome; feitos.push("nome"); }
+    else if (a.tipo === "tamanho" && c) { c.t = a.t; feitos.push("tamanho"); }
+    else if (a.tipo === "ocultar" && c) { c.oculto = !!a.oculto; feitos.push(a.oculto ? "escondeu" : "mostrou"); }
+    else if (a.tipo === "cor_icone" && c) { c.cor = a.cor; feitos.push("cor"); }
+    else if (a.tipo === "ordem" && Array.isArray(a.ids)) { LYR.ordem = a.ids; feitos.push("ordem"); }
+    else if (a.tipo === "novo_bloco") { const id = "nb" + Date.now().toString(36) + feitos.length; LYR.novos.push({id, tipo: a.bloco === "nota" ? "nota" : "link", nome: a.nome || "Novo bloco", ic: a.bloco === "nota" ? "nota" : "link", url: a.url || "", txt: a.txt || ""}); LYR.ordem.unshift(id); feitos.push("novo bloco"); }
+    else if (a.tipo === "icone_no_bloco" && c && r.icone && r.icone.svg) { c.svg = limpaSvg(r.icone.svg); feitos.push("ícone"); } }
+  if (feitos.length) salvaRascunho(); return feitos; }
+function svpMsgHTML(m, i) { if (m.papel === "eu") return `<div class="sv eu">${esc(m.texto)}</div>`;
+  const ic = m.icone && m.icone.svg ? limpaSvg(m.icone.svg) : "";
+  return `<div class="sv ia"><p>${esc(m.texto)}</p>${m.feitos && m.feitos.length ? `<small class="svf">✓ No rascunho: ${esc(m.feitos.join(", "))}</small>` : ""}
+    ${ic ? `<div class="svi"><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><select data-svic="${i}" aria-label="Usar ícone no bloco"><option value="">Usar este ícone em…</option>${svpBlocos().map(b => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>` : ""}
+    ${m.imagem && m.imagem.url ? `<div class="svm"><img src="${esc(m.imagem.url)}" alt=""><div><button type="button" data-svim="${i}">Criar bloco com a imagem</button><a href="${esc(m.imagem.url)}" target="_blank" rel="noopener">Abrir</a></div></div>` : ""}
+    ${m.imagem && m.imagem.erro ? `<small class="svf er">${esc(m.imagem.erro)}</small>` : ""}</div>`; }
+function shSvp() { $("#estSh").dataset.id = "";
+  sh(`<h3>Motor SVP <small class="svs">diretor de arte com IA</small></h3><div class="svl" id="svL">${SVP.length ? SVP.map(svpMsgHTML).join("") : `<div class="sv ia"><p>Olá, pastor! Peça o que quiser: "deixe o painel mais sofisticado", "crie um ícone de batismo para o Meu Alvo", "gere um banner da Semana Santa". Tudo vai para o rascunho.</p></div>`}${svpOcupado ? `<div class="sv ia dig"><i></i><i></i><i></i></div>` : ""}</div>
+    <div class="svc">${["Deixe mais sofisticado", "Crie um ícone para…", "Gere uma imagem de…", "Sugira uma nova ordem"].map(t => `<button type="button" data-svq="${t}">${t}</button>`).join("")}</div>
+    <form class="svx" id="svF"><textarea id="svT" rows="1" placeholder="Fale com o SVP…"></textarea><button type="submit" aria-label="Enviar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+    ${SVP.length ? `<button type="button" class="svz" data-svlimpa>Nova conversa</button>` : ""}`);
+  const L = $("#svL"); L.scrollTop = L.scrollHeight; }
+async function svpEnviar(texto) { if (!texto.trim() || svpOcupado) return;
+  SVP.push({papel: "eu", texto: texto.trim()}); svpOcupado = true; shSvp();
+  try { if (!client.queries || !client.queries.motorSvp) throw new Error("O Motor SVP ainda não foi ligado na AWS.");
+    const r = await client.queries.motorSvp({mensagens: JSON.stringify(SVP.map(m => ({papel: m.papel, texto: m.texto}))), layout: JSON.stringify(LYR), blocos: JSON.stringify(svpBlocos())}, {authMode: "userPool"});
+    if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+    const d = js(r.data) || {}; const feitos = svpAplicar(d);
+    SVP.push({papel: "svp", texto: d.resposta || "Feito.", icone: d.icone || null, imagem: d.imagem || null, feitos});
+  } catch (e) { console.error(e); SVP.push({papel: "svp", texto: "Não consegui falar com o motor agora: " + e.message}); }
+  svpOcupado = false; SVP = SVP.slice(-30); LS.set("pe27svp", SVP); if ($("#svL")) shSvp(); }
+$("#estSh").addEventListener("submit", e => { if (e.target.id !== "svF") return; e.preventDefault(); const t = $("#svT").value; $("#svT").value = ""; svpEnviar(t); });
+$("#estSh").addEventListener("keydown", e => { if (e.target.id === "svT" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#svF").requestSubmit(); } });
+$("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-svq],[data-svim],[data-svlimpa]"); if (!t) return;
+  if (t.dataset.svq) { const x = $("#svT"); x.value = t.dataset.svq.replace("…", " "); x.focus(); }
+  else if (t.dataset.svim !== undefined) { const m = SVP[+t.dataset.svim], id = "nb" + Date.now().toString(36); LYR.novos.push({id, tipo: "imagem", nome: "", img: m.imagem.url}); LYR.ordem.unshift(id); salvaRascunho(); toast("Bloco com imagem criado no rascunho"); }
+  else if (t.dataset.svlimpa !== undefined) { SVP = []; LS.set("pe27svp", SVP); shSvp(); } });
+$("#estSh").addEventListener("change", e => { const t = e.target; if (t.dataset.svic === undefined || !t.value) return; const m = SVP[+t.dataset.svic];
+  (LYR.b[t.value] = LYR.b[t.value] || {}).svg = limpaSvg(m.icone.svg); salvaRascunho(); toast("Ícone aplicado no rascunho"); t.value = ""; });
