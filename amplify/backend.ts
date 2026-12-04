@@ -15,3 +15,11 @@ backend.auth.resources.cfnResources.cfnUserPool.policies = {
     requireSymbols: false,
   },
 };
+
+// Login fica salvo: uma vez conectado, o aparelho continua conectado por até 10 anos (renova sozinho).
+// Só sai quando a pessoa toca em "Sair" ou quando o acesso é revogado.
+const { cfnUserPoolClient } = backend.auth.resources.cfnResources;
+cfnUserPoolClient.refreshTokenValidity = 3650;
+cfnUserPoolClient.accessTokenValidity = 60;
+cfnUserPoolClient.idTokenValidity = 60;
+cfnUserPoolClient.tokenValidityUnits = { refreshToken: 'days', accessToken: 'minutes', idToken: 'minutes' };
