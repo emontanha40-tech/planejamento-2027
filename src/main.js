@@ -525,14 +525,19 @@ function lkSet(modo, msg) {
   $("#lkEW").hidden = modo === "codigo" || modo === "nova";
   $("#lkSW").hidden = modo === "codigo" || modo === "esqueci";
   $("#lkSL").textContent = modo === "nova" ? "Nova senha" : "Senha";
-  $("#lkS").autocomplete = modo === "entrar" ? "current-password" : "new-password";
+  $("#lkS").dataset.ac = modo === "entrar" ? "current-password" : "new-password"; if (document.activeElement === $("#lkS")) $("#lkS").autocomplete = $("#lkS").dataset.ac;
   $("#lkCW").hidden = !(modo === "codigo" || modo === "nova");
   $("#lkH").hidden = !(modo === "criar" || modo === "nova");
   $("#lkNew").hidden = modo !== "entrar" && modo !== "codigo"; $("#lkNew").textContent = modo === "codigo" ? "Voltar para entrar" : "Primeiro acesso: criar minha conta";
   $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo";
   $("#lkForgot").textContent = modo === "codigo" ? "Reenviar código" : "Esqueci minha senha";
 }
-function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
+/* O preenchimento automático de senha do iPhone só liga quando a pessoa toca no campo (não salta sozinho sobre a abertura) */
+["lkE", "lkS"].forEach(id => { const el = document.getElementById(id); if (!el) return;
+  el.addEventListener("focus", () => { el.autocomplete = el.dataset.ac || "on"; }); el.addEventListener("blur", () => { setTimeout(() => { if (document.activeElement !== el) el.autocomplete = "off"; }, 400); }); });
+function trava() { const ab = document.getElementById("abertura");
+  if (ab) { new MutationObserver((m, o) => { if (!document.getElementById("abertura")) { o.disconnect(); trava(); } }).observe(document.body, {childList: true}); return; }
+  lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
 const DEV = location.hash === "#dev", RCA = location.hash === "#rca";
 const AMB_NOME = DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : "";
 if (RCA) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Ambiente"; w.querySelector("h1").textContent = "RCA";
