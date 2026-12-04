@@ -728,14 +728,14 @@ function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos 
   $("#kR").textContent = n; $("#kP").textContent = ids.length - n;
   $("#kV").textContent = new Set(Object.values(VIS).flat().map(v => v.data + v.local)).size;
   const cardDep = (d, i) => { const r = PR[d[0]];
-    const cv = !r && CV(d[0]).enviado;
-    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${depIc(d)}${esc(d[2])}<span class="st${cv ? " cv" : ""}">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : cv ? "Convite enviado" : "Pendente"}</span></button>`; };
+    const cv = !r && CV(d[0]).enviado, fo = LIDER[d[0]] && FOTOS[LIDER[d[0]]];
+    return `<button type="button" class="dep${r ? " done" : ""}" style="--n:${i}" data-pid="${d[0]}">${fo ? `<span class="i m-foto"><img src="${fo}" alt="" loading="lazy" decoding="async"></span>` : depIc(d)}${esc(d[2])}<span class="st${cv ? " cv" : ""}">${r ? (r.termoPastorEm ? "Termo firmado · " : "Respondeu · ") + new Date(r.enviadoEm || r.createdAt).toLocaleDateString("pt-BR") : cv ? "Convite enviado" : "Pendente"}</span></button>`; };
   const ADM = ["presidencia", "secretaria", "tesouraria"];
   $("#pGridA").innerHTML = D.filter(d => ADM.includes(d[0])).map(cardDep).join("");
   $("#pGrid").innerHTML = D.filter(d => !ADM.includes(d[0])).map(cardDep).join("");
-  const resumo = (L, k) => { const r = L.filter(d => PR[d[0]]).length, on = $("#" + k + "Btn").getAttribute("aria-expanded") === "true";
-    $("#" + k + "N").textContent = `${r}/${L.length} responderam · toque para ${on ? "recolher" : "abrir"}`; };
-  resumo(D.filter(d => ADM.includes(d[0])), "adm"); resumo(D.filter(d => !ADM.includes(d[0])), "dep");
+  { const on = $("#acdBtn").getAttribute("aria-expanded") === "true", t = D;
+    $("#acdN").textContent = `${n}/${t.length} responderam · toque para ${on ? "recolher" : "abrir"}`; }
+  pessoas();
   const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
   const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
   $("#pTop").hidden = !top.length;
@@ -781,7 +781,7 @@ $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
 $("#pRef").addEventListener("click", async () => { const b = $("#pRef"); b.classList.add("gira"); await carregar(); b.classList.remove("gira"); });
 $("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
-document.querySelectorAll("#admG, #depG").forEach(g => g.addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } }));
+document.querySelectorAll("#acdG").forEach(g => g.addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } }));
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
 const dh = v => { const q = new Date(v); return `${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`; };
@@ -815,7 +815,7 @@ $("#pAgBtn").addEventListener("click", abrirAgenda);
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["mp", "alvo", "mig", "iga", "val", "vis", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+for (const k of ["mp", "alvo", "mig", "iga", "val", "vis", "acd", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   if ($("#" + k + "N")) $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
@@ -863,12 +863,12 @@ function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement
 // Deslizar para a direita = voltar à tela principal (não avança para outro departamento).
 swipe($("#vForm"), dir => { if (dir > 0 || !cur) return; recStop(); home(); });
 swipe($("#vAgenda"), dir => { if (dir < 0) show("vPainel"); });
-swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#depSec").scrollIntoView({behavior: "smooth", block: "start"}); });
+swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#acdSec").scrollIntoView({behavior: "smooth", block: "start"}); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
     vis: [], ev: [{nome: "10 Dias de Oração", data: "2027-02-18", fim: "2027-02-27", exp: "Teste frente", anx: [{n: "audio.m4a", t: "audio/mp4", d: 83, k: "anexos/x/a.m4a"}]}], sel: {13: "Quero apoio", 6: ""}, extra: [{nome: "Retiro", data: "2027-05-05", exp: "Ajuda"}], d: "Teste juntos", termo: new Date().toISOString()};
   PR = {mulher: {id: "a1b2c3d4-9999", departamentoId: "mulher", liderNome: "Ludmila Reis", enviadoEm: new Date().toISOString(), texto: "*X*", dados: JSON.stringify(s)}}; NENV = {mulher: 2};
-  show("vPainel"); painel(); $("#depBtn").click(); detalhe("mulher");
+  show("vPainel"); painel(); $("#acdBtn").click(); detalhe("mulher");
 }
 
 grid();
@@ -1161,7 +1161,7 @@ function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><
 /* Textos editáveis: chave = caminho a partir do elemento com id mais próximo; só troca se o texto original ainda for o mesmo */
 function caminho(el) { const fe = el.closest && el.closest("#pBlocos .fe"); if (fe && el.closest(".fn")) return "app:" + chaveApp(fe); const p = []; let x = el; while (x && !x.id && x.parentElement) { p.unshift([...x.parentElement.children].indexOf(x)); x = x.parentElement; } return x && x.id ? x.id + (p.length ? ">" + p.join(">") : "") : null; }
 function achaCaminho(k) { if (k.startsWith("app:")) { const fe = [...document.querySelectorAll("#pBlocos .fe")].find(f => chaveApp(f) === k.slice(4)); return fe ? fe.querySelector(".fn") : null; } const [id, ...p] = k.split(">"); let x = document.getElementById(id); for (const n of p) { x = x && x.children[+n]; } return x || null; }
-const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, .tin";
+const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #admL, #depL, #acdN, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, .tin";
 function textosAplicar(L) { const T = L.txt || {};
   document.querySelectorAll("[data-txo]").forEach(e => { if (!T[e.dataset.txk]) { e.textContent = e.dataset.txo; delete e.dataset.txo; delete e.dataset.txk; } });
   for (const [k, v] of Object.entries(T)) { const e = achaCaminho(k); if (!e) continue; const orig = e.dataset.txo ?? e.textContent; if (orig.trim() !== (v.o || "").trim()) continue; e.dataset.txo = orig; e.dataset.txk = k; e.textContent = v.t; } }
@@ -1732,18 +1732,32 @@ const normL = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUp
 const lidItin = nome => { const n = normL(nome); return ITIN_ANP.find(x => normL(x[0]) === n || normL(x[0]).split(" ").slice(0, 2).join(" ") === n.split(" ").slice(0, 2).join(" ")) || null; };
 const NOSSAS = () => ((DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1]).map(g => normL(g[0])).concat([normL(MEU_DIST)]);
 const ehNosso = it => { const t = normL(it[1] + " " + it[2]); return NOSSAS().some(n => n.length > 3 && t.includes(n)); };
+const WA_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>`;
+const depsDe = nome => Object.keys(LIDER).filter(k => LIDER[k] === nome);
+const telDe = nome => { const t = LS.get("pe27wa:" + slug(nome)); if (t) return t; for (const k of depsDe(nome)) if (CV(k).tel) return CV(k).tel; return ""; };
+const nomeLider = it => Object.values(LIDER).find(n => normL(n) === normL(it[0])) || it[0];
+function waBtn(nome) { const tel = telDe(nome).replace(/\D/g, "");
+  return tel ? `<a class="ldc-wa" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent(`Olá, ${nome.split(" ")[0]}! Aqui é o Pr. Eduardo Montanha, do Distrito de ${MEU_DIST}.`)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(nome)}">${WA_SVG}</a>`
+    : `<button type="button" class="ldc-wa off" data-ldnome="${esc(nome)}" aria-label="Cadastrar WhatsApp de ${esc(nome)}">${WA_SVG}</button>`; }
+function itinHTML(it) { if (!it) return ""; const vis = it[2].filter(ehNosso), hoje = new Date().toISOString().slice(0, 10), prox = it[2].filter(x => x[0] >= hoje && x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1]));
+  return `${vis.length ? `<div class="ldv"><b>No seu distrito</b>${vis.map(x => `<span>${x[0].slice(8)}/${x[0].slice(5, 7)} · ${esc(x[2] || x[1])}</span>`).join("")}</div>` : ""}
+    <details class="ldi"><summary>Itinerário 1º semestre <small>${prox.length ? "próximo: " + prox[0][0].slice(8) + "/" + prox[0][0].slice(5, 7) + " · " + esc(prox[0][1]) : it[2].length + " sábados"}</small></summary>
+      ${[0, 1, 2, 3, 4, 5].map(m => { const L = it[2].filter(x => +x[0].slice(5, 7) === m + 1); return L.length ? `<p class="ldm">${MESES[m]}</p>${L.map(x => `<div class="ldr${ehNosso(x) ? " nosso" : ""}"><time>${x[0].slice(8)}/${x[0].slice(5, 7)}</time><div><b>${esc(x[1] || "—")}</b>${x[2] ? `<small>${esc(x[2])}${x[3] ? " · " + esc(x[3]) : ""}</small>` : ""}</div></div>`).join("")}` : ""; }).join("")}</details>`; }
+const funcaoDe = it => it ? String(it[1]).replace(/\s*\/\s*/g, " · ") : "";
+const fotoH = (nome, it) => { const f = FOTOS[nome] || (it && FOTOS[it[0]]); return f ? `<img src="${f}" alt="" loading="lazy" decoding="async">` : `<span class="ldc-i">${esc(nome[0])}</span>`; };
 function liderCard(id) { let box = $("#pLid"); if (!box) { box = document.createElement("div"); box.id = "pLid"; $("#pDetM").before(box); }
   const nome = LIDER[id], it = nome && lidItin(nome); if (!nome) { box.innerHTML = ""; return; }
-  const foto = FOTOS[nome] || (it && FOTOS[it[0]]), tel = (CV(id).tel || "").replace(/\D/g, ""), wa = tel ? "https://wa.me/" + (tel.length <= 11 ? "55" + tel : tel) + "?text=" + encodeURIComponent(`Olá, ${nome.split(" ")[0]}! Aqui é o Pr. Eduardo Montanha, do Distrito de ${MEU_DIST}.`) : "";
-  const vis = it ? it[2].filter(ehNosso) : [], hoje = new Date().toISOString().slice(0, 10), prox = it ? it[2].filter(x => x[0] >= hoje && x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1])).slice(0, 3) : [];
-  box.innerHTML = `<div class="ldc">${foto ? `<img src="${foto}" alt="">` : `<span class="ldc-i">${esc(nome[0])}</span>`}<div><b>${esc(nome)}</b><span>${esc(it ? it[1] : "")}</span></div>
-      ${wa ? `<a class="ldc-wa" href="${wa}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></a>` : `<button type="button" class="ldc-wa off" data-ldtel="${esc(id)}" aria-label="Cadastrar WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></button>`}</div>
-    ${vis.length ? `<div class="ldv"><b>No seu distrito</b>${vis.map(x => `<span>${x[0].slice(8)}/${x[0].slice(5, 7)} · ${esc(x[2] || x[1])}</span>`).join("")}</div>` : ""}
-    ${it ? `<details class="ldi"><summary>Itinerário 1º semestre <small>${prox.length ? "próximo: " + prox[0][0].slice(8) + "/" + prox[0][0].slice(5, 7) + " · " + esc(prox[0][1]) : it[2].length + " sábados"}</small></summary>
-      ${[0, 1, 2, 3, 4, 5].map(m => { const L = it[2].filter(x => +x[0].slice(5, 7) === m + 1); return L.length ? `<p class="ldm">${MESES[m]}</p>${L.map(x => `<div class="ldr${ehNosso(x) ? " nosso" : ""}"><time>${x[0].slice(8)}/${x[0].slice(5, 7)}</time><div><b>${esc(x[1] || "—")}</b>${x[2] ? `<small>${esc(x[2])}${x[3] ? " · " + esc(x[3]) : ""}</small>` : ""}</div></div>`).join("")}` : ""; }).join("")}</details>` : ""}`; }
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldtel]"); if (!b) return; const id = b.dataset.ldtel, v = prompt("WhatsApp do líder (com DDD):", CV(id).tel || ""); if (v === null) return;
-  LS.set("pe27cv:" + id, Object.assign(CV(id), {tel: v.trim()})); liderCard(id); });
-
+  box.innerHTML = `<div class="ldc">${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${waBtn(nome)}</div>${itinHTML(it)}`; }
+/* Administração e Departamentos: só as pessoas — foto, nome, função e WhatsApp (toque abre o itinerário) */
+const ADM_NOMES = ["Walter Teixeira", "Wesley Reis", "Ronei Pereira"];
+function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp[open]")].map(x => x.dataset.nome));
+  const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${waBtn(nome)}</summary><div class="ldb">${itinHTML(it)}</div></details>`; };
+  const ehAdm = it => ADM_NOMES.some(n => normL(n) === normL(it[0]));
+  $("#admL").innerHTML = ITIN_ANP.filter(ehAdm).map(row).join("");
+  $("#depL").innerHTML = ITIN_ANP.filter(it => !ehAdm(it)).map(row).join(""); }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, telDe(nome)); if (v === null) return;
+  LS.set("pe27wa:" + slug(nome), v.trim()); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
+  pessoas(); if (pSel) liderCard(pSel); toastApp(v.trim() ? "WhatsApp salvo" : "WhatsApp removido"); });
 /* ===== Studio Visual Pro: bloco de entrada do Motor SVP (só no Ambiente do Desenvolvedor) ===== */
 if (DEV) { const b = document.createElement("button"); b.type = "button"; b.className = "svpcard"; b.id = "svpCard";
   b.innerHTML = `<span class="svpi"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18.3 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span><b>Studio Visual Pro</b><small>Motor SVP · diretor de arte com IA</small></span><i class="svpd" id="svpD"></i>`;
