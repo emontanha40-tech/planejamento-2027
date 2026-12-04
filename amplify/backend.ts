@@ -3,10 +3,11 @@ import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { storage } from './storage/resource';
 import { cofreSistemas } from './functions/cofre-sistemas/resource';
+import { motorSvp } from './functions/motor-svp/resource';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Stack } from 'aws-cdk-lib';
 
-const backend = defineBackend({ auth, data, storage, cofreSistemas });
+const backend = defineBackend({ auth, data, storage, cofreSistemas, motorSvp });
 
 // Senha simples: mínimo 8 caracteres com pelo menos um número.
 backend.auth.resources.cfnResources.cfnUserPool.policies = {
@@ -32,4 +33,11 @@ const cofreFn = backend.cofreSistemas.resources.lambda;
 cofreFn.addToRolePolicy(new PolicyStatement({
   actions: ['secretsmanager:CreateSecret', 'secretsmanager:PutSecretValue', 'secretsmanager:DeleteSecret', 'secretsmanager:DescribeSecret'],
   resources: [`arn:aws:secretsmanager:${Stack.of(cofreFn).region}:${Stack.of(cofreFn).account}:secret:planejamento-2027/sistemas/*`],
+}));
+
+// Motor SVP: lê e grava só o próprio cofre de chaves.
+const svpFn = backend.motorSvp.resources.lambda;
+svpFn.addToRolePolicy(new PolicyStatement({
+  actions: ['secretsmanager:GetSecretValue', 'secretsmanager:CreateSecret', 'secretsmanager:PutSecretValue', 'secretsmanager:DescribeSecret'],
+  resources: [`arn:aws:secretsmanager:${Stack.of(svpFn).region}:${Stack.of(svpFn).account}:secret:planejamento-2027/motor-svp*`],
 }));

@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { cofreSistemas } from '../functions/cofre-sistemas/resource';
+import { motorSvp } from '../functions/motor-svp/resource';
 
 /**
  * Respostas dos departamentos.
@@ -94,6 +95,14 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.group('ADMIN')])
     .handler(a.handler.function(cofreSistemas)),
+
+  /** Motor SVP (Studio Visual Pro): IA do Ambiente do Desenvolvedor. acao: (vazio)=conversar | status | chaves. */
+  motorSvp: a
+    .query()
+    .arguments({ mensagens: a.string(), layout: a.string(), blocos: a.string(), acao: a.string(), anthropic: a.string(), fal: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.group('DEV')])
+    .handler(a.handler.function(motorSvp)),
 });
 
 export type Schema = ClientSchema<typeof schema>;
