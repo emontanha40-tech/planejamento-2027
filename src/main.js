@@ -548,8 +548,14 @@ async function ehAdmin(forcar) {
   try { const s = await fetchAuthSession({forceRefresh: !!forcar}); const g = (s.tokens && s.tokens.accessToken.payload["cognito:groups"]) || [];
     return g.includes(DEV ? "DEV" : RCA ? "RCA" : "ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
 }
+/* Animação de entrada no ambiente depois do login (OneVoice27) */
+function entradaAnim() { if (document.getElementById("entrada")) return; const e = document.createElement("div"); e.id = "entrada";
+  e.innerHTML = `<div class="en"><div class="anel"><img src="/destaques/onevoice/ov-emblema.png" alt=""></div><b>Entrando</b><small>${esc(AMB_NOME || "Planejamento 2027")}</small></div>`;
+  document.body.append(e); const t0 = Date.now(); return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => e.remove(), 750); }, Math.max(0, 1500 - (Date.now() - t0))); }
 async function entrarPainel(forcar) {
+  const doLogin = !$("#vLock").hidden;
   const a = await ehAdmin(forcar);
+  const fimEntrada = a === "sim" && doLogin ? entradaAnim() : null; if (fimEntrada) setTimeout(fimEntrada, 0);
   if (a === "sim" && RCA) { show("vRca"); if (location.hash !== HASH) history.replaceState(null, "", HASH); rcaCarregar(); lyAtualizar(true); return true; }
   if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== HASH) history.replaceState(null, "", HASH); if (DEV) { $("#pInfo").textContent = "Ambiente do Desenvolvedor"; painel(); } else await carregar(); return true; }
   if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : RCA ? "Esta conta não é do RCA." : "Esta conta não tem acesso ao painel."); }
