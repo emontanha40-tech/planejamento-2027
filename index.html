@@ -791,6 +791,16 @@ html.abrindo,html.abrindo body,html.escuro,html.escuro body{background:#0a0420!i
 body.np #vLock:not([hidden]){top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));min-height:100lvh;padding-top:calc(env(safe-area-inset-top) * 2 + 40px);padding-bottom:calc(env(safe-area-inset-bottom) * 2 + 30px)}
 #vLock .lkfx{top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));height:auto}
 html.escuro .top,html.escuro .foot,html.abrindo .top,html.abrindo .foot{visibility:hidden}
+/* ===== Palco: uma etapa por vez (abertura → login → entrada → app). Nada do ambiente aparece por trás das telas de entrada ===== */
+html[data-etapa="abertura"] body>*:not(#abertura):not(script):not(svg),
+html[data-etapa="entrada"] body>*:not(#entrada):not(script):not(svg),
+html[data-etapa="carregando"] body>*:not(#abertura):not(#entrada):not(script):not(svg){visibility:hidden}
+html[data-etapa="login"] body>*:not(main):not(#abertura):not(#entrada):not(script):not(svg),
+html[data-etapa="login"] main>*:not(#vLock){visibility:hidden}
+html:not([data-etapa="app"]),html:not([data-etapa="app"]) body{background:#0a0420!important}
+html[data-etapa="app"] body>.top,html[data-etapa="app"] body>.hero,html[data-etapa="app"] main{animation:palcoIn .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes palcoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html[data-etapa="carregando"]::after{content:"";position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(255,255,255,.12);border-top-color:#a78bfa;border-right-color:#22d3ee;animation:enGira 1s linear infinite}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
@@ -899,9 +909,9 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
   <div class="ab-lg"><img class="ab-em" src="/destaques/onevoice/ov-emblema.png" alt=""><span class="ab-ln"></span><img class="ab-tx" src="/destaques/onevoice/ov-texto.png" alt=""></div>
   <p class="ab-sub">Missão para todos <b>·</b> 2027</p><span class="ab-pula">Toque para pular</span><button type="button" class="ab-up" aria-label="Entrar"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Arraste para cima</span></button></div>
 <script>(function(){var a=document.getElementById("abertura");try{if(sessionStorage.getItem("ab27")||matchMedia("(prefers-reduced-motion: reduce)").matches){a.remove();return}sessionStorage.setItem("ab27","1")}catch(e){}
-document.documentElement.classList.add("abrindo");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#0a0420";var pronto=false,y0=0,dy=0,arr=false;
+document.documentElement.classList.add("abrindo");document.documentElement.dataset.etapa="abertura";var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#0a0420";var pronto=false,y0=0,dy=0,arr=false;
 var fica=function(){if(pronto)return;pronto=true;a.classList.add("pronto")};
-var sobe=function(){if(!a.isConnected)return;a.classList.add("sai");a.style.transform="";document.documentElement.classList.remove("abrindo");setTimeout(function(){a.remove()},650)};
+var sobe=function(){if(!a.isConnected||a.classList.contains("sai"))return;a.classList.add("sai");window.dispatchEvent(new Event("abertura-fim"));a.style.transform="";document.documentElement.classList.remove("abrindo");setTimeout(function(){a.remove()},650)};
 setTimeout(fica,3300);
 a.addEventListener("touchstart",function(e){if(!pronto){fica();return}arr=true;y0=e.touches[0].clientY;dy=0;a.style.transition="none"},{passive:true});
 a.addEventListener("touchmove",function(e){if(!arr)return;dy=Math.min(0,e.touches[0].clientY-y0);a.style.transform="translateY("+dy+"px)";e.preventDefault()},{passive:false});

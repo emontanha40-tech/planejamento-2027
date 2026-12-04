@@ -164,7 +164,20 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano","vRca"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0);
+/* ===== Palco: controla qual etapa ocupa a tela (abertura → login → entrada → app) =====
+   abertura: animação OneVoice27 · login: tela de entrada · entrada: animação após o login · app: ambiente (App, Dev ou RCA).
+   Cada etapa é exclusiva: as outras ficam invisíveis, nada vaza por trás. */
+const Palco = {
+  get atual() { return document.documentElement.dataset.etapa || "app"; },
+  ir(e) { const h = document.documentElement; if (h.dataset.etapa === e) return; h.dataset.etapa = e; if (e === "app") window.scrollTo(0, 0); },
+  decidir() { if (document.getElementById("abertura") && !document.getElementById("abertura").classList.contains("sai")) return this.ir("abertura");
+    if (document.getElementById("entrada") && !document.getElementById("entrada").classList.contains("sai")) return this.ir("entrada");
+    const lk = document.getElementById("vLock"); if (lk && !lk.hidden) return this.ir("login");
+    const algum = ["vPainel", "vRca", "vHome", "vForm", "vDone", "vAgenda", "vPlano"].some(id => { const v = document.getElementById(id); return v && !v.hidden; });
+    this.ir(algum ? "app" : "carregando"); }
+};
+window.addEventListener("abertura-fim", () => setTimeout(() => Palco.decidir(), 0));
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano","vRca"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0); if (Palco.atual !== "abertura" && Palco.atual !== "entrada") setTimeout(() => Palco.decidir(), 0);
   const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock" || v === "vRca"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" || v === "vPainel" || v === "vRca" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
@@ -536,7 +549,7 @@ function lkSet(modo, msg) {
 ["lkE", "lkS"].forEach(id => { const el = document.getElementById(id); if (!el) return;
   el.addEventListener("focus", () => { el.autocomplete = el.dataset.ac || "on"; }); el.addEventListener("blur", () => { setTimeout(() => { if (document.activeElement !== el) el.autocomplete = "off"; }, 400); }); });
 function trava() { const ab = document.getElementById("abertura");
-  if (ab) { new MutationObserver((m, o) => { if (!document.getElementById("abertura")) { o.disconnect(); trava(); } }).observe(document.body, {childList: true}); return; }
+  if (ab && !ab.classList.contains("sai")) { window.addEventListener("abertura-fim", () => trava(), {once: true}); return; }
   lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
 const DEV = location.hash === "#dev", RCA = location.hash === "#rca";
 const AMB_NOME = DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : "";
@@ -557,7 +570,8 @@ async function ehAdmin(forcar) {
 /* Animação de entrada no ambiente depois do login (OneVoice27) */
 function entradaAnim() { if (document.getElementById("entrada")) return; const e = document.createElement("div"); e.id = "entrada";
   e.innerHTML = `<div class="en"><div class="anel"><img src="/destaques/onevoice/ov-emblema.png" alt=""></div><b>Entrando</b><small>${esc(AMB_NOME || "Planejamento 2027")}</small></div>`;
-  document.body.append(e); const t0 = Date.now(); return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => e.remove(), 750); }, Math.max(0, 1500 - (Date.now() - t0))); }
+  document.body.append(e); Palco.ir("entrada"); const t0 = Date.now();
+  return () => setTimeout(() => { e.classList.add("sai"); Palco.decidir(); setTimeout(() => e.remove(), 750); }, Math.max(0, 1500 - (Date.now() - t0))); }
 async function entrarPainel(forcar) {
   const doLogin = !$("#vLock").hidden;
   const a = await ehAdmin(forcar);
@@ -1592,3 +1606,6 @@ $("#rcOut").addEventListener("click", async () => { await signOut().catch(() => 
 (() => { const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
   const cor = () => { const escuro = document.getElementById("abertura") || document.getElementById("entrada") || !$("#vLock").hidden; const c = escuro ? "#0a0420" : "#ffffff"; if (tc.content !== c) tc.content = c; document.documentElement.style.background = escuro ? "#0a0420" : ""; document.documentElement.classList.toggle("escuro", !!escuro); };
   new MutationObserver(cor).observe(document.body, {childList: true}); new MutationObserver(cor).observe($("#vLock"), {attributes: true, attributeFilter: ["hidden"]}); cor(); })();
+
+/* etapa inicial quando não há abertura (ex.: atualização automática) */
+if (!document.documentElement.dataset.etapa) Palco.ir("carregando"); setTimeout(() => Palco.decidir(), 0);
