@@ -544,6 +544,59 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
 #lente.sai{opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
 .lupa{transform:scale(1.045)!important;transition:transform .3s cubic-bezier(.3,1.35,.45,1)!important}
 @media (prefers-reduced-motion:reduce){#lente{display:none}}
+/* Meu Itinerário (gerador) */
+.pln select.its,.itr select{width:100%;height:44px;font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.itc{border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:0 0 14px}
+.itc summary{cursor:pointer;list-style:none;padding:10px 0;font:800 12px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);display:flex;justify-content:space-between;gap:8px}
+.itc summary small{font:600 12px Archivo,sans-serif;letter-spacing:0;text-transform:none;color:var(--mute)}
+.itg{padding:10px 0;border-top:1px solid var(--line)}
+.itn{display:flex;justify-content:space-between;align-items:center;font:700 14px Archivo,sans-serif;color:var(--ink);margin-bottom:6px}
+.itt{border:0;border-radius:99px;padding:4px 10px;font:800 10px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.itt.I{background:var(--blue);color:#fff}.itt.G{background:var(--tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
+.ith4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ith4 label{font:700 10px Archivo,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.ith4 input{display:block;width:100%;height:38px;margin-top:3px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--tint);color:var(--ink);padding:0 4px;position:static;opacity:1}
+.itf div{display:grid;grid-template-columns:1fr 1fr;gap:6px}.itf input{height:42px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--tint);padding:0 8px;width:100%;position:static;opacity:1;color:var(--ink)}
+.itp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px -2px 12px;padding:2px}
+.itp::-webkit-scrollbar{display:none}
+.itp button{flex:none;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:99px;padding:8px 13px;font:700 13px Archivo,sans-serif}
+.itp button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.itm h4{margin:14px 0 6px;font:800 12px Archivo,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+.itr{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--tint)}
+.itr select{height:40px;font-size:16px}
+.itd{display:flex;flex-direction:column;align-items:center;line-height:1;font:700 10px Archivo,sans-serif;color:var(--mute);text-transform:uppercase}
+.itd b{font:20px "Archivo Black",sans-serif;color:var(--ink)}
+.ith{font:700 13px Archivo,sans-serif;color:var(--blue);min-width:44px;text-align:right}
+.ite{grid-column:2/-1;font-size:11.5px;color:#a8873b;margin-top:-2px}
+.itr.bl .itb{grid-column:2/-1;font:700 13px Archivo,sans-serif;color:#a8873b;background:#fbf5e8;border-radius:10px;padding:10px 12px}
+.itx{margin-top:16px}
+/* PDF do itinerário (A4 deitado) */
+.itpdf{font-family:Archivo,Helvetica,Arial,sans-serif;color:#14254a}
+@media print{body.pit{background:#fff}@page{size:A4 landscape;margin:0}
+  body.pit #printArea{display:block}
+  .ip{width:297mm;height:210mm;box-sizing:border-box;page-break-after:always;break-after:page;overflow:hidden;position:relative;background:#f7f9fc;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ipc{display:grid;grid-template-columns:42% 58%;background:#fff}
+  .ipl{background:linear-gradient(160deg,#1f3a6e,#14254a);color:#fff;padding:22mm 16mm;position:relative;border-right:3mm solid #2dd4bf}
+  .ipl small{font:800 11pt Archivo,sans-serif;letter-spacing:.2em}.ipl h1{font:900 34pt/1.05 "Archivo Black",Archivo,sans-serif;margin:8mm 0 3mm}
+  .ipl p{font:500 14pt Archivo,sans-serif;margin:0;opacity:.9}.ipl i{display:block;width:40mm;height:1.2mm;background:#2dd4bf;margin:8mm 0}
+  .ipa{position:absolute;left:16mm;bottom:20mm}.ipa b{display:block;font:800 16pt Archivo,sans-serif}.ipa span{font-size:11pt;opacity:.85}
+  .ipr{padding:20mm 16mm;position:relative}.ipr img{height:16mm}.ipr h2{font:900 20pt "Archivo Black",Archivo,sans-serif;color:#1f3a6e;margin:10mm 0 5mm}
+  .ipr ul{list-style:none;margin:0;padding:0;columns:1}.ipr li{display:flex;flex-direction:column;padding:2.2mm 0;border-bottom:.3mm solid #dfe6f1}
+  .ipr li b{font:700 11.5pt Archivo,sans-serif}.ipr li span{font-size:9pt;color:#6b7d99}.ipf{position:absolute;bottom:12mm;right:16mm;font:italic 9pt Archivo,sans-serif;color:#8ba4c9}
+  .ip header{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(120deg,#14254a,#1f3a6e);color:#fff;padding:7mm 12mm;border-bottom:1.2mm solid #2dd4bf}
+  .ip header h1{font:900 24pt "Archivo Black",Archivo,sans-serif;margin:0}.ip header div{text-align:right}.ip header b{display:block;font:800 10.5pt Archivo,sans-serif;letter-spacing:.06em}.ip header span{font-size:9.5pt;opacity:.85}
+  .ipg{display:grid;grid-template-columns:repeat(7,1fr);margin:6mm 10mm 0;border-left:.3mm solid #cfd8e8;border-top:.3mm solid #cfd8e8}
+  .ipw{background:#1f3a6e;color:#fff;font:800 8.5pt Archivo,sans-serif;text-transform:uppercase;letter-spacing:.08em;text-align:center;padding:2mm 0;border-right:.3mm solid #cfd8e8}
+  .ipw.fds{background:#2a8fa8}
+  .ipd{height:var(--ch,27mm);box-sizing:border-box;border-right:.3mm solid #cfd8e8;border-bottom:.3mm solid #cfd8e8;padding:1.6mm 2mm;background:#fff;overflow:hidden;display:flex;flex-direction:column;gap:.6mm}
+  .ipd.fds{background:#eef5fb}.ipd.vz{background:#f7f9fc}
+  .ipd>b{font:800 10pt Archivo,sans-serif;color:#1f3a6e}
+  .ipd .igr{font:800 8.6pt/1.15 Archivo,sans-serif;color:#14254a}.ipd .igr::before{content:"";display:inline-block;width:1.6mm;height:1.6mm;border-radius:50%;background:#2a8fa8;margin-right:1mm;vertical-align:middle}
+  .ipd small{font:600 7.8pt Archivo,sans-serif;color:#2a8fa8}.ipd .nt{color:#6b7d99}
+  .ipd .bq{font:800 8pt/1.15 Archivo,sans-serif;color:#a8873b}
+  .ipd em{font:italic 6.8pt/1.15 Archivo,sans-serif;color:#a8873b}
+  .ip footer{position:absolute;left:10mm;right:10mm;bottom:5mm;display:flex;justify-content:space-between;font-size:8pt;color:#8ba4c9}.ip footer em{color:#a8873b}
+}
 </style>
 </head>
 <body>
