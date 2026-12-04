@@ -746,6 +746,8 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
 $("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0], 1); $("#fIntro").hidden = true; scrollTo({top: $("#vForm").getBoundingClientRect().top + scrollY - 10, behavior: "smooth"}); });
 $("#pAgBtn").addEventListener("click", abrirAgenda);
+const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
+$("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); });
 $("#pPlanBtn").addEventListener("click", () => show("vPlan"));
 $("#plBack").addEventListener("click", () => show("vPainel"));
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
