@@ -390,7 +390,7 @@ function open(id) { recStop();
   render(); show("vForm"); document.querySelectorAll("#form textarea").forEach(grow);
   if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
 }
-function home() { recStop(); cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
+function home() { if (location.hash === "#dev" || location.hash === "#rca") { abrirPainel(); return; } recStop(); cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
 
 function texto() {
   const s = st, dep = cur[0] === "outro" ? (s.id.depNome.trim() || "Outro") : cur[2], L = [];

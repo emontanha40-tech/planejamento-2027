@@ -15,10 +15,13 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/assets/simbolo-iasd.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<script>/* Ambiente do Desenvolvedor: ícone próprio na tela de início, abrindo direto em #dev */
-if (location.hash === "#dev") { document.querySelector('link[rel="manifest"]').href = "/manifest-dev.webmanifest";
-  const t = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (t) t.content = "Dev 2027";
-  else { const m = document.createElement("meta"); m.name = "apple-mobile-web-app-title"; m.content = "Dev 2027"; document.head.append(m); } }</script>
+<script>/* Ambientes separados (#dev e #rca): cada um com ícone próprio na tela de início.
+   No app instalado (tela de início), o ambiente fica gravado e é sempre reaberto nele, mesmo se o endereço perder o #. */
+(function(){var AMB={"#dev":["/manifest-dev.webmanifest","Dev 2027"],"#rca":["/manifest-rca.webmanifest","RCA 2027"]};
+var inst=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),h=location.hash;
+try{if(inst){if(AMB[h])localStorage.setItem("pe27amb",h);else{var g=localStorage.getItem("pe27amb");if(g&&AMB[g]&&(!h||h==="#painel")){history.replaceState(null,"",location.pathname+g);h=g}}}}catch(e){}
+var a=AMB[h];if(!a)return;document.querySelector('link[rel="manifest"]').href=a[0];
+var t=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(t)t.content=a[1];else{var m=document.createElement("meta");m.name="apple-mobile-web-app-title";m.content=a[1];document.head.append(m)}})();</script>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
