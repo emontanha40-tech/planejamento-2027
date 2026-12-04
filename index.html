@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Planejamento Administrativo 2027 · Distrito Ivaiporã</title>
 <meta name="description" content="Alinhamento 2027 do Distrito de Ivaiporã com os departamentos da ANP. Toque no link e contribua.">
 <meta property="og:type" content="website">
@@ -471,6 +471,10 @@ button,a,[data-pid],.fe{-webkit-tap-highlight-color:transparent;touch-action:man
 .dst.rolando .ds *,.dst.rolando .ds::after{animation-play-state:paused!important}
 .ds.art img.bg{transform:scale(1.25) translateZ(0)}
 @media (prefers-reduced-motion:reduce){.fer .feg,.dep{animation:none!important}}
+/* Tela travada: sem zoom por toque duplo ou pinça; rola só para cima/baixo e, nos destaques, para os lados */
+html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none}
+html{overflow-x:hidden}body{overflow-x:clip;position:relative;width:100%}
+*{-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-touch-callout:default}
 </style>
 </head>
 <body>

@@ -834,3 +834,8 @@ window.addEventListener("pageshow", e => { if (e.persisted) conferirVersao(); })
 window.addEventListener("focus", conferirVersao);
 setInterval(conferirVersao, 5 * 60 * 1000);
 conferirVersao();
+
+/* iPhone: bloqueia o zoom por pinça e por toque duplo (o app fica fixo, como um app nativo) */
+["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+let ultimoToque = 0;
+document.addEventListener("touchend", e => { const agora = Date.now(); if (agora - ultimoToque < 320 && !e.target.closest("input, textarea, select")) e.preventDefault(); ultimoToque = agora; }, {passive: false});
