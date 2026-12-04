@@ -759,8 +759,8 @@ $("#pAgBtn").addEventListener("click", abrirAgenda);
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["mp", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
-  $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
+for (const k of ["mp", "alvo", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+  if ($("#" + k + "N")) $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
 const CV = id => LS.get("pe27cv:" + id) || {};
@@ -847,8 +847,7 @@ document.addEventListener("touchend", e => { const agora = Date.now(); if (agora
 const PLANOS = {
   planejador: {t: "Meu Planejador", f: [["visao", "Visão do distrito para 2027", "Onde quero que o distrito esteja no fim de 2027"], ["metas", "Metas principais", "As 3 a 5 metas que guiam o ano"], ["tri1", "Prioridades do 1º trimestre", "O que precisa acontecer de janeiro a março"], ["enviar", "O que vai para a Administração", "O que quero levar à Presidência, Secretaria e Tesouraria"], ["notas", "Anotações livres", ""]]},
   itinerario: {t: "Meu Itinerário", it: 1},
-  adm: {t: "Meu Planejamento Adm", f: [["metas", "Metas administrativas", ""], ["financas", "Finanças e orçamento", "Dízimos, ofertas, metas por igreja"], ["secretaria", "Secretaria e registros", "ACMS, atas, transferências, cadastro"], ["patrimonio", "Patrimônio e obras", "Reformas, construções, documentação"], ["comissoes", "Reuniões e comissões", "Calendário de comissões e assembleias"], ["obs", "Observações", ""]]},
-  evangelismo: {t: "Meu Planejamento Evangelístico", f: [["metas", "Metas de batismo", "Por igreja e por trimestre"], ["pgs", "Pequenos grupos e classes bíblicas", ""], ["obs", "Observações", ""]], r: {k: "frentes", l: "Frentes e séries evangelísticas", c: [["nome", "Nome da série ou ação", "text", 1], ["data", "Início", "date"], ["local", "Igreja ou local", "text"]]}}
+  adm: {t: "Meu Planejamento Adm", f: [["metas", "Metas administrativas", ""], ["financas", "Finanças e orçamento", "Dízimos, ofertas, metas por igreja"], ["secretaria", "Secretaria e registros", "ACMS, atas, transferências, cadastro"], ["patrimonio", "Patrimônio e obras", "Reformas, construções, documentação"], ["comissoes", "Reuniões e comissões", "Calendário de comissões e assembleias"], ["obs", "Observações", ""]]}
 };
 let plnK = null, plnD = {}, tPln = 0;
 const plnStatus = (t, ok) => { const e = $("#plnS"); e.textContent = t; e.classList.toggle("ok", !!ok); };
@@ -878,39 +877,6 @@ $("#plnF").addEventListener("click", e => { const P = PLANOS[plnK]; if (!P || !P
   if (e.target.id === "plnAdd") { plnD[P.r.k].push({}); plnRender(); const L = document.querySelectorAll("#plnR .rw"); const u = L[L.length - 1]; if (u) u.querySelector("input").focus(); }
   const rm = e.target.closest("[data-rm]"); if (rm) { plnD[P.r.k].splice(+rm.dataset.rm, 1); plnRender(); plnMudou(); } });
 swipe($("#vPlano"), dir => { if (dir < 0) $("#plnBack").click(); });
-
-/* ===== Lente de vidro: gota que aparece ao tocar; segurando, desliza entre os itens (como no WhatsApp) ===== */
-(() => {
-  const SEL = ".fe, .dep, .agcard, .pfoot button, .back, .pbtn, .addr";
-  const L = document.createElement("div"); L.id = "lente"; L.setAttribute("aria-hidden", "true"); document.body.append(L);
-  let alvo = null, inicial = null, grupo = null, armado = false, tArm = 0, x0 = 0, y0 = 0, ativo = false;
-  const raio = el => (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 14) + 6;
-  const pos = (el, pop) => { const r = el.getBoundingClientRect(), m = el.matches(".fe") ? 4 : 5;
-    const w = r.width + m * 2, h = r.height + m * 2;
-    L.style.width = w + "px"; L.style.height = h + "px"; L.style.borderRadius = Math.min(raio(el), h / 2) + "px";
-    L.style.transform = `translate3d(${r.left - m}px,${r.top - m}px,0) scale(${pop ? 1.04 : 1})`; };
-  const marca = el => { if (alvo === el) return; if (alvo) alvo.classList.remove("lupa"); alvo = el; if (el) { el.classList.add("lupa"); pos(el, true); } };
-  const fim = solto => { clearTimeout(tArm); if (!ativo) return; ativo = false; L.classList.remove("on"); L.classList.add("sai");
-    const a = alvo; if (alvo) alvo.classList.remove("lupa");
-    if (solto && armado && a && a !== inicial) a.click();
-    alvo = inicial = grupo = null; armado = false; };
-  const comeca = (el, x, y) => { ativo = true; inicial = el; grupo = el.parentElement; x0 = x; y0 = y; armado = false;
-    L.style.transition = "none"; L.classList.remove("sai"); pos(el, false); void L.offsetWidth; L.style.transition = ""; L.classList.add("on"); alvo = null; marca(el);
-    clearTimeout(tArm); tArm = setTimeout(() => { armado = true; }, 230); };
-  const move = (x, y) => { const el = document.elementFromPoint(x, y), it = el && el.closest(SEL); if (it && it.parentElement === grupo) marca(it); };
-  // toque (iPhone)
-  document.addEventListener("touchstart", e => { const el = e.target.closest(SEL); if (!el || e.touches.length > 1) return; const t = e.touches[0]; comeca(el, t.clientX, t.clientY); }, {passive: true});
-  document.addEventListener("touchmove", e => { if (!ativo) return; const t = e.touches[0];
-    if (armado) { e.preventDefault(); move(t.clientX, t.clientY); }
-    else if (Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) > 8) fim(false); }, {passive: false});
-  document.addEventListener("touchend", () => fim(true), {passive: true});
-  document.addEventListener("touchcancel", () => fim(false), {passive: true});
-  // mouse (computador)
-  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; const el = e.target.closest(SEL); if (el) { comeca(el, e.clientX, e.clientY); armado = true; } });
-  document.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && ativo && e.buttons) move(e.clientX, e.clientY); });
-  document.addEventListener("pointerup", e => { if (e.pointerType === "mouse") fim(true); });
-  addEventListener("scroll", () => { if (!armado) fim(false); }, {passive: true, capture: true});
-})();
 
 /* ===== Meu Itinerário: gerador padrão ANP =====
    Regra ANP (teste): cada IGREJA organizada recebe 1 sábado, 1 quarta e 1 domingo por mês.
@@ -998,3 +964,32 @@ $("#plnF").addEventListener("click", e => { if (plnK !== "itinerario") return; c
   else if (t.dataset.itt) { const g = D0.igs[+t.dataset.itt]; g.t = g.t === "I" ? "G" : "I"; itRender(); document.querySelector("#plnF details.itc").open = true; plnMudou(); }
   else if (t.id === "itPdf") itPdf();
   else if (t.id === "itWa") window.open("https://wa.me/?text=" + encodeURIComponent(itTexto()), "_blank"); }, true);
+
+/* ===== Meu Alvo: bloco rápido no painel (regra 4 estudos para 1 batismo; salvo na nuvem, modelo Plano) ===== */
+const ALVO_R = 4;
+let alD = LS.get("pe27plano:alvo") || {}, tAl = 0, alCarregado = false;
+const alNum = v => Math.max(0, parseInt(v, 10) || 0);
+const alSt = (t, ok) => { const e = $("#alSt"); e.textContent = t; e.classList.toggle("ok", !!ok); };
+function alCalc() {
+  const b = alNum(alD.batismo), e = alNum(alD.estudos), sug = b * ALVO_R, falta = Math.max(0, sug - e), proj = Math.floor(e / ALVO_R);
+  $("#alS").textContent = sug.toLocaleString("pt-BR");
+  $("#alP").style.width = (sug ? Math.min(100, e / sug * 100) : 0) + "%";
+  $("#alI").textContent = !b ? "Digite o alvo de batismo" : falta ? `Faltam ${falta} estudos · hoje projetam ${proj} batismo${proj === 1 ? "" : "s"}` : `Meta de estudos alcançada ✓ · projetam ${proj} batismos`;
+  $("#alvoR").textContent = b ? `Alvo ${b}` : "";
+}
+function alPreencher() { $("#alB").value = alD.batismo ?? ""; $("#alE").value = alD.estudos ?? ""; alCalc(); }
+async function alSalvar() { alSt("Salvando…");
+  try { const ent = {chave: "alvo", dados: JSON.stringify(alD), atualizadoEm: new Date().toISOString()};
+    let r = await client.models.Plano.update(ent, {authMode: "userPool"});
+    if (!r.data) r = await client.models.Plano.create(ent, {authMode: "userPool"});
+    if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+    alSt("Salvo ✓", true);
+  } catch (e) { console.error(e); alSt("Sem conexão: guardado neste aparelho."); } }
+async function alCarregar() { if (alCarregado) return; alCarregado = true;
+  try { const r = await client.models.Plano.get({chave: "alvo"}, {authMode: "userPool"}); if (r.data) { alD = js(r.data.dados) || {}; LS.set("pe27plano:alvo", alD); alPreencher(); } }
+  catch (e) { console.error(e); alCarregado = false; } }
+["alB", "alE"].forEach(id => $("#" + id).addEventListener("input", e => {
+  alD[id === "alB" ? "batismo" : "estudos"] = e.target.value === "" ? "" : alNum(e.target.value);
+  LS.set("pe27plano:alvo", alD); alCalc(); clearTimeout(tAl); alSt("Salvando…"); tAl = setTimeout(alSalvar, 700); }));
+$("#alvoBtn").addEventListener("click", alCarregar);
+alPreencher();
