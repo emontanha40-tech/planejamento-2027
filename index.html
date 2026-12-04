@@ -16,13 +16,15 @@
 <script>document.documentElement.dataset.etapa="carregando";</script>
 <link rel="icon" href="/assets/simbolo-iasd.svg">
 <script>/* Ambientes separados: App (#painel), Dev (#dev) e RCA (#rca), cada um com ícone próprio na tela de início.
-   Dev e RCA NÃO usam manifesto: assim o iPhone guarda o endereço exato (com #dev/#rca) ao "Adicionar à Tela de Início".
+   No iPhone nenhum ambiente usa manifesto: o iPhone guarda o endereço exato e respeita a tela infinita.
    No app instalado, o ambiente fica gravado e é sempre reaberto nele. */
 (function(){var AMB={"#dev":"Dev 2027","#rca":"RCA 2027"};
 var inst=(window.navigator.standalone===true)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),h=location.hash;
 try{if(inst){if(AMB[h])localStorage.setItem("pe27amb",h);else{var g=localStorage.getItem("pe27amb");if(g&&AMB[g]&&(!h||h==="#painel")){history.replaceState(null,"",location.pathname+g);h=g}}}}catch(e){}
 document.addEventListener("DOMContentLoaded",function(){var t=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(AMB[h]&&t)t.content=AMB[h]});
-if(!AMB[h]){var l=document.createElement("link");l.rel="manifest";l.href="/manifest.webmanifest";document.head.appendChild(l)}})();</script>
+var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+/* No iPhone/iPad, NENHUM ambiente usa manifesto: com manifesto o iOS ignora a tela infinita (black-translucent) e cria a faixa no topo. Android/computador seguem com manifesto. */
+if(!AMB[h]&&!ios){var l=document.createElement("link");l.rel="manifest";l.href="/manifest.webmanifest";document.head.appendChild(l)}})();</script>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
