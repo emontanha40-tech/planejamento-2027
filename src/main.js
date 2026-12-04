@@ -527,7 +527,8 @@ function lkSet(modo, msg) {
   $("#lkS").autocomplete = modo === "entrar" ? "current-password" : "new-password";
   $("#lkCW").hidden = !(modo === "codigo" || modo === "nova");
   $("#lkH").hidden = !(modo === "criar" || modo === "nova");
-  $("#lkNew").hidden = modo !== "entrar"; $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo";
+  $("#lkNew").hidden = modo !== "entrar" && modo !== "codigo"; $("#lkNew").textContent = modo === "codigo" ? "Voltar para entrar" : "Primeiro acesso: criar minha conta";
+  $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo";
   $("#lkForgot").textContent = modo === "codigo" ? "Reenviar código" : "Esqueci minha senha";
 }
 function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
@@ -592,11 +593,13 @@ $("#lkF").addEventListener("submit", async e => {
       InvalidPasswordException: "Senha fraca: use 8 caracteres ou mais, com um número.", LimitExceededException: "Muitas tentativas. Espere alguns minutos.",
       UserAlreadyAuthenticatedException: "Você já está conectado."};
     if (n === "UserAlreadyAuthenticatedException" && (await entrarPainel(true))) return;
+    if (lkModo === "codigo" && n === "NotAuthorizedException" && /CONFIRMED/i.test(x.message || "")) { $("#lkE").value = lkEmail; lkSet("entrar", "Este e-mail já está confirmado. Entre com o e-mail e a senha (ou toque em Esqueci minha senha)."); return; }
+    if (lkModo === "codigo" && n === "NotAuthorizedException") { $("#lkE").value = lkEmail; lkSet("entrar", "E-mail confirmado. Agora entre com o e-mail e a senha que você criou."); return; }
     lkErr(M[n] || (n === "Prazo" ? "A conexão demorou demais. Confira a internet e tente de novo." : "Não foi possível agora. Tente de novo."));
   } finally { bt.disabled = false; if (bt.textContent === "Aguarde…") bt.textContent = t0; }
 });
 { const h = document.createElement("input"); h.type = "hidden"; h.id = "lkSave"; $("#lkF").append(h); }
-$("#lkNew").addEventListener("click", () => lkSet("criar"));
+$("#lkNew").addEventListener("click", () => lkSet(lkModo === "codigo" ? "entrar" : "criar"));
 $("#lkForgot").addEventListener("click", () => { if (lkModo === "codigo") { resendSignUpCode({username: lkEmail}).then(() => lkSet("codigo", "Código reenviado para " + lkEmail + ".")).catch(() => lkErr("Não foi possível reenviar agora.")); } else lkSet("esqueci"); });
 $("#lkBack").addEventListener("click", () => home());
 
