@@ -442,6 +442,25 @@ button.fe{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .dst .ds.art{min-height:300px}
 .kitb{display:inline-flex;margin-top:14px;padding:11px 16px;border-radius:12px;background:#fff;color:#14254a;font:800 13px Archivo,sans-serif;text-decoration:none}
 .ds.art img.fg{inset:auto 0;top:50%;width:100%;height:auto;transform:translateY(-50%);object-fit:fill;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 9%,#000 91%,transparent 100%)}
+
+/* Destaques: formato de banner (paisagem), estrutura fixa — só rola para o lado, sem giro 3D */
+.dst{perspective:none;padding:12px 7vw 14px;scroll-padding-inline:7vw}
+.dst .ds{flex:0 0 86vw;aspect-ratio:16/10;min-height:0;margin-right:3vw;padding:14px 16px 26px;border-radius:20px;transform:none!important;will-change:auto}
+.ds::before{display:none}
+.dst .ds.art{min-height:0}
+.ds.art img.fg{inset:0;top:0;height:100%;transform:none;object-fit:contain;-webkit-mask-image:none;mask-image:none}
+.ds .em{width:34px;height:34px;right:12px;top:12px}.ds .em svg.emb{width:34px;height:34px}
+.ds .k{font-size:11px;max-width:calc(100% - 50px)}
+.ds h3{font-size:19px;margin:8px 46px 2px 0}
+.ds .sub{font-size:12.5px;margin:0 0 8px}
+.ds ul{border-radius:11px}.ds li{padding:5px 10px;gap:10px}.ds li:nth-child(n+3){display:none}
+.ds li b{width:44px;font-size:10.5px}.ds li span{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds .big{margin:8px 0 4px;gap:10px}.ds .big b{font-size:54px}.ds .big span{font-size:10px;padding-bottom:4px}
+.ds .nm2{font-size:15px;margin:2px 0 2px}.ds .seq{display:none}
+.ds .kitb{margin-top:6px}
+.ds .ft{left:16px;right:16px;bottom:9px;font-size:9px}
+.dsd{margin:0 0 12px}
+@media (min-width:700px){.dst{padding:12px 12% 14px}.dst .ds{flex-basis:76%;margin-right:16px}}
 </style>
 </head>
 <body>
