@@ -502,6 +502,11 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
 .nav,.agm{top:var(--topH)}
 #toast{bottom:calc(var(--baseH) + 18px)!important}
 @media print{.top,.foot{display:none}}
+/* Rodapé do painel: atualizar (ícone solto) à esquerda, "Sair" em azul forte à direita */
+.pfoot{margin:22px 2px 6px;padding:0 4px;align-items:center}
+.pfoot button{width:auto;height:44px;min-width:44px;background:none;box-shadow:none;border-radius:10px}
+.pfoot #pRef{color:var(--blue)}.pfoot #pRef svg{width:22px;height:22px;stroke-width:1.9}
+.pfoot #pOut{padding:0 6px;font:800 15px Archivo,sans-serif;color:#1f4fa8;letter-spacing:.01em}
 </style>
 </head>
 <body>
@@ -652,7 +657,7 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
       <div class="resp" id="pDetX"></div>
       <div class="row-b"><button type="button" class="ghost" id="pCopy">Copiar texto</button><button type="button" class="ghost" id="pPdf">Termo em PDF</button></div><button type="button" class="ghost del" id="pDel">Apagar resposta</button>
     </section>
-    <p class="pfoot"><button type="button" id="pRef" aria-label="Atualizar" title="Atualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><span id="pInfo"></span><button type="button" id="pOut" aria-label="Sair" title="Sair"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg></button></p>
+    <p class="pfoot"><button type="button" id="pRef" aria-label="Atualizar" title="Atualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/></svg></button><span id="pInfo"></span><button type="button" id="pOut">Sair</button></p>
   </div>
 
   <div class="view" id="vPlano" hidden>
