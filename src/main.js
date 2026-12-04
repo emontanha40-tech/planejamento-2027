@@ -807,3 +807,21 @@ if (import.meta.env.DEV && location.search.includes("demo")) {
 grid();
 const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else if (h === "painel") abrirPainel();
 window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
+
+/* Atualização automática: o ícone na tela de início reabre a versão antiga da memória do celular.
+   Ao voltar para o app (e a cada 5 min aberto), confere /version.json e recarrega se houver versão nova. */
+let checando = false;
+async function conferirVersao() {
+  if (checando || import.meta.env.DEV || document.visibilityState !== "visible") return;
+  checando = true;
+  try {
+    const r = await fetch("/version.json?t=" + Date.now(), {cache: "no-store"});
+    const {v} = await r.json();
+    if (v && v !== __VERSAO__ && !REC) { if (cur) save(true); location.reload(); }
+  } catch (e) {} finally { checando = false; }
+}
+document.addEventListener("visibilitychange", conferirVersao);
+window.addEventListener("pageshow", e => { if (e.persisted) conferirVersao(); });
+window.addEventListener("focus", conferirVersao);
+setInterval(conferirVersao, 5 * 60 * 1000);
+conferirVersao();
