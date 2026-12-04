@@ -1,7 +1,7 @@
 import { Amplify } from "aws-amplify";
 import { generateClient } from "aws-amplify/data";
 import { uploadData, getUrl, remove } from "aws-amplify/storage";
-import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword } from "aws-amplify/auth";
+import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword, resendSignUpCode } from "aws-amplify/auth";
 import outputs from "../amplify_outputs.json";
 import { DISTRITOS } from "./distritos.js";
 
@@ -155,7 +155,7 @@ const fd = s => s ? s.split("-").reverse().slice(0,2).join("/") : "data a defini
 const fr = (a, z) => !a ? "data a confirmar no calendário ANP" : z ? `${fd(a)} a ${fd(z)}` : fd(a);
 let cur = null, st = null, tSave = 0, lastTxt = "";
 
-if (FOTO) { $("#av").innerHTML = ""; $("#av").style.backgroundImage = `url("${FOTO}")`; }
+if (FOTO && location.hash !== "#dev") { $("#av").innerHTML = ""; $("#av").style.backgroundImage = `url("${FOTO}")`; }
 
 function badge(id){ const s = LS.get("pe27v3:"+id); return s ? (s.enviado ? `<em class="bd ok2">${ic("check")}Enviado</em>` : "") : ""; }
 function grid(f = "") {
@@ -527,11 +527,17 @@ function lkSet(modo, msg) {
   $("#lkS").autocomplete = modo === "entrar" ? "current-password" : "new-password";
   $("#lkCW").hidden = !(modo === "codigo" || modo === "nova");
   $("#lkH").hidden = !(modo === "criar" || modo === "nova");
-  $("#lkNew").hidden = $("#lkForgot").hidden = modo !== "entrar";
+  $("#lkNew").hidden = modo !== "entrar"; $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo";
+  $("#lkForgot").textContent = modo === "codigo" ? "Reenviar código" : "Esqueci minha senha";
 }
 function trava() { lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
 const DEV = location.hash === "#dev";
+if (DEV) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Ambiente do"; w.querySelector("h1").textContent = "Desenvolvedor";
+    w.querySelector(".role").textContent = "Edição do app"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
+  const av = $("#av"); if (av) { av.classList.add("avdev"); av.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>'; }
+  document.title = "Ambiente do Desenvolvedor · Planejamento 2027"; }
 const HASH = DEV ? "#dev" : "#painel";
+const comPrazo = (p, ms = 20000) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error("prazo"), {name: "Prazo"})), ms))]);
 async function ehAdmin(forcar) {
   try { const s = await fetchAuthSession({forceRefresh: !!forcar}); const g = (s.tokens && s.tokens.accessToken.payload["cognito:groups"]) || [];
     return g.includes(DEV ? "DEV" : "ADMIN") ? "sim" : s.tokens ? "nao" : ""; } catch (e) { return ""; }
@@ -553,17 +559,18 @@ $("#lkF").addEventListener("submit", async e => {
   try {
     if (lkModo === "entrar") {
       lkEmail = em; await signOut().catch(() => {});
-      const r = await signIn({username: em, password: pw});
-      if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { lkSet("codigo", "Digite o código que enviamos para " + em + "."); return; }
+      const r = await comPrazo(signIn({username: em, password: pw}));
+      if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { $("#lkSave").value = pw; await resendSignUpCode({username: em}).catch(() => {}); lkSet("codigo", "Falta confirmar o e-mail. Enviamos um código novo para " + em + "."); return; }
       if (!(await entrarPainel(true))) return;
     } else if (lkModo === "criar") {
-      lkEmail = em; $("#lkSave").value = pw;
-      await signUp({username: em, password: pw, options: {userAttributes: {email: em}}});
-      lkSet("codigo", "Enviamos um código para " + em + ". Digite abaixo.");
+      lkEmail = em; $("#lkSave").value = pw; await signOut().catch(() => {});
+      try { await comPrazo(signUp({username: em, password: pw, options: {userAttributes: {email: em}}})); }
+      catch (x) { if (x && x.name === "UsernameExistsException") { try { await comPrazo(resendSignUpCode({username: em})); lkSet("codigo", "Este e-mail já tinha começado o cadastro. Enviamos um código novo para " + em + "."); return; } catch (y) { throw x; } } throw x; }
+      lkSet("codigo", "Enviamos um código para " + em + ". Confira também a caixa de spam.");
     } else if (lkModo === "codigo") {
-      await confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : "painel"}}});
+      await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : "painel"}}}));
       const pw0 = $("#lkSave").value;
-      if (pw0) { await signIn({username: lkEmail, password: pw0}); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
+      if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
     } else if (lkModo === "esqueci") {
       lkEmail = em; await resetPassword({username: em});
@@ -579,12 +586,12 @@ $("#lkF").addEventListener("submit", async e => {
       InvalidPasswordException: "Senha fraca: use 8 caracteres ou mais, com um número.", LimitExceededException: "Muitas tentativas. Espere alguns minutos.",
       UserAlreadyAuthenticatedException: "Você já está conectado."};
     if (n === "UserAlreadyAuthenticatedException" && (await entrarPainel(true))) return;
-    lkErr(M[n] || "Não foi possível agora. Tente de novo.");
+    lkErr(M[n] || (n === "Prazo" ? "A conexão demorou demais. Confira a internet e tente de novo." : "Não foi possível agora. Tente de novo."));
   } finally { bt.disabled = false; if (bt.textContent === "Aguarde…") bt.textContent = t0; }
 });
 { const h = document.createElement("input"); h.type = "hidden"; h.id = "lkSave"; $("#lkF").append(h); }
 $("#lkNew").addEventListener("click", () => lkSet("criar"));
-$("#lkForgot").addEventListener("click", () => lkSet("esqueci"));
+$("#lkForgot").addEventListener("click", () => { if (lkModo === "codigo") { resendSignUpCode({username: lkEmail}).then(() => lkSet("codigo", "Código reenviado para " + lkEmail + ".")).catch(() => lkErr("Não foi possível reenviar agora.")); } else lkSet("esqueci"); });
 $("#lkBack").addEventListener("click", () => home());
 
 const js = v => { if (!v) return null; if (typeof v === "object") return v; try { const o = JSON.parse(v); return typeof o === "string" ? JSON.parse(o) : o; } catch (e) { return null; } };
@@ -1109,7 +1116,7 @@ function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><
 /* Textos editáveis: chave = caminho a partir do elemento com id mais próximo; só troca se o texto original ainda for o mesmo */
 function caminho(el) { const p = []; let x = el; while (x && !x.id && x.parentElement) { p.unshift([...x.parentElement.children].indexOf(x)); x = x.parentElement; } return x && x.id ? x.id + (p.length ? ">" + p.join(">") : "") : null; }
 function achaCaminho(k) { const [id, ...p] = k.split(">"); let x = document.getElementById(id); for (const n of p) { x = x && x.children[+n]; } return x || null; }
-const DINAMICO = "#migV, #igaV, #pGrid, #pGridA, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, #ferG, #mpG, .tin";
+const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, #ferG, #mpG, .tin";
 function textosAplicar(L) { const T = L.txt || {};
   document.querySelectorAll("[data-txo]").forEach(e => { if (!T[e.dataset.txk]) { e.textContent = e.dataset.txo; delete e.dataset.txo; delete e.dataset.txk; } });
   for (const [k, v] of Object.entries(T)) { const e = achaCaminho(k); if (!e) continue; const orig = e.dataset.txo ?? e.textContent; if (orig.trim() !== (v.o || "").trim()) continue; e.dataset.txo = orig; e.dataset.txk = k; e.textContent = v.t; } }
