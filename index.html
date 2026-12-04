@@ -785,6 +785,12 @@ body.np #vLock:not([hidden]){justify-content:center;text-align:center;padding-to
 .foot{gap:12px;white-space:nowrap}
 .foot .fe-sep{width:1px;height:18px;background:var(--line);flex:none}
 .foot .fe-tx{font:700 10.5px Archivo,sans-serif;letter-spacing:.22em;color:var(--blue)}
+/* Abertura, login e entrada sem trava do túnel: ocupam a tela inteira, de borda a borda (por trás da câmera e da barra inferior) */
+html.abrindo,html.abrindo body,html.escuro,html.escuro body{background:#0a0420!important}
+#abertura,#entrada{top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));left:0;right:0;min-height:100lvh}
+body.np #vLock:not([hidden]){top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));min-height:100lvh;padding-top:calc(env(safe-area-inset-top) * 2 + 40px);padding-bottom:calc(env(safe-area-inset-bottom) * 2 + 30px)}
+#vLock .lkfx{top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));height:auto}
+html.escuro .top,html.escuro .foot,html.abrindo .top,html.abrindo .foot{visibility:hidden}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}

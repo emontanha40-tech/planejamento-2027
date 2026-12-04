@@ -1590,5 +1590,5 @@ $("#rcOut").addEventListener("click", async () => { await signOut().catch(() => 
 
 /* Topo do celular (barra de status) acompanha a tela: escuro na abertura, no login e na entrada; claro no painel */
 (() => { const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
-  const cor = () => { const escuro = document.getElementById("abertura") || document.getElementById("entrada") || !$("#vLock").hidden; const c = escuro ? "#0a0420" : "#ffffff"; if (tc.content !== c) tc.content = c; document.documentElement.style.background = escuro ? "#0a0420" : ""; };
+  const cor = () => { const escuro = document.getElementById("abertura") || document.getElementById("entrada") || !$("#vLock").hidden; const c = escuro ? "#0a0420" : "#ffffff"; if (tc.content !== c) tc.content = c; document.documentElement.style.background = escuro ? "#0a0420" : ""; document.documentElement.classList.toggle("escuro", !!escuro); };
   new MutationObserver(cor).observe(document.body, {childList: true}); new MutationObserver(cor).observe($("#vLock"), {attributes: true, attributeFilter: ["hidden"]}); cor(); })();
