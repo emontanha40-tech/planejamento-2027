@@ -673,7 +673,9 @@ function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos 
   const ADM = ["presidencia", "secretaria", "tesouraria"];
   $("#pGridA").innerHTML = D.filter(d => ADM.includes(d[0])).map(cardDep).join("");
   $("#pGrid").innerHTML = D.filter(d => !ADM.includes(d[0])).map(cardDep).join("");
-  $("#depN").textContent = `${n} de ${ids.length} responderam · toque para ${$("#depBtn").getAttribute("aria-expanded") === "true" ? "recolher" : "abrir"}`;
+  const resumo = (L, k) => { const r = L.filter(d => PR[d[0]]).length, on = $("#" + k + "Btn").getAttribute("aria-expanded") === "true";
+    $("#" + k + "N").textContent = `${r}/${L.length} responderam · toque para ${on ? "recolher" : "abrir"}`; };
+  resumo(D.filter(d => ADM.includes(d[0])), "adm"); resumo(D.filter(d => !ADM.includes(d[0])), "dep");
   const c = {}; Object.values(PR).forEach(r => { const s = js(r.dados); Object.keys((s && s.pdmSel) || {}).forEach(i => { const f = PDM[+i] && PDM[+i][0]; if (f) c[f] = (c[f] || 0) + 1; }); });
   const top = Object.entries(c).sort((a, z) => z[1] - a[1]).slice(0, 8), mx = top.length ? top[0][1] : 1;
   $("#pTop").hidden = !top.length;
@@ -719,7 +721,7 @@ $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
 $("#pRef").addEventListener("click", async () => { const b = $("#pRef"); b.classList.add("gira"); await carregar(); b.classList.remove("gira"); });
 $("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
-$("#depG").addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } });
+document.querySelectorAll("#admG, #depG").forEach(g => g.addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } }));
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
 const dh = v => { const q = new Date(v); return `${q.toLocaleDateString("pt-BR")} às ${q.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`; };
@@ -752,8 +754,9 @@ $("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0
 $("#pAgBtn").addEventListener("click", abrirAgenda);
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); });
-$("#depBtn").addEventListener("click", () => { const b = $("#depBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#depG").hidden = !on;
-  $("#depN").textContent = $("#depN").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir")); if (!on && pSel) { pSel = null; $("#pDet").hidden = true; } });
+for (const k of ["adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on;
+  $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
+  if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
 const CV = id => LS.get("pe27cv:" + id) || {};
 const linkDep = id => location.origin + "/#" + id;
