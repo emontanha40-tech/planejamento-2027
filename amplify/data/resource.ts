@@ -17,6 +17,16 @@ const schema = a.schema({
       termoPastorEm: a.datetime(),
     })
     .authorization((allow) => [allow.guest().to(['create']), allow.group('ADMIN')]),
+
+  /** Meu Planejamento do pastor (Planejador, Itinerário, Adm, Evangelístico). Só o grupo ADMIN lê e escreve. */
+  Plano: a
+    .model({
+      chave: a.string().required(),
+      dados: a.json(),
+      atualizadoEm: a.datetime(),
+    })
+    .identifier(['chave'])
+    .authorization((allow) => [allow.group('ADMIN')]),
 });
 
 export type Schema = ClientSchema<typeof schema>;

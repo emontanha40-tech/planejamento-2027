@@ -163,8 +163,8 @@ function grid(f = "") {
     .map((d, n) => `<button type="button" class="dep" style="--n:${n}" data-id="${d[0]}">${depIc(d)}${esc(d[2])}${badge(d[0])}</button>`).join("")
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda"]) $("#"+id).hidden = id !== v;
-  const np = v === "vPainel" || v === "vAgenda" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano"]) $("#"+id).hidden = id !== v;
+  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -756,7 +756,7 @@ $("#pAgBtn").addEventListener("click", abrirAgenda);
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+for (const k of ["mp", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
@@ -839,3 +839,39 @@ conferirVersao();
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 let ultimoToque = 0;
 document.addEventListener("touchend", e => { const agora = Date.now(); if (agora - ultimoToque < 320 && !e.target.closest("input, textarea, select")) e.preventDefault(); ultimoToque = agora; }, {passive: false});
+
+/* ===== Meu Planejamento (só o pastor; salvo na nuvem, modelo Plano) ===== */
+const PLANOS = {
+  planejador: {t: "Meu Planejador", f: [["visao", "Visão do distrito para 2027", "Onde quero que o distrito esteja no fim de 2027"], ["metas", "Metas principais", "As 3 a 5 metas que guiam o ano"], ["tri1", "Prioridades do 1º trimestre", "O que precisa acontecer de janeiro a março"], ["enviar", "O que vai para a Administração", "O que quero levar à Presidência, Secretaria e Tesouraria"], ["notas", "Anotações livres", ""]]},
+  itinerario: {t: "Meu Itinerário", f: [["obs", "Observações gerais", "Rotina, dias fixos, regras do itinerário"]], r: {k: "visitas", l: "Visitas e compromissos", c: [["data", "Data", "date"], ["local", "Igreja ou local", "text"], ["obj", "Objetivo da visita", "text", 1]]}},
+  adm: {t: "Meu Planejamento Adm", f: [["metas", "Metas administrativas", ""], ["financas", "Finanças e orçamento", "Dízimos, ofertas, metas por igreja"], ["secretaria", "Secretaria e registros", "ACMS, atas, transferências, cadastro"], ["patrimonio", "Patrimônio e obras", "Reformas, construções, documentação"], ["comissoes", "Reuniões e comissões", "Calendário de comissões e assembleias"], ["obs", "Observações", ""]]},
+  evangelismo: {t: "Meu Planejamento Evangelístico", f: [["metas", "Metas de batismo", "Por igreja e por trimestre"], ["pgs", "Pequenos grupos e classes bíblicas", ""], ["obs", "Observações", ""]], r: {k: "frentes", l: "Frentes e séries evangelísticas", c: [["nome", "Nome da série ou ação", "text", 1], ["data", "Início", "date"], ["local", "Igreja ou local", "text"]]}}
+};
+let plnK = null, plnD = {}, tPln = 0;
+const plnStatus = (t, ok) => { const e = $("#plnS"); e.textContent = t; e.classList.toggle("ok", !!ok); };
+function plnRows() { const P = PLANOS[plnK]; if (!P.r) return ""; const L = plnD[P.r.k] = plnD[P.r.k] || [];
+  return `<div class="pf"><label>${P.r.l}</label><div id="plnR">${L.map((x, i) => `<div class="rw">${P.r.c.map(([k, l, ty, w]) => `<input class="${w ? "w" : ""}" type="${ty}" placeholder="${l}" aria-label="${l}" data-ri="${i}" data-rk="${k}" value="${esc(x[k] || "")}">`).join("")}<button type="button" class="rm" data-rm="${i}" aria-label="Remover">×</button></div>`).join("")}</div><button type="button" class="addr" id="plnAdd">+ Adicionar</button></div>`; }
+function plnRender() { const P = PLANOS[plnK];
+  $("#plnF").innerHTML = P.f.map(([k, l, ph]) => `<div class="pf"><label for="pl_${k}">${l}</label><textarea id="pl_${k}" data-pk="${k}" placeholder="${esc(ph)}">${esc(plnD[k] || "")}</textarea></div>`).join("") + plnRows();
+  document.querySelectorAll("#plnF textarea").forEach(grow); }
+async function plnSalvar() { if (!plnK) return; plnStatus("Salvando…");
+  try { const ent = {chave: plnK, dados: JSON.stringify(plnD), atualizadoEm: new Date().toISOString()};
+    let r = await client.models.Plano.update(ent, {authMode: "userPool"});
+    if (!r.data) r = await client.models.Plano.create(ent, {authMode: "userPool"});
+    if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+    plnStatus("Salvo na nuvem às " + new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}), true);
+  } catch (e) { console.error(e); LS.set("pe27plano:" + plnK, plnD); plnStatus("Sem conexão: guardado neste aparelho, tento de novo ao editar."); } }
+const plnMudou = () => { clearTimeout(tPln); plnStatus("Salvando…"); tPln = setTimeout(plnSalvar, 700); };
+async function abrirPlano(k) { plnK = k; plnD = LS.get("pe27plano:" + k) || {}; $("#plnT").textContent = PLANOS[k].t; plnStatus("Carregando…"); plnRender(); show("vPlano");
+  try { const r = await client.models.Plano.get({chave: k}, {authMode: "userPool"}); if (r.data && plnK === k) { plnD = js(r.data.dados) || {}; plnRender(); } plnStatus("Tudo é salvo sozinho na nuvem, só para você."); }
+  catch (e) { console.error(e); plnStatus("Sem conexão agora: mostrando o que está neste aparelho."); } }
+$("#mpG").addEventListener("click", e => { const b = e.target.closest("[data-plano]"); if (b) abrirPlano(b.dataset.plano); });
+$("#plnBack").addEventListener("click", () => { if (tPln) { clearTimeout(tPln); plnSalvar(); } plnK = null; show("vPainel"); });
+$("#plnF").addEventListener("input", e => { const t = e.target;
+  if (t.dataset.pk) { plnD[t.dataset.pk] = t.value; grow(t); }
+  else if (t.dataset.rk) { plnD[PLANOS[plnK].r.k][+t.dataset.ri][t.dataset.rk] = t.value; }
+  plnMudou(); });
+$("#plnF").addEventListener("click", e => { const P = PLANOS[plnK]; if (!P || !P.r) return;
+  if (e.target.id === "plnAdd") { plnD[P.r.k].push({}); plnRender(); const L = document.querySelectorAll("#plnR .rw"); const u = L[L.length - 1]; if (u) u.querySelector("input").focus(); }
+  const rm = e.target.closest("[data-rm]"); if (rm) { plnD[P.r.k].splice(+rm.dataset.rm, 1); plnRender(); plnMudou(); } });
+swipe($("#vPlano"), dir => { if (dir < 0) $("#plnBack").click(); });
