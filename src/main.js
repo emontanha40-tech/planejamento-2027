@@ -759,7 +759,7 @@ $("#pAgBtn").addEventListener("click", abrirAgenda);
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["mp", "alvo", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+for (const k of ["mp", "alvo", "mig", "iga", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   if ($("#" + k + "N")) $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
@@ -993,3 +993,77 @@ async function alCarregar() { if (alCarregado) return; alCarregado = true;
   LS.set("pe27plano:alvo", alD); alCalc(); clearTimeout(tAl); alSt("Salvando…"); tAl = setTimeout(alSalvar, 700); }));
 $("#alvoBtn").addEventListener("click", alCarregar);
 alPreencher();
+
+/* ===== Igrejas ANP e Minhas Igrejas (base: Agenda ANP 2026; contatos editáveis, salvos na nuvem, modelo Plano) ===== */
+const MEU_DIST = "Ivaiporã";
+const DEPTAIS = [["Walter Teixeira", "Presidente"], ["Wesley Reis", "Secretário e SVA"], ["Ronei Pereira", "Tesoureiro"], ["Edinaldo Juarez", "Ministerial e Min. da Família"], ["Antônio Carrafa", "Evangelismo e Missão Global"], ["Allysson Santiago", "Publicações e Espírito de Profecia"], ["Cláudia Graepp", "Min. da Criança e do Adolescente"], ["Ewert Guzman", "Mordomia Cristã e Min. da Saúde"], ["Wellington Graepp", "Min. Pessoal, Escola Sabatina e ASA"], ["Gilmara Lima", "AFAM"], ["Jederson Zukovski", "Jovens, Música, MAP, Comunicação e Universitários"], ["Ludmila Reis", "Recepção e Min. da Mulher"], ["Luiz Fernando", "Desbravadores e Aventureiros"], ["Vanessa Otaviano", "Educação Adventista e Liberdade Religiosa"], ["Antônio C. Maurici", "Coordenador da Novo Tempo"]];
+const PAST0 = {[MEU_DIST]: {n: "Pr. Eduardo Montanha", f: "Pastor distrital"}};
+let igD = LS.get("pe27plano:igrejas") || {}, tIg = 0, igCarregado = false;
+igD.p = igD.p || {}; igD.i = igD.i || {};
+const EMB = '<svg aria-hidden="true"><use href="#emb"/></svg>';
+const SV = {
+  wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>',
+  wz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15.5c-1-1.6-1.5-3.4-1-5.5C4 5.8 8 3.5 12.5 3.5 17.5 3.5 21 7 21 11.5c0 3.6-2.6 6.2-6 6.8"/><circle cx="8" cy="19" r="1.8"/><circle cx="15.5" cy="19" r="1.8"/><path d="M9.8 19h3.9"/></svg>',
+  mp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.3"/></svg>',
+  in: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>'
+};
+const VOLTA = t => `<button type="button" class="igb" data-igv="voltar"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>${esc(t)}</button>`;
+const igIcone = (attr, nome, sub) => `<button type="button" class="dep" ${attr}><span class="i m-ig">${EMB}</span>${esc(nome)}${sub ? `<span class="st">${esc(sub)}</span>` : ""}</button>`;
+const soNum = v => String(v || "").replace(/\D/g, "");
+const linkWa = v => { let n = soNum(v); if (!n) return ""; if (n.length <= 11) n = "55" + n; return "https://wa.me/" + n; };
+const linkIg = v => { const h = String(v || "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/\/.*$/, ""); return h ? "https://instagram.com/" + h : ""; };
+const pastor = (tipo, chave) => { const base = tipo === "dist" ? (PAST0[chave] || {n: "", f: "Pastor distrital"}) : (() => { const x = DEPTAIS.find(z => z[0] === chave) || [chave, ""]; return {n: "Pr. " + x[0], f: x[1]}; })();
+  return Object.assign({}, base, igD.p[tipo + ":" + chave] || {}); };
+function cardPastor(tipo, chave, titulo) { const P = pastor(tipo, chave), k = tipo + ":" + chave, wa = linkWa(P.w);
+  return `<div class="pcd"><span class="lg">${EMB}</span><div><b>${esc(P.n || "Pastor a cadastrar")}</b><span>${esc(P.f || "")}${titulo ? " · " + esc(titulo) : ""}</span>${P.w ? `<span>${esc(P.w)}</span>` : ""}</div></div>
+    ${wa ? `<div class="pcb"><a class="wa" href="${wa}" target="_blank" rel="noopener">${SV.wa}WhatsApp</a></div>` : ""}
+    <details class="ped"><summary>✎ Editar contato</summary>
+      <label>Nome</label><input data-pk="${esc(k)}" data-pc="n" value="${esc(P.n || "")}" placeholder="Pr. Nome Sobrenome">
+      <label>WhatsApp</label><input data-pk="${esc(k)}" data-pc="w" type="tel" inputmode="tel" value="${esc(P.w || "")}" placeholder="(43) 99999-9999">
+      <label>Função</label><input data-pk="${esc(k)}" data-pc="f" value="${esc(P.f || "")}" placeholder="Pastor distrital"></details>`; }
+function cardIgreja(dist, nome) { const L = (DISTRITOS.find(d => d[0] === dist) || [, []])[1], g = L.find(x => x[0] === nome) || [nome, "I", 0], k = dist + "|" + nome, I = igD.i[k] || {};
+  const q = I.e || `Igreja Adventista do Sétimo Dia ${nome}, ${dist}, Paraná`, insta = linkIg(I.g);
+  return `<div class="pcd"><span class="lg">${EMB}</span><div><b>${esc(nome)}</b><span>${g[1] === "G" ? "Grupo" : "Igreja"} · Distrito de ${esc(dist)}${g[2] ? " · " + g[2] + " membros" : ""}</span>${I.g ? `<span>${esc(I.g.startsWith("@") ? I.g : "@" + I.g)}</span>` : ""}</div></div>
+    <div class="pcb"><a class="wz" href="https://waze.com/ul?q=${encodeURIComponent(q)}&navigate=yes" target="_blank" rel="noopener">${SV.wz}Waze</a><a class="mp" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">${SV.mp}Mapa</a>${insta ? `<a class="in" href="${insta}" target="_blank" rel="noopener">${SV.in}Instagram</a>` : ""}</div>
+    <div class="pcv">${I.e ? esc(I.e) : "Localização pela busca do nome da igreja. Para ficar exata, cadastre o endereço."}</div>
+    <details class="ped"><summary>✎ Editar igreja</summary>
+      <label>Instagram</label><input data-ik="${esc(k)}" data-ic="g" value="${esc(I.g || "")}" placeholder="@iasdivaipora" autocapitalize="off">
+      <label>Endereço</label><input data-ik="${esc(k)}" data-ic="e" value="${esc(I.e || "")}" placeholder="Rua, número, bairro, cidade"></details>`; }
+const igPilha = {mig: [], iga: []};
+function igRender(b) { const box = $("#" + b + "V"), st = igPilha[b][igPilha[b].length - 1]; let h = "";
+  if (!st) {
+    if (b === "mig") { const L = (DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1];
+      h = `<p class="sg">Distrito de ${esc(MEU_DIST)} · ${L.length}</p><div class="grid">${L.map((g, i) => igIcone(`style="--n:${i}" data-igr="${esc(MEU_DIST)}|${esc(g[0])}"`, g[0], g[1] === "G" ? "Grupo" : "")).join("")}</div>`; }
+    else h = `<p class="sg">Distritos · ${DISTRITOS.length}</p><div class="grid">${DISTRITOS.map((d, i) => igIcone(`style="--n:${i}" data-igd="${esc(d[0])}"`, d[0], pastor("dist", d[0]).n.replace(/^Pr\.?\s*/, "") || "")).join("")}</div>
+      <p class="sg mt">Departamentais · ${DEPTAIS.length}</p><div class="grid">${DEPTAIS.map((x, i) => igIcone(`style="--n:${i}" data-igp="${esc(x[0])}"`, pastor("dep", x[0]).n.replace(/^Pr\.?\s*/, ""), x[1].split(/[,e] /)[0])).join("")}</div>`;
+  } else if (st.v === "dist") { const L = (DISTRITOS.find(d => d[0] === st.d) || [, []])[1];
+    h = VOLTA("Distritos") + cardPastor("dist", st.d, "Distrito de " + st.d) + `<p class="sg mt">Igrejas do distrito · ${L.length}</p><div class="grid">${L.map((g, i) => igIcone(`style="--n:${i}" data-igr="${esc(st.d)}|${esc(g[0])}"`, g[0], g[1] === "G" ? "Grupo" : "")).join("")}</div>`; }
+  else if (st.v === "dep") h = VOLTA("Departamentais") + cardPastor("dep", st.p, "");
+  else if (st.v === "igreja") { const ant = igPilha[b][igPilha[b].length - 2]; h = VOLTA(ant ? "Distrito de " + ant.d : "Minhas Igrejas") + cardIgreja(st.d, st.n); }
+  box.innerHTML = `<div class="igv">${h}</div>`; }
+async function igSalvar() {
+  try { const ent = {chave: "igrejas", dados: JSON.stringify(igD), atualizadoEm: new Date().toISOString()};
+    let r = await client.models.Plano.update(ent, {authMode: "userPool"});
+    if (!r.data) r = await client.models.Plano.create(ent, {authMode: "userPool"});
+    if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+  } catch (e) { console.error(e); } }
+async function igCarregar() { if (igCarregado) return; igCarregado = true;
+  try { const r = await client.models.Plano.get({chave: "igrejas"}, {authMode: "userPool"});
+    if (r.data) { igD = js(r.data.dados) || {}; igD.p = igD.p || {}; igD.i = igD.i || {}; LS.set("pe27plano:igrejas", igD); ["mig", "iga"].forEach(b => { if (!document.activeElement || !document.activeElement.closest("#" + b + "V")) igRender(b); }); } }
+  catch (e) { console.error(e); igCarregado = false; } }
+for (const b of ["mig", "iga"]) {
+  igRender(b);
+  $("#" + b + "Btn").addEventListener("click", igCarregar);
+  $("#" + b + "V").addEventListener("click", e => { const t = e.target.closest("[data-igd],[data-igp],[data-igr],[data-igv]"); if (!t) return; const P = igPilha[b];
+    if (t.dataset.igv) P.pop();
+    else if (t.dataset.igd) P.push({v: "dist", d: t.dataset.igd});
+    else if (t.dataset.igp) P.push({v: "dep", p: t.dataset.igp});
+    else { const [d, n] = t.dataset.igr.split("|"); P.push({v: "igreja", d, n}); }
+    igRender(b); const sec = $("#" + b + "Sec"); if (sec.getBoundingClientRect().top < 0) sec.scrollIntoView({behavior: "smooth", block: "start"}); });
+  $("#" + b + "V").addEventListener("input", e => { const t = e.target;
+    if (t.dataset.pk) (igD.p[t.dataset.pk] = igD.p[t.dataset.pk] || {})[t.dataset.pc] = t.value.trim();
+    else if (t.dataset.ik) (igD.i[t.dataset.ik] = igD.i[t.dataset.ik] || {})[t.dataset.ic] = t.value.trim();
+    else return;
+    LS.set("pe27plano:igrejas", igD); clearTimeout(tIg); tIg = setTimeout(igSalvar, 700); });
+  $("#" + b + "V").addEventListener("change", e => { if (e.target.dataset.pk || e.target.dataset.ik) { const ab = true; igRender(b); const d = $("#" + b + "V details.ped"); if (d && ab) d.open = true; } });
+}

@@ -484,6 +484,26 @@ html{overflow-x:hidden}body{overflow-x:clip;position:relative;width:100%}
 .pln .rw input.w{grid-column:1/-1}.pln .rw .rm{position:absolute;right:6px;top:-10px;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--mute);font:700 15px/1 Archivo,sans-serif}
 .pln .addr{width:100%;height:44px;border:1.5px dashed var(--line);border-radius:12px;background:none;color:var(--blue);font:700 14px Archivo,sans-serif}
 #plnS.ok{color:#0f9b84}
+/* Igrejas ANP / Minhas Igrejas */
+.igv .igb{display:inline-flex;align-items:center;gap:4px;border:0;background:none;padding:0 0 12px;font:700 14px Archivo,sans-serif;color:var(--blue);cursor:pointer}
+.igv .igb svg{width:18px;height:18px}
+.igv .dep .i.m-ig{animation:none}
+.igv .sg+.grid{margin-bottom:18px}
+.pcd{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--tint)}
+.pcd .lg{width:58px;height:58px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;flex:none;overflow:hidden}
+.pcd .lg svg{width:100%;height:100%;fill:#123261}
+.pcd b{display:block;font:16px "Archivo Black",sans-serif;color:var(--blue);line-height:1.2}
+.pcd span{display:block;font-size:13px;color:var(--mute);margin-top:3px}
+.pcb{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:10px}
+.pcb a{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:12px;background:var(--blue);color:#fff;font:700 14px Archivo,sans-serif;text-decoration:none}
+.pcb a.wz{background:#33ccff;color:#0b2540}.pcb a.mp{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}.pcb a.wa{background:#1f9d55}
+.pcb a.in{background:linear-gradient(45deg,#f9a03f,#d62976 55%,#7a3ff2)}
+.pcb a svg{width:18px;height:18px}
+.pcv{font-size:12.5px;color:var(--mute);margin:8px 2px 0}
+.ped{margin-top:10px}.ped summary{font:700 13px Archivo,sans-serif;color:var(--mute);cursor:pointer;list-style:none;padding:6px 2px}.ped summary::-webkit-details-marker{display:none}
+.ped label{display:block;font:800 10.5px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:10px 0 5px}
+.ped input{width:100%;height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink);position:static;opacity:1}
+.igv .sg.mt{margin-top:18px}
 /* Meu Alvo (bloco rápido no painel) */
 .alr{font:800 13px Archivo,sans-serif;color:var(--blue);white-space:nowrap}
 .alvo .alg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -744,6 +764,8 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
         <div class="als"><span>Estudos sugeridos</span><b id="alS">0</b><i><em id="alP"></em></i><small id="alI">Digite o alvo de batismo</small></div>
         <p class="hint alh"><b>Regra 4 para 1:</b> a cada 4 estudos bíblicos, 1 batismo. <span id="alSt"></span></p>
       </div></section>
+    <section class="card fer" id="migSec"><button type="button" class="agcard" id="migBtn" aria-expanded="false" aria-controls="migG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2.5v4M10 4.5h4"/><path d="M5 21V11l7-4.5 7 4.5v10"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21"/><path d="M3 21h18"/></svg></span><span class="agt"><b>Minhas Igrejas</b></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="migG" hidden><div id="migV"></div></div></section>
+    <section class="card fer" id="igaSec"><button type="button" class="agcard" id="igaBtn" aria-expanded="false" aria-controls="igaG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></span><span class="agt"><b>Igrejas ANP</b></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="igaG" hidden><div id="igaV"></div></div></section>
     <section class="card fer" id="admSec"><button type="button" class="agcard" id="admBtn" aria-expanded="false" aria-controls="admG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M5 20.5V10l7-5 7 5v10.5"/><path d="M9.5 20.5v-5h5v5"/></svg></span><span class="agt"><b>Administração</b><small id="admN">Carregando…</small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="admG" hidden><div class="grid" id="pGridA"></div></div></section>
     <section class="card fer" id="depSec"><button type="button" class="agcard" id="depBtn" aria-expanded="false" aria-controls="depG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.6-.4 4.6 1.4 5 4.2"/></svg></span><span class="agt"><b>Departamentos</b><small id="depN">Carregando…</small></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="feg dg" id="depG" hidden><div class="grid" id="pGrid"></div><div id="pTop" hidden><div class="sg">Prioridades mais pedidas</div><div class="bars" id="pBars"></div></div></div></section>
     <section class="card" id="pDet" hidden><div class="step"><b>›</b> <span id="pDetT"></span></div>
