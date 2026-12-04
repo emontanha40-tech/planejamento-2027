@@ -4,6 +4,7 @@ import { uploadData, getUrl, remove } from "aws-amplify/storage";
 import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword, resendSignUpCode, sendUserAttributeVerificationCode, confirmUserAttribute, fetchUserAttributes } from "aws-amplify/auth";
 import outputs from "../amplify_outputs.json";
 import { DISTRITOS } from "./distritos.js";
+import { ITIN_ANP } from "./itinerarios.js";
 
 Amplify.configure(outputs);
 const client = generateClient();
@@ -763,7 +764,7 @@ function blocos(s, r) {
 async function detalhe(id) {
   const d = D.find(x => x[0] === id), r = PR[id]; pSel = id; $("#pDet").hidden = false;
   $("#pDetT").textContent = d ? d[2] : id;
-  $("#pConv").hidden = !!r; if (!r) convite(id);
+  liderCard(id); $("#pConv").hidden = !!r; if (!r) convite(id);
   if (!r) { $("#pDetM").textContent = "Ainda sem resposta." + (LIDER[id] ? " Líder: " + LIDER[id] + "." : ""); $("#pDetX").innerHTML = ""; $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = true; return; }
   $("#pPdf").hidden = $("#pCopy").hidden = $("#pDel").hidden = false;
   const q = new Date(r.enviadoEm || r.createdAt), s = js(r.dados) || {};
@@ -1713,3 +1714,20 @@ document.addEventListener("touchend", aFim);
 document.addEventListener("mousedown", e => { const fe = e.target.closest && e.target.closest("#pBlocos .fe"); if (EST && fe && gSel && gSel.contains(fe)) { e.stopPropagation(); aInicio(fe, e.clientX, e.clientY); } }, true);
 document.addEventListener("mousemove", e => { if (aArr || aT) aMove(e.clientX, e.clientY, e); });
 document.addEventListener("mouseup", aFim);
+
+/* ===== Líderes (Administração e Departamentos): foto, função, WhatsApp e itinerário ANP do 1º semestre, cruzado com o distrito ===== */
+const normL = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+const lidItin = nome => { const n = normL(nome); return ITIN_ANP.find(x => normL(x[0]) === n || normL(x[0]).split(" ").slice(0, 2).join(" ") === n.split(" ").slice(0, 2).join(" ")) || null; };
+const NOSSAS = () => ((DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1]).map(g => normL(g[0])).concat([normL(MEU_DIST)]);
+const ehNosso = it => { const t = normL(it[1] + " " + it[2]); return NOSSAS().some(n => n.length > 3 && t.includes(n)); };
+function liderCard(id) { let box = $("#pLid"); if (!box) { box = document.createElement("div"); box.id = "pLid"; $("#pDetM").before(box); }
+  const nome = LIDER[id], it = nome && lidItin(nome); if (!nome) { box.innerHTML = ""; return; }
+  const foto = FOTOS[nome] || (it && FOTOS[it[0]]), tel = (CV(id).tel || "").replace(/\D/g, ""), wa = tel ? "https://wa.me/" + (tel.length <= 11 ? "55" + tel : tel) + "?text=" + encodeURIComponent(`Olá, ${nome.split(" ")[0]}! Aqui é o Pr. Eduardo Montanha, do Distrito de ${MEU_DIST}.`) : "";
+  const vis = it ? it[2].filter(ehNosso) : [], hoje = new Date().toISOString().slice(0, 10), prox = it ? it[2].filter(x => x[0] >= hoje && x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1])).slice(0, 3) : [];
+  box.innerHTML = `<div class="ldc">${foto ? `<img src="${foto}" alt="">` : `<span class="ldc-i">${esc(nome[0])}</span>`}<div><b>${esc(nome)}</b><span>${esc(it ? it[1] : "")}</span></div>
+      ${wa ? `<a class="ldc-wa" href="${wa}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></a>` : `<button type="button" class="ldc-wa off" data-ldtel="${esc(id)}" aria-label="Cadastrar WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></button>`}</div>
+    ${vis.length ? `<div class="ldv"><b>No seu distrito</b>${vis.map(x => `<span>${x[0].slice(8)}/${x[0].slice(5, 7)} · ${esc(x[2] || x[1])}</span>`).join("")}</div>` : ""}
+    ${it ? `<details class="ldi"><summary>Itinerário 1º semestre <small>${prox.length ? "próximo: " + prox[0][0].slice(8) + "/" + prox[0][0].slice(5, 7) + " · " + esc(prox[0][1]) : it[2].length + " sábados"}</small></summary>
+      ${[0, 1, 2, 3, 4, 5].map(m => { const L = it[2].filter(x => +x[0].slice(5, 7) === m + 1); return L.length ? `<p class="ldm">${MESES[m]}</p>${L.map(x => `<div class="ldr${ehNosso(x) ? " nosso" : ""}"><time>${x[0].slice(8)}/${x[0].slice(5, 7)}</time><div><b>${esc(x[1] || "—")}</b>${x[2] ? `<small>${esc(x[2])}${x[3] ? " · " + esc(x[3]) : ""}</small>` : ""}</div></div>`).join("")}` : ""; }).join("")}</details>` : ""}`; }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldtel]"); if (!b) return; const id = b.dataset.ldtel, v = prompt("WhatsApp do líder (com DDD):", CV(id).tel || ""); if (v === null) return;
+  LS.set("pe27cv:" + id, Object.assign(CV(id), {tel: v.trim()})); liderCard(id); });
