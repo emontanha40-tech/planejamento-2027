@@ -15,6 +15,10 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/assets/simbolo-iasd.svg">
 <link rel="manifest" href="/manifest.webmanifest">
+<script>/* Ambiente do Desenvolvedor: ícone próprio na tela de início, abrindo direto em #dev */
+if (location.hash === "#dev") { document.querySelector('link[rel="manifest"]').href = "/manifest-dev.webmanifest";
+  const t = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (t) t.content = "Dev 2027";
+  else { const m = document.createElement("meta"); m.name = "apple-mobile-web-app-title"; m.content = "Dev 2027"; document.head.append(m); } }</script>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
