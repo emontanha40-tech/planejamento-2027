@@ -1047,7 +1047,7 @@ async function alCarregar() { if (alCarregado) return; alCarregado = true;
   try { const r = await client.models.Plano.get({chave: "alvo"}, {authMode: "userPool"}); if (r.data) { alD = js(r.data.dados) || {}; LS.set("pe27plano:alvo", alD); alPreencher(); } }
   catch (e) { console.error(e); alCarregado = false; } }
 ["alB", "alE"].forEach(id => $("#" + id).addEventListener("input", e => {
-  alD[id === "alB" ? "batismo" : "estudos"] = e.target.value === "" ? "" : alNum(e.target.value);
+  alD[id === "alB" ? "batismo" : "estudos"] = e.target.value === "" ? "" : alNum(e.target.value); if (id === "alE") alD.estudosFonte = "manual";
   LS.set("pe27plano:alvo", alD); alCalc(); clearTimeout(tAl); alSt("Salvando…"); tAl = setTimeout(alSalvar, 700); }));
 $("#alvoBtn").addEventListener("click", alCarregar);
 alPreencher();
@@ -1537,7 +1537,7 @@ async function visCarregar() { if (visCarregado || !ACEITE) return; visCarregado
 function visRender() { const box = $("#visV"); if (!box) return; $("#visR").textContent = ACEITE && VISITAS.length ? String(VISITAS.length) : "";
   if (!ACEITE) { box.innerHTML = `<div class="trava">🔒 Para abrir suas visitas, valide seu acesso no bloco <b>Validação de login</b>. É rápido: aceite o termo e confirme o código do e-mail.</div>`; return; }
   const igs = ((DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1]).map(g => g[0]);
-  box.innerHTML = `${SISTEMAS.length ? `<p class="sg">Sistemas oficiais · entre com o seu login</p><div class="sis">${SISTEMAS.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><i>${esc((x.nome || "?").slice(0, 2).toUpperCase())}</i>${esc(x.nome)}</a>`).join("")}</div>` : ""}
+  box.innerHTML = cruzHTML() + `${SISTEMAS.length ? `<p class="sg">Sistemas oficiais · entre com o seu login</p><div class="sis">${SISTEMAS.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><i>${esc((x.nome || "?").slice(0, 2).toUpperCase())}</i>${esc(x.nome)}</a>`).join("")}</div>` : ""}
     <p class="sg">Registrar visita</p><form class="vf" id="visF"><input class="w" id="vfP" placeholder="Pessoa ou família" required><select id="vfI"><option value="">Igreja</option>${igs.map(n => `<option>${esc(n)}</option>`).join("")}</select><input id="vfD" type="date" value="${new Date().toISOString().slice(0, 10)}"><select id="vfT" class="w">${TIPOS_V.map(t => `<option>${t}</option>`).join("")}</select><input class="w" id="vfO" placeholder="Observação (opcional)"><button type="submit" class="send w" style="margin-top:2px">Salvar visita</button></form>
     <div class="imp"><label><input type="file" id="visImp" accept=".csv,text/csv,text/plain" hidden>Importar relatório (CSV)</label></div><p class="hint">Exportou do ACMS? Salve como CSV com colunas: pessoa; igreja; data; tipo. Fica só na sua conta.</p>
     <div class="vl">${VISITAS.slice(0, 60).map(v => { const d = v.data ? new Date(v.data + "T12:00:00") : null; return `<div class="vi"><time>${d ? `<span>${d.getDate()}</span>${MESES_C[d.getMonth()]}` : "—"}</time><div><b>${esc(v.pessoa)}</b><small>${esc([v.tipo, v.igreja, v.obs].filter(Boolean).join(" · "))}</small></div><button type="button" data-vx="${esc(v.id)}" aria-label="Apagar">×</button></div>`; }).join("") || `<p class="hint">Nenhuma visita ainda.</p>`}</div>`; }
@@ -1621,3 +1621,48 @@ if (DEV) setTimeout(() => { const inst = navigator.standalone === true || matchM
   const m = document.createElement("div"); m.style.cssText = "position:fixed;left:0;top:0;height:env(safe-area-inset-top);width:1px;visibility:hidden"; document.body.append(m);
   const topo = m.getBoundingClientRect().height; m.remove();
   const ok = inst && topo > 0; toastApp(!inst ? "Diagnóstico: aberto no Safari (tela infinita só no ícone)" : ok ? "Diagnóstico: tela infinita ATIVA ✓" : "Diagnóstico: tela infinita INATIVA · apague e adicione o ícone de novo"); }, 5200);
+
+/* ===== Motor de cruzamento (regras 1, 2 e 7) — dados lidos pelo agente dos sistemas oficiais, só na conta do dono ===== */
+let CRUZ = [], RODADAS = [], cruzCarregado = false, COFRE = {conectado: false};
+const hojeISO = () => new Date().toISOString().slice(0, 10);
+const normN = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+const REGRAS = {
+  /* 1 · Alvo × estudos: estudos bíblicos ativos lidos do ACMS alimentam o Meu Alvo */
+  estudos() { return CRUZ.filter(c => c.tipo === "estudo").length; },
+  /* 2 · Interessados sem visita há 30 dias (cruza com Minhas visitas) */
+  semVisita() { const lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const visitados = new Set(VISITAS.filter(v => (v.data || "") >= lim).map(v => normN(v.pessoa)));
+    return CRUZ.filter(c => c.tipo === "interessado" && !visitados.has(normN(c.nome))); },
+  /* 7 · Aniversariantes dos próximos 7 dias */
+  aniversariantes() { const h = new Date(); const dias = [...Array(7)].map((_, i) => { const d = new Date(h.getFullYear(), h.getMonth(), h.getDate() + i); return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+    return CRUZ.filter(c => c.tipo === "membro" && c.data && dias.includes(c.data.slice(5))).sort((a, z) => dias.indexOf(a.data.slice(5)) - dias.indexOf(z.data.slice(5))); }
+};
+async function cruzCarregar() { if (cruzCarregado || !ACEITE || !client.models.Cruzamento) return; cruzCarregado = true;
+  try { const [c, r] = await Promise.all([client.models.Cruzamento.list({authMode: "userPool", limit: 5000}), client.models.Rodada.list({authMode: "userPool", limit: 200})]);
+    CRUZ = c.data || []; RODADAS = (r.data || []).sort((a, z) => (z.em || "").localeCompare(a.em || ""));
+    if (client.queries.cofreSistemas) { const q = await client.queries.cofreSistemas({acao: "status"}, {authMode: "userPool"}); COFRE = js(q.data) || COFRE; }
+  } catch (e) { console.error(e); cruzCarregado = false; }
+  cruzAlvo(); visRender(); }
+/* Regra 1 aplicada: o Meu Alvo recebe os estudos do ACMS (o pastor ainda pode corrigir à mão) */
+function cruzAlvo() { const n = REGRAS.estudos(); if (!n || typeof alD === "undefined") return; if (alD.estudosFonte !== "manual") { alD.estudos = n; alD.estudosFonte = "acms"; alPreencher(); } }
+function cruzHTML() { if (!ACEITE) return "";
+  const ult = RODADAS[0], sem = REGRAS.semVisita(), ani = REGRAS.aniversariantes(), est = REGRAS.estudos();
+  const cofre = COFRE.conectado
+    ? `<div class="cz-ok"><b>Sistemas conectados</b><span>Rodada automática todo dia às 5h${ult ? ` · última: ${dtBR(ult.em)} (${esc(ult.status || "")})` : " · aguardando a primeira rodada"}</span><button type="button" data-cz="desc">Desconectar</button></div>`
+    : `<form class="cz-con" id="czF"><p class="sg">Conectar sistemas oficiais</p><p class="hint">O agente entra no ACMS, 7Mount e Minha ES com o seu acesso, todo dia às 5h, lê só o necessário e cruza nos seus blocos. A senha fica no cofre criptografado; ninguém vê.</p>
+        <input id="czE" type="email" inputmode="email" placeholder="seunome@adventistas.org" autocomplete="off"><input id="czS" type="password" placeholder="Senha dos sistemas" autocomplete="off"><button type="submit" class="send">Conectar e ativar automação</button><p class="hint" id="czM"></p></form>`;
+  return `<div class="cz">${cofre}
+    <div class="cz-g"><div class="cz-c"><small>Estudos (ACMS)</small><b>${est || "—"}</b><span>alimenta o Meu Alvo</span></div><div class="cz-c ${sem.length ? "al" : ""}"><small>Sem visita 30 dias</small><b>${CRUZ.length ? sem.length : "—"}</b><span>interessados</span></div><div class="cz-c"><small>Aniversários</small><b>${CRUZ.length ? ani.length : "—"}</b><span>próximos 7 dias</span></div></div>
+    ${sem.length ? `<p class="sg">Precisam de visita</p>${sem.slice(0, 20).map(c => `<div class="vi"><time>!</time><div><b>${esc(c.nome)}</b><small>${esc(c.igreja || "")} · interessado</small></div><button type="button" data-czv="${esc(c.nome)}|${esc(c.igreja || "")}" aria-label="Registrar visita">＋</button></div>`).join("")}` : ""}
+    ${ani.length ? `<p class="sg">Aniversariantes</p>${ani.slice(0, 20).map(c => `<div class="vi"><time><span>${+c.data.slice(8)}</span>${MESES_C[+c.data.slice(5, 7) - 1]}</time><div><b>${esc(c.nome)}</b><small>${esc(c.igreja || "")}</small></div><span></span></div>`).join("")}` : ""}</div>`; }
+$("#visV").addEventListener("submit", async e => { if (e.target.id !== "czF") return; e.preventDefault(); const m = $("#czM"), em = $("#czE").value.trim(), sn = $("#czS").value;
+  if (!/@adventistas\.org$/i.test(em)) return m.textContent = "Use o e-mail @adventistas.org."; if (!sn) return m.textContent = "Digite a senha.";
+  m.textContent = "Guardando no cofre…";
+  try { if (!client.queries.cofreSistemas) throw new Error("ainda instalando na AWS"); const r = await client.queries.cofreSistemas({acao: "salvar", email: em, senha: sn, hora: "05:00"}, {authMode: "userPool"});
+    if (r.errors && r.errors.length) throw new Error(r.errors[0].message); COFRE = js(r.data) || {conectado: true}; $("#czS").value = ""; visRender(); toastApp("Automação ativada · primeira rodada às 5h"); }
+  catch (x) { console.error(x); m.textContent = "Não foi possível: " + (x.message || "tente de novo"); } }, true);
+$("#visV").addEventListener("click", async e => { const t = e.target.closest("[data-cz],[data-czv]"); if (!t) return; e.stopPropagation();
+  if (t.dataset.cz === "desc") { if (!confirm("Desconectar os sistemas? A senha é apagada do cofre e a automação desliga.")) return;
+    try { await client.queries.cofreSistemas({acao: "apagar"}, {authMode: "userPool"}); COFRE = {conectado: false}; visRender(); toastApp("Sistemas desconectados"); } catch (x) { console.error(x); } }
+  else if (t.dataset.czv) { const [n, ig] = t.dataset.czv.split("|"); $("#vfP").value = n; if (ig) $("#vfI").value = ig; $("#vfP").scrollIntoView({behavior: "smooth", block: "center"}); } }, true);
+$("#visBtn").addEventListener("click", () => cruzCarregar());

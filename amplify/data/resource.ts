@@ -1,4 +1,5 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
+import { cofreSistemas } from '../functions/cofre-sistemas/resource';
 
 /**
  * Respostas dos departamentos.
@@ -76,6 +77,23 @@ const schema = a.schema({
     .model({ chave: a.string().required(), dados: a.json(), atualizadoEm: a.datetime() })
     .identifier(['chave'])
     .authorization((allow) => [allow.group('RCA'), allow.authenticated().to(['read'])]),
+  /** Dados lidos dos sistemas oficiais pelo agente (só o necessário para as regras). Só o dono lê. */
+  Cruzamento: a
+    .model({ fonte: a.string().required(), tipo: a.string().required(), nome: a.string(), igreja: a.string(), data: a.date(), extra: a.json(), lidoEm: a.datetime() })
+    .authorization((allow) => [allow.owner()]),
+
+  /** Registro de cada rodada do agente (data, sistemas, o que mudou, erros). Só o dono lê. */
+  Rodada: a
+    .model({ em: a.datetime().required(), status: a.string(), resumo: a.string(), detalhe: a.json() })
+    .authorization((allow) => [allow.owner()]),
+
+  /** Cofre: guardar/apagar a senha dos sistemas oficiais (nunca devolve a senha). Só o pastor (ADMIN). */
+  cofreSistemas: a
+    .query()
+    .arguments({ acao: a.string().required(), email: a.string(), senha: a.string(), hora: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.group('ADMIN')])
+    .handler(a.handler.function(cofreSistemas)),
 });
 
 export type Schema = ClientSchema<typeof schema>;
