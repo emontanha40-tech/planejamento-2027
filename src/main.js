@@ -909,15 +909,18 @@ function itGerar(D0) {
   Object.entries(D0.ajustes || {}).forEach(([s0, a]) => { if (!out[s0]) return; if (a.ig !== undefined) { out[s0].ig = a.ig; const g = igs.find(x => x.n === a.ig); out[s0].h = g ? g[out[s0].k] : ""; delete out[s0].bloq; } if (a.nota !== undefined) out[s0].nota = a.nota; });
   return {out, ev};
 }
+const itAbertos = new Set();
+const itDatas = (out, m, dias) => Object.keys(out).filter(k => +k.slice(5, 7) - 1 === m && !out[k].bloq && (dias || ["sab", "qua", "dom"]).includes(out[k].k)).sort();
 function itRender() {
   const D0 = plnD; D0.dist = D0.dist || "Ivaiporã"; if (!D0.igs || !D0.igs.length) D0.igs = itBase(D0.dist); D0.per = D0.per || "T1"; D0.ajustes = D0.ajustes || {}; D0.ferias = D0.ferias || {};
   const per = PERIODOS.find(p => p[0] === D0.per), {out, ev} = itGerar(D0);
   const opts = sel => `<option value="">Livre / fora do distrito</option>` + D0.igs.map(g => `<option${g.n === sel ? " selected" : ""}>${esc(g.n)}</option>`).join("");
+  D0.dias = D0.dias && D0.dias.length ? D0.dias : ["sab", "qua", "dom"];
   let meses = "";
   for (let m = per[2]; m <= per[3]; m++) {
-    const L = Object.keys(out).filter(k => +k.slice(5, 7) - 1 === m).sort();
-    meses += `<div class="itm"><h4>${MESES[m]}</h4>` + L.map(k => { const o = out[k], dia = DIAS.find(x => x[0] === o.k)[1].slice(0, 3);
-      return `<div class="itr${o.bloq ? " bl" : ""}"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span>${o.bloq ? `<span class="itb">${esc(o.bloq)}</span>` : `<select data-itd="${k}" aria-label="Igreja em ${k}">${opts(o.ig)}</select><span class="ith">${hm(o.h)}</span>`}${!o.bloq && (ev[k] || []).length ? `<small class="ite">${esc(ev[k].slice(0, 2).join(" · "))}</small>` : ""}</div>`; }).join("") + `</div>`;
+    const L = itDatas(out, m, D0.dias);
+    meses += `<details class="itm"${itAbertos.has(m) ? " open" : ""} data-itm="${m}"><summary><b>${MESES[m]}</b><small>${L.length} atendimento${L.length === 1 ? "" : "s"}</small><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>` + L.map(k => { const o = out[k], dia = DIAS.find(x => x[0] === o.k)[1].slice(0, 3);
+      return `<div class="itr"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span><select data-itd="${k}" aria-label="Igreja em ${k}">${opts(o.ig)}</select><span class="ith">${hm(o.h)}</span></div>`; }).join("") + `</details>`;
   }
   $("#plnF").innerHTML = `
     <div class="pf"><label for="itDist">Distrito</label><select id="itDist" class="its">${DISTRITOS.map(d => `<option${d[0] === D0.dist ? " selected" : ""}>${esc(d[0])}</option>`).join("")}</select></div>
@@ -928,13 +931,14 @@ function itRender() {
     </details>
     <div class="pf itf"><label>Férias pastorais</label><div><input type="date" id="itFe1" value="${D0.ferias.de || ""}" aria-label="Início das férias"><input type="date" id="itFe2" value="${D0.ferias.ate || ""}" aria-label="Fim das férias"></div></div>
     <div class="itp" role="tablist">${PERIODOS.map(p => `<button type="button" data-itp="${p[0]}" aria-pressed="${p[0] === D0.per}">${p[1]}</button>`).join("")}</div>
+    <div class="itdf" role="group" aria-label="Dias de culto">${DIAS.map(([k, l]) => `<button type="button" data-itdia="${k}" aria-pressed="${D0.dias.includes(k)}">${l}</button>`).join("")}</div>
     ${meses}
     <div class="row-b itx"><button type="button" class="send" id="itPdf">Gerar PDF do itinerário</button><button type="button" class="ghost" id="itWa">Enviar no WhatsApp</button></div>
-    <p class="hint">Regra ANP: cada igreja organizada recebe 1 sábado, 1 quarta e 1 domingo por mês; as demais datas seguem em rodízio com os grupos. Toque na igreja de um dia para trocar.</p>`;
+    <p class="hint">Regra ANP: cada igreja organizada recebe 1 sábado, 1 quarta e 1 domingo por mês; as vagas restantes vão para os grupos em rodízio. Toque na igreja de um dia para trocar.</p>`;
 }
 function itTexto() { const D0 = plnD, per = PERIODOS.find(p => p[0] === D0.per), {out} = itGerar(D0), L = [`*ITINERÁRIO PASTORAL · ${per[1].toUpperCase()} ${ANO_IT}*`, `Pr. Eduardo Montanha · Distrito de ${D0.dist}`, ""];
   for (let m = per[2]; m <= per[3]; m++) { L.push(`*${MESES[m].toUpperCase()}*`);
-    Object.keys(out).filter(k => +k.slice(5, 7) - 1 === m).sort().forEach(k => { const o = out[k]; L.push(`${k.slice(8)}/${k.slice(5, 7)} ${DIAS.find(x => x[0] === o.k)[1].slice(0, 3)} · ${o.bloq ? o.bloq : (o.ig || "Livre") + (o.h ? " · " + hm(o.h) : "")}`); }); L.push(""); }
+    itDatas(out, m, D0.dias).forEach(k => { const o = out[k]; L.push(`${k.slice(8)}/${k.slice(5, 7)} ${DIAS.find(x => x[0] === o.k)[1].slice(0, 3)} · ${(o.ig || "Livre") + (o.h ? " · " + hm(o.h) : "")}`); }); L.push(""); }
   return L.join("\n"); }
 function itPdf() { const D0 = plnD, per = PERIODOS.find(p => p[0] === D0.per), {out, ev} = itGerar(D0), nomeP = per[0] === "A" ? `Ano ${ANO_IT}` : `${per[1].replace("tri", "trimestre").replace("sem", "semestre")} ${ANO_IT}`;
   const capa = `<section class="ip ipc"><div class="ipl"><small>ITINERÁRIO PASTORAL</small><h1>${esc(nomeP.toUpperCase())}</h1><p>${MESES[per[2]].toUpperCase()} – ${MESES[per[3]].toUpperCase()} ${ANO_IT}</p><i></i><div class="ipa"><b>Pr. Eduardo Montanha</b><span>Distrito de ${esc(D0.dist)}</span></div></div>
@@ -943,15 +947,16 @@ function itPdf() { const D0 = plnD, per = PERIODOS.find(p => p[0] === D0.per), {
   for (let m = per[2]; m <= per[3]; m++) {
     const d1 = new Date(ANO_IT, m, 1), off = d1.getDay(), nd = new Date(ANO_IT, m + 1, 0).getDate(), sem = Math.ceil((off + nd) / 7); let cel = "";
     for (let i = 0; i < off; i++) cel += `<div class="ipd vz"></div>`;
-    for (let d = 1; d <= nd; d++) { const k = iso(new Date(ANO_IT, m, d)), o = out[k], wd = (off + d - 1) % 7, e = (ev[k] || []).filter(x => !o || x !== o.bloq).slice(0, 2);
-      cel += `<div class="ipd${wd === 0 || wd === 6 ? " fds" : ""}"><b>${d}</b>${o ? (o.bloq ? `<span class="bq">${esc(o.bloq)}</span>` : o.ig ? `<span class="igr">${esc(o.ig)}</span>${o.h ? `<small>${hm(o.h)}</small>` : ""}` : "") : ""}${o && o.nota ? `<small class="nt">${esc(o.nota)}</small>` : ""}${e.map(x => `<em>${esc(x)}</em>`).join("")}</div>`; }
+    for (let d = 1; d <= nd; d++) { const k = iso(new Date(ANO_IT, m, d)), wd = (off + d - 1) % 7, o0 = out[k], o = o0 && !o0.bloq && (D0.dias || ["sab", "qua", "dom"]).includes(o0.k) ? o0 : null, e = [];
+      cel += `<div class="ipd${wd === 0 || wd === 6 ? " fds" : ""}"><b>${d}</b>${o ? (o.ig ? `<span class="igr">${esc(o.ig)}</span>${o.h ? `<small>${hm(o.h)}</small>` : ""}` : "") : ""}${o && o.nota ? `<small class="nt">${esc(o.nota)}</small>` : ""}${e.map(x => `<em>${esc(x)}</em>`).join("")}</div>`; }
     pags += `<section class="ip"><header><h1>${MESES[m].toUpperCase()} ${ANO_IT}</h1><div><b>ITINERÁRIO PASTORAL · ${esc(nomeP.toUpperCase())}</b><span>Pr. Eduardo Montanha · Distrito de ${esc(D0.dist)}</span></div></header>
       <div class="ipg" style="--ch:${(142 / sem).toFixed(1)}mm">${["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"].map((x, i) => `<div class="ipw${i === 0 || i === 6 ? " fds" : ""}">${x}</div>`).join("")}${cel}</div>
-      <footer><span>Igreja e horário do culto · <em>Evento ANP</em></span><span>${MESES[m]} · ${ANO_IT}</span></footer></section>`; }
+      <footer><span>Igreja e horário do culto</span><span>${MESES[m]} · ${ANO_IT}</span></footer></section>`; }
   $("#printArea").innerHTML = `<div class="itpdf">${capa}${pags}</div>`;
   document.body.classList.add("pt", "pit");
   const fim = () => { document.body.classList.remove("pt", "pit"); window.removeEventListener("afterprint", fim); };
   window.addEventListener("afterprint", fim); setTimeout(() => window.print(), 200); }
+$("#plnF").addEventListener("toggle", e => { const d = e.target; if (plnK !== "itinerario" || !d.dataset || d.dataset.itm === undefined) return; d.open ? itAbertos.add(+d.dataset.itm) : itAbertos.delete(+d.dataset.itm); }, true);
 $("#plnF").addEventListener("change", e => { if (plnK !== "itinerario") return; const t = e.target, D0 = plnD;
   if (t.id === "itDist") { D0.dist = t.value; D0.igs = itBase(t.value); D0.ajustes = {}; }
   else if (t.dataset.itd) { D0.ajustes[t.dataset.itd] = Object.assign(D0.ajustes[t.dataset.itd] || {}, {ig: t.value}); }
@@ -961,6 +966,7 @@ $("#plnF").addEventListener("change", e => { if (plnK !== "itinerario") return; 
   const ab = document.querySelector("#plnF details.itc"), aberto = ab && ab.open; itRender(); if (aberto) document.querySelector("#plnF details.itc").open = true; plnMudou(); });
 $("#plnF").addEventListener("click", e => { if (plnK !== "itinerario") return; const t = e.target.closest("button"); if (!t) return; const D0 = plnD;
   if (t.dataset.itp) { D0.per = t.dataset.itp; itRender(); plnMudou(); }
+  else if (t.dataset.itdia) { const k = t.dataset.itdia, L = D0.dias || ["sab", "qua", "dom"]; D0.dias = L.includes(k) ? (L.length > 1 ? L.filter(x => x !== k) : L) : DIAS.map(d => d[0]).filter(x => x === k || L.includes(x)); itRender(); plnMudou(); }
   else if (t.dataset.itt) { const g = D0.igs[+t.dataset.itt]; g.t = g.t === "I" ? "G" : "I"; itRender(); document.querySelector("#plnF details.itc").open = true; plnMudou(); }
   else if (t.id === "itPdf") itPdf();
   else if (t.id === "itWa") window.open("https://wa.me/?text=" + encodeURIComponent(itTexto()), "_blank"); }, true);
