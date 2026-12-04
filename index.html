@@ -801,12 +801,12 @@ html[data-etapa="carregando"] body>*:not(#abertura):not(#entrada):not(script):no
 html[data-etapa="login"] body>*:not(main):not(#abertura):not(#entrada):not(script):not(svg),
 html[data-etapa="login"] main>*:not(#vLock){visibility:hidden}
 html:not([data-etapa="app"]),html:not([data-etapa="app"]) body{background:#0a0420!important}
-#cortina{position:fixed;left:0;right:0;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));z-index:9995;background:#0a0420;opacity:1;transition:opacity .5s ease;pointer-events:none}#cortina.sai{opacity:0}
+#cortina{position:fixed;left:0;right:0;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));z-index:10000;background:#0a0420;opacity:1;transition:opacity .5s ease;pointer-events:none}#cortina.sai,#cortina.nasce{opacity:0}#cortina:not(.sai){transition-duration:.35s}
 @keyframes palcoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 html[data-etapa="carregando"]::after{content:"";position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(255,255,255,.12);border-top-color:#a78bfa;border-right-color:#22d3ee;animation:enGira 1s linear infinite}
 /* Abertura em motion contínuo: funde no login sem arrastar */
 #abertura.funde{transform:none!important;opacity:0;transition:opacity .85s ease .3s;pointer-events:none}
-#abertura.funde .ab-lg{transform:translate(var(--fx,0px),var(--fy,-24vh)) scale(var(--fs,.84));transition:transform 1s cubic-bezier(.65,0,.35,1)}
+#abertura.funde .ab-lg{transform:translate(var(--fx,0px),var(--fy,0px)) scale(var(--fs,1));transition:transform 1s cubic-bezier(.65,0,.35,1)}
 #abertura.funde .ab-sub{opacity:0!important;transition:opacity .3s}
 #abertura.funde .ab-bg{animation-play-state:paused}
 /* Cruzamentos automáticos */

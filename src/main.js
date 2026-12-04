@@ -172,10 +172,13 @@ const Palco = {
   ir(e) { const h = document.documentElement; if (h.dataset.etapa === e) return; const antes = h.dataset.etapa;
     if (e === "app" && antes && antes !== "app") this.cortina(); h.dataset.etapa = e; if (e === "app") window.scrollTo(0, 0); },
   /* Cortina: troca de etapa sem misturar telas. Cobre tudo de roxo-escuro, espera as imagens do carrossel e só então revela o app. */
-  cortina() { let c = document.getElementById("cortina"); if (!c) { c = document.createElement("div"); c.id = "cortina"; document.body.append(c); } c.classList.remove("sai");
+  cortina() { let c = document.getElementById("cortina"); if (!c) { c = document.createElement("div"); c.id = "cortina"; c.className = "nasce"; document.body.append(c); void c.offsetWidth; } c.classList.remove("sai", "nasce");
     const imgs = [...document.querySelectorAll("#pDst img")].slice(0, 4).map(i => i.complete ? Promise.resolve() : (i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
     const abre = () => { c.classList.add("sai"); setTimeout(() => c.remove(), 550); };
-    Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 900))]).then(() => requestAnimationFrame(() => requestAnimationFrame(abre))); },
+    /* só abre quando: a abertura/entrada já saíram por completo, o fundo do app voltou ao normal e o carrossel tem as imagens prontas */
+    const telasSairam = () => new Promise(r => { const t0 = Date.now(), v = () => (!document.getElementById("abertura") && !document.getElementById("entrada") && !document.documentElement.classList.contains("escuro")) || Date.now() - t0 > 2500 ? r() : setTimeout(v, 60); v(); });
+    const fotos = Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 1200))]);
+    Promise.all([telasSairam(), fotos]).then(() => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(abre)), 120)); },
   decidir() { if (document.getElementById("abertura") && !document.getElementById("abertura").classList.contains("sai")) return this.ir("abertura");
     if (document.getElementById("entrada") && !document.getElementById("entrada").classList.contains("sai")) return this.ir("entrada");
     const lk = document.getElementById("vLock"); if (lk && !lk.hidden) return this.ir("login");
