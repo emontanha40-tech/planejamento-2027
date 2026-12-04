@@ -165,7 +165,7 @@ function grid(f = "") {
     || `<p class="empty">Nada encontrado. Use “Outro departamento”.</p>`;
 }
 function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano","vRca"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0);
-  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock" || v === "vRca"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" ? 0 : $(".hero").offsetHeight - 8}); }
+  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock" || v === "vRca"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" || v === "vPainel" || v === "vRca" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
