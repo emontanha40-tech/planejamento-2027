@@ -626,12 +626,14 @@ function destaques() {
   const S = [];
   // Artes oficiais: fixas + as do mês atual e do próximo. Tocar abre o site oficial em outra aba.
   const ART = [
-    {img: "onevoice27.jpg", t: "OneVoice27 · Missão para todos", url: "https://www.adventistas.org/pt/comunicacao/projeto/onevoice27/", fixo: 1, wide: 1},
+    {mo: 1, t: "OneVoice27 · Missão para todos", url: "https://www.adventistas.org/pt/comunicacao/projeto/onevoice27/", fixo: 1},
     {img: "jesus-faz-tudo-novo.jpg", t: "Jesus Faz Tudo Novo · Kit oficial", url: "https://downloads.adventistas.org/pt/comunicacao/materiais-de-divulgacao/arte-oficial-jesus-faz-tudo-novo/", fixo: 1},
     {mes: 0, t: "Missão Calebe 2027", sub: "Janeiro · Ministério Jovem", url: "https://downloads.adventistas.org/pt/ministerio-jovem/materiais-de-divulgacao/missao-calebe-2027-materiais-de-divulgacao/"},
     {img: "10-dias-de-clamor.jpg", mes: 1, t: "10 Dias de Clamor · 18 a 27/02", url: "https://downloads.adventistas.org/pt/ministerio-da-mulher/materiais-de-divulgacao/10-dias-de-clamor-2027/"},
     {img: "semana-santa-2027.jpg", mes: 2, t: "Semana Santa · 20 a 27/03", url: "https://downloads.adventistas.org/pt/kits/kit-semana-santa/"}];
-  ART.filter(a => a.fixo || a.mes === m0 || a.mes === (m0 + 1) % 12).forEach(a => S.push(a.img
+  ART.filter(a => a.fixo || a.mes === m0 || a.mes === (m0 + 1) % 12).forEach(a => S.push(a.mo
+    ? `<a class="ds art mo" href="${a.url}" target="_blank" rel="noopener" aria-label="${esc(a.t)}"><span class="mo-bg" aria-hidden="true"></span><span class="mo-gl" aria-hidden="true"></span><span class="mo-pt" aria-hidden="true">${"<i></i>".repeat(14)}</span><span class="mo-lg" aria-hidden="true"><img class="mo-em" src="/destaques/onevoice/ov-emblema.png" alt="" decoding="async"><img class="mo-ln" src="/destaques/onevoice/ov-linha.png" alt="" decoding="async"><img class="mo-tx" src="/destaques/onevoice/ov-texto.png" alt="" decoding="async"></span><span class="mo-dt">Lançamento <b>|</b> 05 de Setembro</span><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
+    : a.img
     ? `<a class="ds art${a.wide ? " wide" : ""}" href="${a.url}" target="_blank" rel="noopener"><img class="bg" src="/destaques/${a.img}" alt="" aria-hidden="true" decoding="async"${S.length ? ' loading="lazy"' : ""}><img class="fg" src="/destaques/${a.img}" alt="${esc(a.t)}" decoding="async"${S.length ? ' loading="lazy"' : ""}><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
     : card("c0", "cal", `${kick(a.sub ? a.sub.split(" · ")[0] : "Destaque")}<h3>${esc(a.t)}</h3><p class="sub">${esc(a.sub || "")}</p><a class="kitb" href="${a.url}" target="_blank" rel="noopener">Abrir kit oficial</a>`, "Kit oficial")));
   const mes1 = top(doMes(m0), 4);
