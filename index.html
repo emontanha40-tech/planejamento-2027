@@ -26,7 +26,7 @@ if(!AMB[h]){var l=document.createElement("link");l.rel="manifest";l.href="/manif
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planejamento">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -768,6 +768,12 @@ body.np #vLock:not([hidden]){justify-content:center;text-align:center;padding-to
 #vLock .lkf .f+input,#vLock .lkf>div{margin:0}
 /* Botão "Meu painel" fora de todos os ambientes (em teste) */
 #bPainel{display:none!important}
+/* Tela infinita no app instalado: o conteúdo passa por trás da câmera e da barra de status.
+   No painel (cabeçalho branco), uma faixa marinho atrás da hora mantém os ícones brancos legíveis. */
+@media (display-mode: standalone){
+  .top{background:linear-gradient(180deg,#14254a 0,#14254a env(safe-area-inset-top),#fff env(safe-area-inset-top))}
+  html{background:#14254a}
+}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
