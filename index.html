@@ -532,18 +532,6 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
 .ds.mo .cap{z-index:3}
 .ds.mo:not(.on) .mo-bg,.ds.mo:not(.on) .mo-gl,.ds.mo:not(.on) .mo-pt i,.ds.mo:not(.on) .mo-lg img{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.ds.mo *{animation:none!important}.ds.mo .mo-dt{opacity:1}}
-/* Lente de vidro (gota) que acompanha o dedo, como na barra do WhatsApp */
-#lente{position:fixed;left:0;top:0;z-index:60;pointer-events:none;opacity:0;border-radius:22px;
-  background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 42%,rgba(255,255,255,0) 60%,rgba(170,200,255,.10));
-  -webkit-backdrop-filter:saturate(1.7) brightness(1.04);backdrop-filter:saturate(1.7) brightness(1.04);
-  box-shadow:inset 0 1.5px 0 rgba(255,255,255,1),inset 0 0 0 1px rgba(255,255,255,.85),inset 4px 0 6px -2px rgba(255,70,200,.28),inset -4px 0 6px -2px rgba(0,180,255,.30),inset 0 -6px 10px -6px rgba(31,58,110,.18),
-    0 0 0 1px rgba(31,58,110,.12),0 14px 34px -10px rgba(20,37,74,.38),0 2px 6px rgba(20,37,74,.10);
-  transition:transform .34s cubic-bezier(.3,1.35,.45,1),width .34s cubic-bezier(.3,1.35,.45,1),height .34s cubic-bezier(.3,1.35,.45,1),border-radius .3s,opacity .18s;will-change:transform,width,height}
-#lente.on{opacity:1}
-.fe,.fe img,.dep,.agcard{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
-#lente.sai{opacity:0;transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s}
-.lupa{transform:scale(1.045)!important;transition:transform .3s cubic-bezier(.3,1.35,.45,1)!important}
-@media (prefers-reduced-motion:reduce){#lente{display:none}}
 /* Meu Itinerário (gerador) */
 .pln select.its,.itr select{width:100%;height:44px;font:600 16px Archivo,sans-serif;color:var(--ink);background:var(--tint);border:1px solid var(--line);border-radius:12px;padding:0 10px}
 .itc{border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin:0 0 14px}
@@ -597,6 +585,18 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
   .ipd em{font:italic 6.8pt/1.15 Archivo,sans-serif;color:#a8873b}
   .ip footer{position:absolute;left:10mm;right:10mm;bottom:5mm;display:flex;justify-content:space-between;font-size:8pt;color:#8ba4c9}.ip footer em{color:#a8873b}
 }
+/* Itinerário compacto: bateu o olho, entendeu */
+.itp{margin:0 -2px 8px}.itp button{padding:7px 12px;font-size:12.5px}
+.itx2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.itx2 button{height:42px;margin:0;font-size:14px}
+.itc{margin:0 0 6px}.itc summary{padding:9px 0}
+.itm h4{margin:12px 0 2px;font-size:11px}
+.itr{grid-template-columns:50px 1fr auto;gap:6px;padding:3px 0;align-items:center}
+.itr select{height:34px;font:600 15px Archivo,sans-serif;padding:0 8px;border-radius:9px;background:transparent;border-color:transparent;-webkit-appearance:none;appearance:none}
+.itr select:focus{border-color:var(--line);background:var(--tint)}
+.itd{flex-direction:row;gap:4px;align-items:baseline;font-size:9.5px}.itd b{font-size:15px}
+.ith{font-size:12.5px;min-width:40px}
+.ite{grid-column:2/-1;font-size:10.5px;margin:-4px 0 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itr.bl .itb{padding:6px 10px;font-size:12px}
 </style>
 </head>
 <body>

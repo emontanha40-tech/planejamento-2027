@@ -879,38 +879,6 @@ $("#plnF").addEventListener("click", e => { const P = PLANOS[plnK]; if (!P || !P
   const rm = e.target.closest("[data-rm]"); if (rm) { plnD[P.r.k].splice(+rm.dataset.rm, 1); plnRender(); plnMudou(); } });
 swipe($("#vPlano"), dir => { if (dir < 0) $("#plnBack").click(); });
 
-/* ===== Lente de vidro: gota que aparece ao tocar; segurando, desliza entre os itens (como no WhatsApp) ===== */
-(() => {
-  const SEL = ".fe, .dep, .agcard, .pfoot button, .back, .pbtn, .addr";
-  const L = document.createElement("div"); L.id = "lente"; L.setAttribute("aria-hidden", "true"); document.body.append(L);
-  let alvo = null, inicial = null, grupo = null, armado = false, tArm = 0, x0 = 0, y0 = 0, ativo = false;
-  const raio = el => (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 14) + 6;
-  const pos = (el, pop) => { const r = el.getBoundingClientRect(), m = el.matches(".fe") ? 4 : 5;
-    const w = r.width + m * 2, h = r.height + m * 2;
-    L.style.width = w + "px"; L.style.height = h + "px"; L.style.borderRadius = Math.min(raio(el), h / 2) + "px";
-    L.style.transform = `translate3d(${r.left - m}px,${r.top - m}px,0) scale(${pop ? 1.04 : 1})`; };
-  const marca = el => { if (alvo === el) return; if (alvo) alvo.classList.remove("lupa"); alvo = el; if (el) { el.classList.add("lupa"); pos(el, true); } };
-  const fim = solto => { clearTimeout(tArm); if (!ativo) return; ativo = false; L.classList.remove("on"); L.classList.add("sai");
-    const a = alvo; if (alvo) alvo.classList.remove("lupa");
-    if (solto && armado && a && a !== inicial) a.click();
-    alvo = inicial = grupo = null; armado = false; };
-  const comeca = (el, x, y) => { ativo = true; inicial = el; grupo = el.parentElement; x0 = x; y0 = y; armado = false;
-    L.style.transition = "none"; L.classList.remove("sai"); pos(el, false); void L.offsetWidth; L.style.transition = ""; L.classList.add("on"); alvo = null; marca(el);
-    clearTimeout(tArm); tArm = setTimeout(() => { armado = true; }, 230); };
-  const move = (x, y) => { const el = document.elementFromPoint(x, y), it = el && el.closest(SEL); if (it && it.parentElement === grupo) marca(it); };
-  // toque (iPhone)
-  document.addEventListener("touchstart", e => { const el = e.target.closest(SEL); if (!el || e.touches.length > 1) return; const t = e.touches[0]; comeca(el, t.clientX, t.clientY); }, {passive: true});
-  document.addEventListener("touchmove", e => { if (!ativo) return; const t = e.touches[0];
-    if (armado) { e.preventDefault(); move(t.clientX, t.clientY); }
-    else if (Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) > 8) fim(false); }, {passive: false});
-  document.addEventListener("touchend", () => fim(true), {passive: true});
-  document.addEventListener("touchcancel", () => fim(false), {passive: true});
-  // mouse (computador)
-  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; const el = e.target.closest(SEL); if (el) { comeca(el, e.clientX, e.clientY); armado = true; } });
-  document.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && ativo && e.buttons) move(e.clientX, e.clientY); });
-  document.addEventListener("pointerup", e => { if (e.pointerType === "mouse") fim(true); });
-  addEventListener("scroll", () => { if (!armado) fim(false); }, {passive: true, capture: true});
-})();
 
 /* ===== Meu Itinerário: gerador padrão ANP =====
    Regra ANP (teste): cada IGREJA organizada recebe 1 sábado, 1 quarta e 1 domingo por mês.
@@ -951,20 +919,20 @@ function itRender() {
   for (let m = per[2]; m <= per[3]; m++) {
     const L = Object.keys(out).filter(k => +k.slice(5, 7) - 1 === m).sort();
     meses += `<div class="itm"><h4>${MESES[m]}</h4>` + L.map(k => { const o = out[k], dia = DIAS.find(x => x[0] === o.k)[1].slice(0, 3);
-      return `<div class="itr${o.bloq ? " bl" : ""}"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span>${o.bloq ? `<span class="itb">${esc(o.bloq)}</span>` : `<select data-itd="${k}" aria-label="Igreja em ${k}">${opts(o.ig)}</select><span class="ith">${hm(o.h)}</span>`}${!o.bloq && (ev[k] || []).length ? `<small class="ite">${esc(ev[k].slice(0, 2).join(" · "))}</small>` : ""}</div>`; }).join("") + `</div>`;
+      return `<div class="itr${o.bloq ? " bl" : ""}"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span>${o.bloq ? `<span class="itb">${esc(o.bloq)}</span>` : `<select data-itd="${k}" aria-label="Igreja em ${k}">${opts(o.ig)}</select><span class="ith">${hm(o.h)}</span>`}${!o.bloq && (ev[k] || []).length ? `<small class="ite">${esc(ev[k][0])}</small>` : ""}</div>`; }).join("") + `</div>`;
   }
   $("#plnF").innerHTML = `
+    <div class="itp" role="tablist">${PERIODOS.map(p => `<button type="button" data-itp="${p[0]}" aria-pressed="${p[0] === D0.per}">${p[1]}</button>`).join("")}</div>
+    <div class="itx2"><button type="button" class="send" id="itPdf">PDF</button><button type="button" class="ghost" id="itWa">WhatsApp</button></div>
+    <details class="itc"><summary>Configurar <small>${esc(D0.dist)} · ${D0.igs.filter(g => g.t === "I").length} igrejas · ${D0.igs.filter(g => g.t === "G").length} grupos</small></summary>
     <div class="pf"><label for="itDist">Distrito</label><select id="itDist" class="its">${DISTRITOS.map(d => `<option${d[0] === D0.dist ? " selected" : ""}>${esc(d[0])}</option>`).join("")}</select></div>
-    <details class="itc"><summary>Igrejas e horários de culto <small>${D0.igs.filter(g => g.t === "I").length} igrejas · ${D0.igs.filter(g => g.t === "G").length} grupos</small></summary>
-      <p class="hint">Apague um horário para a igreja não entrar naquele dia. "2º sáb" é para igrejas com dois cultos no sábado.</p>
+      <p class="hint">Apague um horário para a igreja não entrar naquele dia. "2º sáb": igrejas com dois cultos no sábado.</p>
       ${D0.igs.map((g, i) => `<div class="itg"><div class="itn">${esc(g.n)} <button type="button" class="itt ${g.t}" data-itt="${i}">${g.t === "I" ? "Igreja" : "Grupo"}</button></div>
         <div class="ith4">${[["sab", "Sáb"], ["sab2", "2º sáb"], ["qua", "Qua"], ["dom", "Dom"]].map(([k, l]) => `<label>${l}<input type="time" data-igi="${i}" data-igk="${k}" value="${g[k] || ""}"></label>`).join("")}</div></div>`).join("")}
-    </details>
     <div class="pf itf"><label>Férias pastorais</label><div><input type="date" id="itFe1" value="${D0.ferias.de || ""}" aria-label="Início das férias"><input type="date" id="itFe2" value="${D0.ferias.ate || ""}" aria-label="Fim das férias"></div></div>
-    <div class="itp" role="tablist">${PERIODOS.map(p => `<button type="button" data-itp="${p[0]}" aria-pressed="${p[0] === D0.per}">${p[1]}</button>`).join("")}</div>
-    ${meses}
-    <div class="row-b itx"><button type="button" class="send" id="itPdf">Gerar PDF do itinerário</button><button type="button" class="ghost" id="itWa">Enviar no WhatsApp</button></div>
-    <p class="hint">Regra ANP: cada igreja organizada recebe 1 sábado, 1 quarta e 1 domingo por mês; as demais datas seguem em rodízio com os grupos. Toque na igreja de um dia para trocar.</p>`;
+    <p class="hint">Regra ANP: cada igreja organizada tem 1 sábado, 1 quarta e 1 domingo por mês; o resto gira entre os grupos.</p>
+    </details>
+    ${meses}`;
 }
 function itTexto() { const D0 = plnD, per = PERIODOS.find(p => p[0] === D0.per), {out} = itGerar(D0), L = [`*ITINERÁRIO PASTORAL · ${per[1].toUpperCase()} ${ANO_IT}*`, `Pr. Eduardo Montanha · Distrito de ${D0.dist}`, ""];
   for (let m = per[2]; m <= per[3]; m++) { L.push(`*${MESES[m].toUpperCase()}*`);
