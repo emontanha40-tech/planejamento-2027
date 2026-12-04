@@ -1512,10 +1512,17 @@ async function valCarregar() {
   try { if (client.models.Aceite) { const r = await client.models.Aceite.list({authMode: "userPool"}); ACEITE = (r.data || []).filter(x => x.versao === TERMO.v).sort((a, z) => (z.aceitoEm || "").localeCompare(a.aceitoEm || ""))[0] || null; } } catch (e) { console.error(e); }
   valRender(); visRender(); }
 let valPasso = "ler";
-function valRender() { const box = $("#valV"); if (!box) return; $("#valR").textContent = ACEITE ? "Validado ✓" : "Pendente"; $("#valR").classList.toggle("pend", !ACEITE);
-  if (ACEITE) { box.innerHTML = `<div class="ok"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg><div><b>Acesso validado</b><br>Termo versão ${esc(ACEITE.versao)} aceito em ${dtBR(ACEITE.aceitoEm)} · ${esc(ACEITE.email || "")}</div></div>
-    <details class="itc" style="margin-top:12px"><summary>Ler o termo</summary><div class="tm">${esc(TERMO.t)}</div></details>`; return; }
-  box.innerHTML = `<div class="tmv"><span>Termo LGPD</span><span>versão ${esc(TERMO.v)}</span></div><div class="tm">${esc(TERMO.t)}</div>
+/* Termo com tipografia: título, seções numeradas com o tema em destaque e parágrafos respirando */
+function termoHTML() { const L = String(TERMO.t || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  return `<div class="tm">${L.map((p, i) => { if (i === 0 && !/^\d+\./.test(p)) return `<h4 class="tm-h">${esc(p)}</h4>`;
+    const m = p.match(/^(\d+)\.\s*([^.]+)\.\s*([\s\S]*)$/); return m ? `<section class="tm-s"><span class="tm-n">${m[1]}</span><div><b>${esc(m[2])}</b><p>${esc(m[3])}</p></div></section>` : `<p>${esc(p)}</p>`; }).join("")}</div>`; }
+function valRender() { const box = $("#valV"); if (!box) return; $("#valR").textContent = ""; const vi = document.querySelector("#valSec .agi"); if (vi) { vi.classList.toggle("vselo", !!ACEITE); vi.classList.toggle("vpend", !ACEITE); }
+  if (ACEITE) { const d = new Date(ACEITE.aceitoEm);
+    box.innerHTML = `<div class="vok"><span class="vok-s"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span>
+      <b class="vok-t">Acesso validado</b><span class="vok-l"></span>
+      <dl class="vok-d"><div><dt>Termo</dt><dd>Versão ${esc(ACEITE.versao)}</dd></div><div><dt>Aceito em</dt><dd>${d.toLocaleDateString("pt-BR")} · ${d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}</dd></div><div><dt>E-mail</dt><dd>${esc(ACEITE.email || "")}</dd></div></dl></div>
+      <details class="vtm"><summary>Ler o termo</summary>${termoHTML()}</details>`; return; }
+  box.innerHTML = `<div class="tmv"><span>Termo LGPD</span><span>versão ${esc(TERMO.v)}</span></div>${termoHTML()}
     ${valPasso === "ler" ? `<label class="ck"><input type="checkbox" id="valCk"> <span>Li e aceito o termo de uso e privacidade, versão ${esc(TERMO.v)}.</span></label><button type="button" class="send" id="valEnv" disabled>Enviar código para o meu e-mail</button>`
     : `<p class="hint" style="margin-top:14px">Digite o código de 6 números que enviamos para o seu e-mail.</p><div class="cod"><input id="valCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div><button type="button" class="send" id="valOk">Confirmar e validar</button><button type="button" class="ghost" id="valRe">Reenviar código</button>`}
     <p class="hint" id="valS"></p>`; }
