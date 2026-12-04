@@ -632,7 +632,7 @@ function destaques() {
     {img: "10-dias-de-clamor.jpg", mes: 1, t: "10 Dias de Clamor · 18 a 27/02", url: "https://downloads.adventistas.org/pt/ministerio-da-mulher/materiais-de-divulgacao/10-dias-de-clamor-2027/"},
     {img: "semana-santa-2027.jpg", mes: 2, t: "Semana Santa · 20 a 27/03", url: "https://downloads.adventistas.org/pt/kits/kit-semana-santa/"}];
   ART.filter(a => a.fixo || a.mes === m0 || a.mes === (m0 + 1) % 12).forEach(a => S.push(a.img
-    ? `<a class="ds art${a.wide ? " wide" : ""}" href="${a.url}" target="_blank" rel="noopener"><img class="bg" src="/destaques/${a.img}" alt="" aria-hidden="true" decoding="async"><img class="fg" src="/destaques/${a.img}" alt="${esc(a.t)}" decoding="async"><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
+    ? `<a class="ds art${a.wide ? " wide" : ""}" href="${a.url}" target="_blank" rel="noopener"><img class="bg" src="/destaques/${a.img}" alt="" aria-hidden="true" decoding="async"${S.length ? ' loading="lazy"' : ""}><img class="fg" src="/destaques/${a.img}" alt="${esc(a.t)}" decoding="async"${S.length ? ' loading="lazy"' : ""}><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
     : card("c0", "cal", `${kick(a.sub ? a.sub.split(" · ")[0] : "Destaque")}<h3>${esc(a.t)}</h3><p class="sub">${esc(a.sub || "")}</p><a class="kitb" href="${a.url}" target="_blank" rel="noopener">Abrir kit oficial</a>`, "Kit oficial")));
   const mes1 = top(doMes(m0), 4);
   if (mes1.length) S.push(card("c0", "spark", `${kick(hoje.getFullYear() < ano ? "Abre o ano" : "Neste mês")}<h3>Destaques de ${MESES[m0]}</h3><p class="sub">Os grandes momentos da ANP</p>${li(mes1)}`, "Destaques"));
@@ -660,7 +660,8 @@ function destaques() {
       el.style.setProperty("--sc", qa ? (1 - qa * .05).toFixed(3) : "1"); el.style.setProperty("--dim", (qa * .45).toFixed(2)); });
     if (best < .2) { cards.forEach((el, k) => el.classList.toggle("on", k === at)); dots.forEach((d, k) => d.classList.toggle("on", k === at));
       clearTimeout(cf.t); cf.t = setTimeout(() => cards[at].classList.add("vis"), 1300); } };
-  let raf = 0; box.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; cf(); }); }, {passive: true});
+  let raf = 0, tR = 0; box.addEventListener("scroll", () => { box.classList.add("rolando"); clearTimeout(tR); tR = setTimeout(() => box.classList.remove("rolando"), 160);
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; cf(); }); }, {passive: true});
   requestAnimationFrame(() => requestAnimationFrame(cf));
 }
 function painel() { destaques(); $("#pAgN").textContent = `${AG.length} eventos · calendário oficial`;
@@ -752,9 +753,10 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
 $("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0], 1); $("#fIntro").hidden = true; scrollTo({top: $("#vForm").getBoundingClientRect().top + scrollY - 10, behavior: "smooth"}); });
 $("#pAgBtn").addEventListener("click", abrirAgenda);
+const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
-$("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); });
-for (const k of ["adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on;
+$("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
+for (const k of ["adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */

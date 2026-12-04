@@ -450,6 +450,27 @@ button.fe{background:none;border:0;padding:0;font:inherit;cursor:pointer}
 .pfoot button{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line);transition:transform .2s}
 .pfoot button:active{transform:scale(.92)}.pfoot button svg{width:19px;height:19px}
 .pfoot #pRef.gira svg{animation:pgira .8s linear infinite}@keyframes pgira{to{transform:rotate(360deg)}}
+
+/* ===== Padrão Apsel Tech: interações rápidas e estáveis ===== */
+button,a,[data-pid],.fe{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* toque: resposta imediata (sem atraso) */
+.agcard,.dep,.pfoot button,.back{transition:transform .14s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.agcard:active,.dep:active{transform:scale(.975)}.pfoot button:active,.back:active{transform:scale(.92)}
+.card.agcard:active,.fer:has(>.agcard:active){transform:scale(.99)}
+/* abrir blocos: entrada suave e curta */
+.fer .feg:not([hidden]){animation:abre .26s cubic-bezier(.2,.8,.2,1) both}
+@keyframes abre{from{opacity:0;transform:translate3d(0,-6px,0)}to{opacity:1;transform:none}}
+/* cards dos departamentos: entrada rápida (antes 0,55s + 3D em cascata) e sem balanço contínuo */
+.dep{animation:pop2 .24s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--n,0),12) * 14ms)}
+@keyframes pop2{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+.dep .i{animation:none}
+/* telas: troca curta */
+.view{animation-duration:.2s}
+/* destaques: rolagem leve — pausa efeitos enquanto o dedo arrasta */
+.ds{contain:layout paint}
+.dst.rolando .ds *,.dst.rolando .ds::after{animation-play-state:paused!important}
+.ds.art img.bg{transform:scale(1.25) translateZ(0)}
+@media (prefers-reduced-motion:reduce){.fer .feg,.dep{animation:none!important}}
 </style>
 </head>
 <body>
