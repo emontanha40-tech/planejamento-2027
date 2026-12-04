@@ -651,7 +651,8 @@ function destaques() {
   if (mes2.length) S.push(card("c3", "cal", `${kick("Já se prepare")}<h3>Vem aí: ${MESES[m1]}</h3><p class="sub">O que está chegando no próximo mês</p>${li(mes2)}`, "Próximo mês"));
   if (typeof MID_HTML !== "undefined") S.unshift(...MID_HTML);
   box.innerHTML = S.join("");
-  $("#pDstD").innerHTML = S.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
+  if (typeof carrosselAplicar === "function") carrosselAplicar(box);
+  $("#pDstD").innerHTML = [...box.querySelectorAll(".ds")].map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
   // Coverflow 3D: cada cartão gira e afunda conforme a distância do centro.
   const cards = [...box.querySelectorAll(".ds")], dots = [...$("#pDstD").querySelectorAll("i")];
   const calma = true; // estrutura fixa: os cartões não giram, não afundam e não mudam de tamanho na rolagem
@@ -1105,6 +1106,13 @@ function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><
   if (n.tipo === "imagem") return `<section class="card fer nbl nimg" id="${n.id}" data-novo="1">${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy">` : ""}<div class="agt nimt"><b>${esc(n.nome || "")}</b></div></section>`;
   if (n.tipo === "nota") return `<section class="card fer nbl" id="${n.id}" data-novo="1"><button type="button" class="agcard" aria-expanded="false">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="nbt" hidden>${esc(n.txt || "")}</div></section>`;
   return `<button type="button" class="card agcard" id="${n.id}" data-novo="1" data-url="${esc(n.url || "")}">${cab}<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`; }
+/* Textos editáveis: chave = caminho a partir do elemento com id mais próximo; só troca se o texto original ainda for o mesmo */
+function caminho(el) { const p = []; let x = el; while (x && !x.id && x.parentElement) { p.unshift([...x.parentElement.children].indexOf(x)); x = x.parentElement; } return x && x.id ? x.id + (p.length ? ">" + p.join(">") : "") : null; }
+function achaCaminho(k) { const [id, ...p] = k.split(">"); let x = document.getElementById(id); for (const n of p) { x = x && x.children[+n]; } return x || null; }
+const DINAMICO = "#migV, #igaV, #pGrid, #pGridA, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, #ferG, #mpG, .tin";
+function textosAplicar(L) { const T = L.txt || {};
+  document.querySelectorAll("[data-txo]").forEach(e => { if (!T[e.dataset.txk]) { e.textContent = e.dataset.txo; delete e.dataset.txo; delete e.dataset.txk; } });
+  for (const [k, v] of Object.entries(T)) { const e = achaCaminho(k); if (!e) continue; const orig = e.dataset.txo ?? e.textContent; if (orig.trim() !== (v.o || "").trim()) continue; e.dataset.txo = orig; e.dataset.txk = k; e.textContent = v.t; } }
 function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema || {};
   R.setProperty("--blue", T.c || ""); R.setProperty("--teal", T.a || ""); R.setProperty("--bd", T.bd || T.c || ""); R.setProperty("--rc", (T.r ?? 14) + "px");
   if (!T.c) ["--blue", "--teal", "--bd"].forEach(k => R.removeProperty(k));
@@ -1123,7 +1131,7 @@ function aplicarLayout(L) { const R = document.documentElement.style, T = L.tema
     if (ag) { ag.classList.toggle("cx", !!c.cor); ag.style.setProperty("--cx", c.cor || "");
       if (ag.dataset.orig === undefined) ag.dataset.orig = ag.innerHTML;
       ag.innerHTML = c.svg ? `<svg class="ic" viewBox="0 0 24 24">${limpaSvg(c.svg)}</svg>` : ag.dataset.orig; }
-  }); }
+  }); textosAplicar(L); }
 /* cliques dos blocos novos (funcionam também fora do Estúdio) */
 $("#pBlocos").addEventListener("click", e => { const el = e.target.closest("[data-novo]"); if (!el) return;
   if (el.dataset.url) { if (!EST) window.open(el.dataset.url, "_blank"); return; }
@@ -1143,24 +1151,25 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === "visible" && !$("#vPainel").hidden && !EST) lyAtualizar(true); }, 60000);
 aplicarLayout(LY);
 /* interface do Estúdio */
-document.body.insertAdjacentHTML("beforeend", `<div id="estBar"><span class="tag">DEV</span>
-  <button type="button" data-eb="svp"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>SVP</button>
-  <button type="button" data-eb="tema"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h8.5"/></svg>Tema</button>
-  <button type="button" data-eb="novo"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Bloco</button>
-  <button type="button" data-eb="versoes"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4.5H8"/><path d="M12 8v4l3 2"/></svg>Versões</button>
-  <button type="button" data-eb="midia"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg>Mídia</button>
-  <button type="button" data-eb="previa"><svg class="ic" viewBox="0 0 24 24">${EI.olho}</svg>Prévia</button>
-  <button type="button" class="pub" data-eb="publicar"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Publicar</button></div>
+const DI = {svp: '<path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18.3 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>', tema: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.5-.7 1.5-1.5 0-.8-.6-1.1-.6-1.9 0-.8.7-1.3 1.5-1.3h1.8a3.8 3.8 0 0 0 3.8-3.8C20 6.9 16.4 3.5 12 3.5z"/><circle cx="7.7" cy="11" r="1"/><circle cx="10" cy="7.4" r="1"/><circle cx="14.4" cy="7.4" r="1"/>', bloco: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><path d="M17 14v6M14 17h6"/>', midia: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-4.6-4.6L7 19.5"/>', previa: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', versoes: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5V9h4.5"/><path d="M12 8v4.2l2.8 1.8"/>', desf: '<path d="M9 7L4.5 11.5 9 16"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/>', ref: '<path d="M15 7l4.5 4.5L15 16"/><path d="M19.5 11.5H9a4.5 4.5 0 0 0 0 9h2"/>', pub: '<path d="M12 16V4.5M7 9.5l5-5 5 5"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>'};
+const dI = k => `<svg class="ic" viewBox="0 0 24 24">${DI[k]}</svg>`;
+document.body.insertAdjacentHTML("beforeend", `<div id="estBar"><div class="eb-ur"><button type="button" data-eb="desf" aria-label="Desfazer" disabled>${dI("desf")}</button><button type="button" data-eb="ref" aria-label="Refazer" disabled>${dI("ref")}</button></div>
+  <div class="eb-sc">${[["svp", "SVP"], ["tema", "Tema"], ["novo", "Bloco"], ["midia", "Mídia"], ["previa", "Prévia"], ["versoes", "Versões"]].map(([k, l]) => `<button type="button" data-eb="${k}">${dI(k === "novo" ? "bloco" : k)}<span>${l}</span></button>`).join("")}</div>
+  <button type="button" class="pub" data-eb="publicar">${dI("pub")}<span>Publicar</span></button></div>
   <div id="estSh" aria-hidden="true"></div><div id="estToast"></div>`);
 const toast = t => { const e = $("#estToast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2200); };
-const salvaRascunho = () => { const selId = gSel && gSel.id; aplicarLayout(LYR); if (selId && gSel) { gSel.querySelectorAll(".selp").forEach(x => x.remove()); gSel.insertAdjacentHTML("afterbegin", PILULA); } LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("rascunho", LYR).catch(console.error), 800); };
+let pilhaD = [], pilhaR = [], ultEstado = "";
+const marcaUR = () => { const b = document.querySelector("[data-eb=desf]"), r = document.querySelector("[data-eb=ref]"); if (b) b.disabled = !pilhaD.length; if (r) r.disabled = !pilhaR.length; };
+function desfazer() { if (!pilhaD.length) return; pilhaR.push(JSON.stringify(LYR)); LYR = JSON.parse(pilhaD.pop()); ultEstado = JSON.stringify(LYR); salvaRascunho(true); toast("Desfeito"); }
+function refazer() { if (!pilhaR.length) return; pilhaD.push(JSON.stringify(LYR)); LYR = JSON.parse(pilhaR.pop()); ultEstado = JSON.stringify(LYR); salvaRascunho(true); toast("Refeito"); }
+const salvaRascunho = (semHist) => { if (!semHist) { const agora = JSON.stringify(LYR); if (ultEstado && ultEstado !== agora) { pilhaD.push(ultEstado); pilhaD = pilhaD.slice(-60); pilhaR = []; } ultEstado = agora; } marcaUR(); midiaChave = ""; midiaRender(); const selId = gSel && gSel.id; aplicarLayout(LYR); if (selId && gSel) { gSel.querySelectorAll(".selp").forEach(x => x.remove()); gSel.insertAdjacentHTML("afterbegin", PILULA); } LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("rascunho", LYR).catch(console.error), 800); };
 const sh = html => { const e = $("#estSh"); e.innerHTML = html; e.classList.add("on"); e.setAttribute("aria-hidden", "false"); };
 const fechaSh = () => { $("#estSh").classList.remove("on"); $("#estSh").setAttribute("aria-hidden", "true"); document.querySelectorAll("#pBlocos>.sel").forEach(x => x.classList.remove("sel")); };
 async function entrarEstudio() { EST = true; document.body.classList.add("est");
   LYR = LS.get("pe27layout-r") || structuredClone(LY);
   try { const r = await lyLer("rascunho"); if (r) LYR = r; } catch (e) { console.error(e); }
   LYR.b = LYR.b || {}; LYR.novos = LYR.novos || []; LYR.tema = LYR.tema || {}; LYR.midia = LYR.midia || []; if (!LYR.ordem || !LYR.ordem.length) LYR.ordem = [...$("#pBlocos").children].filter(e => e.id).map(e => e.id);
-  aplicarLayout(LYR); midiaChave = ""; midiaRender(); document.body.classList.add("devamb"); toast("Ambiente do Desenvolvedor · segure um bloco para editar"); }
+  ultEstado = JSON.stringify(LYR); aplicarLayout(LYR); midiaChave = ""; midiaRender(); document.body.classList.add("devamb"); toast("Ambiente do Desenvolvedor · segure um bloco para editar"); }
 function sairEstudio() { EST = false; document.body.classList.remove("est"); fechaSh(); aplicarLayout(LY); }
 const swatches = (sel, attr) => `<div class="esw">${CORES.map(c => `<button type="button" style="background:${c}" data-${attr}="${c}" aria-pressed="${c === sel}" aria-label="${c}"></button>`).join("")}<input type="color" data-${attr}c value="${sel || "#1f3a6e"}" aria-label="Outra cor"></div>`;
 function shTema() { const T = LYR.tema;
@@ -1191,7 +1200,7 @@ async function publicar() { if (!confirmaPub()) return; toast("Publicando…");
   catch (e) { console.error(e); toast("Não foi possível publicar. Confira a internet."); } }
 const confirmaPub = () => true;
 $("#estBar").addEventListener("click", e => { const b = e.target.closest("[data-eb]"); if (!b) return; const a = b.dataset.eb;
-  if (a === "svp") shSvp(); else if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "midia") shMidia(); else if (a === "previa") { document.body.classList.toggle("prev"); b.classList.toggle("on"); toast(document.body.classList.contains("prev") ? "Prévia: como o pastor vai ver" : "Edição"); } else if (a === "publicar") publicar(); });
+  if (a === "desf") desfazer(); else if (a === "ref") refazer(); else if (a === "svp") shSvp(); else if (a === "tema") shTema(); else if (a === "novo") shNovo(); else if (a === "versoes") shVersoes(); else if (a === "midia") shMidia(); else if (a === "previa") { document.body.classList.toggle("prev"); b.classList.toggle("on"); toast(document.body.classList.contains("prev") ? "Prévia: como o pastor vai ver" : "Edição"); } else if (a === "publicar") publicar(); });
 $("#estSh").addEventListener("click", e => { const t = e.target.closest("button"); if (!t) return; const d = t.dataset, T = LYR.tema, id = $("#estSh").dataset.id, c = id ? (LYR.b[id] = LYR.b[id] || {}) : null, n = id ? LYR.novos.find(x => x.id === id) : null;
   if (d.tm) { Object.assign(T, TEMAS.find(x => x[0] === d.tm)[1]); salvaRascunho(); shTema(); }
   else if (d.tc) { T.c = d.tc; T.bd = d.tc; salvaRascunho(); shTema(); }
@@ -1240,6 +1249,26 @@ $("#pBlocos").addEventListener("mousedown", e => { const el = blocoDe(e.target);
 document.addEventListener("mousemove", e => { if (gArr || gTimer) gMove(e.clientX, e.clientY, e); });
 document.addEventListener("mouseup", gFim);
 $("#pBlocos").addEventListener("contextmenu", e => { if (EST) e.preventDefault(); });
+/* segurar um texto fora dos blocos (topo, títulos) edita; segurar uma arte do carrossel seleciona */
+let hT = 0, hX = 0, hY = 0, hEngole = false;
+const segura = (alvo, x, y, acao) => { hX = x; hY = y; clearTimeout(hT); hT = setTimeout(() => { hT = 0; hEngole = true; setTimeout(() => hEngole = false, 700); if (navigator.vibrate) navigator.vibrate(12); acao(alvo); }, 420); };
+const solta = (x, y) => { if (hT && (x === undefined || Math.abs(x - hX) + Math.abs(y - hY) > 9)) { clearTimeout(hT); hT = 0; } };
+function alvoSegurar(t) { if (!EST || document.body.classList.contains("prev") || blocoDe(t)) return null;
+  const sl = t.closest && t.closest("#pDst .ds"); if (sl) return [sl, slideSel];
+  const tx = textoEditavel(t); return tx ? [tx, editaTexto] : null; }
+document.addEventListener("touchstart", e => { const a = e.touches.length === 1 && alvoSegurar(e.target); if (a) segura(a[0], e.touches[0].clientX, e.touches[0].clientY, a[1]); }, {passive: true});
+document.addEventListener("touchmove", e => solta(e.touches[0].clientX, e.touches[0].clientY), {passive: true});
+document.addEventListener("touchend", () => { clearTimeout(hT); hT = 0; });
+document.addEventListener("mousedown", e => { const a = alvoSegurar(e.target); if (a) segura(a[0], e.clientX, e.clientY, a[1]); });
+document.addEventListener("mousemove", e => { if (hT) solta(e.clientX, e.clientY); });
+document.addEventListener("mouseup", () => { clearTimeout(hT); hT = 0; });
+document.addEventListener("click", e => { if (hEngole) { hEngole = false; e.preventDefault(); e.stopPropagation(); return; }
+  if (!EST || document.body.classList.contains("prev")) return;
+  const a = e.target.closest && e.target.closest("#pDst a.ds, #pDst .ds a"); if (a && !e.target.closest(".dsp")) e.preventDefault();
+  const add = e.target.closest && e.target.closest("#pDst .ds.add"); if (add) { e.preventDefault(); shMidia(); }
+  const sp = e.target.closest && e.target.closest(".dsp [data-ds]"); if (sp) { e.preventDefault(); e.stopPropagation(); slideAcao(sp.dataset.ds); return; }
+  if (slideAtual && !e.target.closest("#pDst .sel, #estSh")) slideDesel(); }, true);
+document.addEventListener("contextmenu", e => { if (EST && e.target.closest && e.target.closest("#pDst, .hero")) e.preventDefault(); });
 /* cliques no ambiente de edição */
 document.addEventListener("click", e => { if (!EST || document.body.classList.contains("prev")) return;
   if (gEngole) { gEngole = false; e.preventDefault(); e.stopPropagation(); return; }
@@ -1253,8 +1282,21 @@ document.addEventListener("click", e => { if (!EST || document.body.classList.co
     else if (sp.dataset.sp === "olho") { c.oculto = !c.oculto; salvaRascunho(); toast(c.oculto ? "Escondido para o pastor" : "Visível para o pastor"); }
     else shBloco(el.id); return; }
   if (e.target.closest(".agi")) { shIcone(el.id); return; }
-  const tt = e.target.closest(".agt b"); if (tt) editaTitulo(el, tt); }, true);
+  const tt = e.target.closest(".agt b"); if (tt) { editaTitulo(el, tt); return; }
+  const tx = textoEditavel(e.target); if (tx) editaTexto(tx); }, true);
 /* edição do título: caixa de texto exatamente sobre o título (funciona dentro de botões e no iPhone) */
+function textoEditavel(t) { if (!t || t.nodeType !== 1 || t.childElementCount || !t.textContent.trim() || t.closest("input, textarea, select, svg, " + DINAMICO)) return null;
+  return t.closest("#vPainel, .hero") ? t : null; }
+function editaTexto(t) { const k = caminho(t); if (!k) return toast("Este texto é automático e não pode ser editado aqui");
+  const r = t.getBoundingClientRect(), cs = getComputedStyle(t), inp = document.createElement("input");
+  inp.className = "tin"; inp.value = t.textContent; inp.setAttribute("enterkeyhint", "done");
+  Object.assign(inp.style, {left: Math.max(8, r.left - 6) + "px", top: r.top - 6 + "px", width: Math.min(innerWidth - 16, Math.max(r.width + 40, 180)) + "px", height: r.height + 12 + "px", font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, color: cs.color});
+  document.body.append(inp); inp.focus({preventScroll: true}); inp.select();
+  let feito = false; const fim = ok => { if (feito) return; feito = true; const v = inp.value.trim(); setTimeout(() => inp.remove(), 0); if (!ok) return;
+    const orig = t.dataset.txo ?? t.textContent; LYR.txt = LYR.txt || {};
+    if (!v || v === orig.trim()) delete LYR.txt[k]; else LYR.txt[k] = {t: v, o: orig.trim()}; salvaRascunho(); };
+  inp.addEventListener("keydown", x => { if (x.key === "Enter") { x.preventDefault(); fim(true); } else if (x.key === "Escape") fim(false); });
+  inp.addEventListener("blur", () => fim(true)); setTimeout(() => addEventListener("scroll", () => inp.blur(), {once: true, passive: true}), 600); }
 function editaTitulo(el, tt) { const r = tt.getBoundingClientRect(), cs = getComputedStyle(tt), inp = document.createElement("input");
   inp.className = "tin"; inp.value = tt.textContent; inp.setAttribute("enterkeyhint", "done");
   Object.assign(inp.style, {left: r.left - 6 + "px", top: r.top - 6 + "px", width: Math.max(r.width + 40, 160) + "px", height: r.height + 12 + "px", font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, color: cs.color});
@@ -1287,7 +1329,7 @@ const MURL = {};
 async function midiaUrl(path) { if (MURL[path]) return MURL[path]; const r = await getUrl({path, options: {expiresIn: 3600 * 24 * 6}}); return (MURL[path] = r.url.toString()); }
 var MID_HTML = [], midiaChave = "";
 async function midiaRender() { const L = ((EST ? LYR : LY) || {}).midia || [], chave = JSON.stringify(L); if (chave === midiaChave) return; midiaChave = chave;
-  const out = []; for (const m of L) { try { const u = await midiaUrl(m.path); out.push(`<a class="ds art mid" ${m.url ? `href="${esc(m.url)}" target="_blank" rel="noopener"` : ""}><img class="bg" src="${esc(u)}" alt="" aria-hidden="true"><img class="fg" src="${esc(u)}" alt="${esc(m.t || "")}">${m.url ? `<span class="cap" aria-hidden="true"><i>Abrir</i></span>` : ""}</a>`); } catch (e) { console.error(e); } }
+  const out = []; for (const m of L) { try { const u = await midiaUrl(m.path); out.push(`<a class="ds art mid" data-path="${esc(m.path)}" ${m.url ? `href="${esc(m.url)}" target="_blank" rel="noopener"` : ""}><img class="bg" src="${esc(u)}" alt="" aria-hidden="true"><img class="fg" src="${esc(u)}" alt="${esc(m.t || "")}">${m.url ? `<span class="cap" aria-hidden="true"><i>Abrir</i></span>` : ""}</a>`); } catch (e) { console.error(e); } }
   MID_HTML = out; if (!$("#vPainel").hidden || EST) destaques(); }
 function shMidia() { const L = LYR.midia = LYR.midia || [];
   sh(`<h3>Mídia do carrossel</h3><p class="hint">Suas imagens entram primeiro no carrossel do painel. Toque em Publicar para o pastor ver.</p>
@@ -1347,3 +1389,32 @@ $("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-s
   else if (t.dataset.svlimpa !== undefined) { SVP = []; LS.set("pe27svp", SVP); shSvp(); } });
 $("#estSh").addEventListener("change", e => { const t = e.target; if (t.dataset.svic === undefined || !t.value) return; const m = SVP[+t.dataset.svic];
   (LYR.b[t.value] = LYR.b[t.value] || {}).svg = limpaSvg(m.icone.svg); salvaRascunho(); toast("Ícone aplicado no rascunho"); t.value = ""; });
+
+/* ===== Carrossel (propagandas) editável: ordem, esconder, trocar imagem, link e novas artes ===== */
+function chaveSlide(el) { if (el.classList.contains("mid")) return "mid:" + (el.dataset.path || ""); const h = el.getAttribute("href") || (el.querySelector("a[href]") || {}).getAttribute?.("href") || "";
+  const cls = ["mo", "c0", "c1", "c2", "c3"].find(c => el.classList.contains(c)) || "art"; const t = (el.querySelector("h3") || {}).textContent || el.getAttribute("aria-label") || "";
+  return cls + ":" + (cls === "art" || cls === "mo" || cls === "c0" ? h || t : cls); }
+function carrosselAplicar(box) { const C = ((EST ? LYR : LY) || {}).carr || {}; const L = [...box.querySelectorAll(".ds")];
+  L.forEach(el => { el.dataset.k = chaveSlide(el); const im = (C.img || {})[el.dataset.k], ln = (C.link || {})[el.dataset.k];
+    if (im && MURL[im]) { const href = ln || el.getAttribute("href") || ""; const n = document.createElement("a"); n.className = "ds art mid troc"; n.dataset.k = el.dataset.k; if (href) { n.href = href; n.target = "_blank"; n.rel = "noopener"; }
+      n.innerHTML = `<img class="bg" src="${esc(MURL[im])}" alt="" aria-hidden="true"><img class="fg" src="${esc(MURL[im])}" alt="">${href ? `<span class="cap" aria-hidden="true"><i>Abrir</i></span>` : ""}`; el.replaceWith(n); }
+    else if (im) midiaUrl(im).then(() => destaques()).catch(console.error);
+    else if (ln && el.tagName === "A") el.href = ln; });
+  const ord = C.ordem || []; [...box.querySelectorAll(".ds")].sort((a, z) => { const ia = ord.indexOf(a.dataset.k), iz = ord.indexOf(z.dataset.k); return (ia < 0 ? 999 : ia) - (iz < 0 ? 999 : iz); }).forEach(x => box.append(x));
+  box.querySelectorAll(".ds").forEach(x => { if ((C.oc || {})[x.dataset.k]) { if (EST && !document.body.classList.contains("prev")) x.classList.add("oc"); else x.remove(); } });
+  if (EST && !document.body.classList.contains("prev")) box.insertAdjacentHTML("beforeend", `<div class="ds add" role="button" tabindex="0"><span>${dI("midia")}</span><b>Adicionar arte</b><small>Toque para enviar uma imagem</small></div>`); }
+let slideAtual = null;
+const PSL = `<div class="dsp"><button type="button" data-ds="esq" aria-label="Mover para a esquerda"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" data-ds="img" aria-label="Trocar imagem">${dI("midia")}</button><button type="button" data-ds="link" aria-label="Link"><svg class="ic" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button><button type="button" data-ds="olho" aria-label="Esconder">${dI("previa")}</button><button type="button" data-ds="dir" aria-label="Mover para a direita"><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
+function slideSel(el) { if (el.classList.contains("add")) return; slideDesel(); slideAtual = el.dataset.k; el.classList.add("sel"); el.insertAdjacentHTML("beforeend", PSL); }
+function slideDesel() { document.querySelectorAll("#pDst .ds.sel").forEach(x => { x.classList.remove("sel"); x.querySelectorAll(".dsp").forEach(p => p.remove()); }); slideAtual = null; }
+function slideAcao(a) { const k = slideAtual; if (!k) return; const C = LYR.carr = LYR.carr || {}; C.oc = C.oc || {}; C.img = C.img || {}; C.link = C.link || {};
+  const box = $("#pDst"), ks = [...box.querySelectorAll(".ds:not(.add)")].map(x => x.dataset.k), i = ks.indexOf(k);
+  if (a === "esq" || a === "dir") { const j = a === "esq" ? i - 1 : i + 1; if (j < 0 || j >= ks.length) return; [ks[i], ks[j]] = [ks[j], ks[i]]; C.ordem = ks; }
+  else if (a === "olho") { C.oc[k] = !C.oc[k]; toast(C.oc[k] ? "Arte escondida para o pastor" : "Arte visível"); }
+  else if (a === "img") { const f = document.createElement("input"); f.type = "file"; f.accept = "image/*";
+    f.onchange = async () => { const file = f.files[0]; if (!file) return; toast("Enviando imagem…");
+      try { const path = `midia/${Date.now()}-${file.name.normalize("NFD").replace(/[^\w.]+/g, "-")}`; await uploadData({path, data: file, options: {contentType: file.type}}).result; await midiaUrl(path);
+        C.img[k] = path; salvaRascunho(); destaques(); toast("Imagem trocada no rascunho"); } catch (x) { console.error(x); toast("Não foi possível enviar agora"); } };
+    f.click(); return; }
+  else if (a === "link") { const atual = C.link[k] || ($(`#pDst [data-k="${CSS.escape(k)}"]`) || {}).getAttribute?.("href") || ""; const v = prompt("Link ao tocar na arte (deixe vazio para tirar):", atual); if (v === null) return; if (v.trim()) C.link[k] = v.trim(); else delete C.link[k]; }
+  salvaRascunho(); destaques(); const el = $(`#pDst [data-k="${CSS.escape(k)}"]`); if (el) { slideSel(el); el.scrollIntoView({behavior: "smooth", inline: "center", block: "nearest"}); } }

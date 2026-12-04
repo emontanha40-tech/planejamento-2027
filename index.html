@@ -612,7 +612,7 @@ body.est #pBlocos>.sel .agt b{cursor:text;border-bottom:1.5px dashed var(--teal)
 body.prev #estBar button:not([data-eb=previa]):not(.pub){opacity:.35;pointer-events:none}
 body.prev #pBlocos>.oculto{display:none}
 #estBar button.on{background:rgba(255,255,255,.14)}
-body.est #pBlocos{-webkit-user-select:none;user-select:none}
+body.est #pBlocos,body.est #hero,body.est #pDst{-webkit-user-select:none;user-select:none}
 .icp{display:flex;align-items:center;gap:12px}
 .icp .agi{width:62px;height:62px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none}.icp .agi svg{width:30px;height:30px}
 .icg{flex:1;display:flex;gap:6px}.icg input{flex:1;min-width:0;height:46px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink);position:static;opacity:1}
@@ -623,6 +623,37 @@ body.est #pBlocos{-webkit-user-select:none;user-select:none}
 .mdi div{flex:1;display:flex;flex-direction:column;gap:6px}.mdi input{height:38px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--tint);width:100%;position:static;opacity:1}
 .mdi button{align-self:flex-start;border:0;background:none;color:#b45309;font:700 12.5px Archivo,sans-serif;padding:0}
 .mdn{display:grid;place-items:center;height:56px;border:1.5px dashed var(--line);border-radius:14px;color:var(--blue);font:700 14px Archivo,sans-serif;cursor:pointer;margin-top:6px}
+/* Ferramentas do Ambiente do Desenvolvedor · visual do painel (vidro claro, ícones marinho) */
+#estBar{gap:6px;padding:6px;border-radius:24px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px rgba(31,58,110,.12),0 18px 40px -14px rgba(20,37,74,.45);width:calc(100vw - 20px);max-width:520px}
+#estBar .eb-ur{display:flex;flex-direction:column;gap:4px;padding-right:6px;border-right:1px solid var(--line)}
+#estBar .eb-ur button{width:34px;height:26px;padding:0;border-radius:9px;color:var(--blue);display:grid;place-items:center}
+#estBar .eb-ur button:disabled{opacity:.28}
+#estBar .eb-ur svg{width:17px;height:17px}
+#estBar .eb-sc{flex:1;display:flex;justify-content:space-between;overflow-x:auto;scrollbar-width:none}.eb-sc::-webkit-scrollbar{display:none}
+#estBar button{color:var(--blue);font:700 9.5px Archivo,sans-serif;letter-spacing:.01em;gap:3px;padding:5px 1px;min-width:39px;border-radius:14px}
+#estBar .eb-sc button svg{width:24px;height:24px;padding:3px;border-radius:9px;transition:background .2s,color .2s;box-sizing:content-box}
+#estBar .eb-sc button:active svg,#estBar .eb-sc button.on svg{background:var(--blue);color:#fff}
+#estBar .eb-sc button.on{background:none}
+#estBar .pub{background:linear-gradient(160deg,var(--blue),#2a5298);color:#fff;padding:8px 9px;border-radius:18px;box-shadow:0 8px 18px -8px rgba(31,58,110,.7)}
+#estBar .pub svg{width:22px;height:22px}
+#estBar .tag{display:none}
+/* pílula do bloco selecionado */
+.selp{top:-20px;right:14px;gap:4px;background:rgba(255,255,255,.95);padding:4px;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 10px 24px -10px rgba(20,37,74,.45)}
+.selp button{width:34px;height:34px;border-radius:10px;background:var(--blue);color:#fff}
+.selp button+button{background:var(--tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
+.selp svg{width:17px;height:17px}
+/* carrossel em edição */
+body.est:not(.prev) #pDst .ds{transition:transform .2s var(--sv-ease),box-shadow .2s,opacity .2s}
+#pDst .ds.sel{box-shadow:0 0 0 3px var(--teal),0 18px 40px -16px rgba(20,37,74,.6);overflow:visible}
+#pDst .ds.oc{opacity:.35;filter:grayscale(.6)}
+#pDst .ds.add{background:var(--tint)!important;color:var(--blue);border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:200px;cursor:pointer;text-align:center}
+#pDst .ds.add span{width:58px;height:58px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center}#pDst .ds.add span svg{width:28px;height:28px}
+#pDst .ds.add b{font:800 13px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase}#pDst .ds.add small{font-size:12.5px;color:var(--mute)}
+.dsp{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.95);box-shadow:0 10px 26px -10px rgba(0,0,0,.5)}
+.dsp button{width:38px;height:38px;border:0;border-radius:10px;background:var(--tint);color:var(--blue);display:grid;place-items:center}
+.dsp button[data-ds=img]{background:var(--blue);color:#fff}.dsp svg{width:18px;height:18px}
+/* textos editáveis: dica sutil no ambiente */
+body.est:not(.prev) .hero [data-txo],body.est:not(.prev) #vPainel [data-txo]{box-shadow:inset 0 -2px 0 rgba(45,212,191,.55)}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
@@ -732,7 +763,7 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
       <img class="anp" src="/assets/anp-logo-azul.png" alt="Igreja Adventista do Sétimo Dia · Associação Norte Paranaense">
       <button type="button" class="pbtn" id="bPainel"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Meu painel</button>
     </div>
-<header class="hero">
+<header class="hero" id="hero">
   <div class="waves" id="fl" aria-hidden="true"><svg viewBox="0 0 1200 220" preserveAspectRatio="none" fill="none">
     <path d="M0 150 C200 60 380 210 600 120 S1000 40 1200 110" stroke="#8fd0f0" stroke-width="1.6"/>
     <path d="M0 175 C240 110 420 220 640 150 S1020 80 1200 140" stroke="#7d8fd0" stroke-width="1.4" opacity=".8"/>
