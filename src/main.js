@@ -169,7 +169,13 @@ function grid(f = "") {
    Cada etapa é exclusiva: as outras ficam invisíveis, nada vaza por trás. */
 const Palco = {
   get atual() { return document.documentElement.dataset.etapa || "app"; },
-  ir(e) { const h = document.documentElement; if (h.dataset.etapa === e) return; h.dataset.etapa = e; if (e === "app") window.scrollTo(0, 0); },
+  ir(e) { const h = document.documentElement; if (h.dataset.etapa === e) return; const antes = h.dataset.etapa;
+    if (e === "app" && antes && antes !== "app") this.cortina(); h.dataset.etapa = e; if (e === "app") window.scrollTo(0, 0); },
+  /* Cortina: troca de etapa sem misturar telas. Cobre tudo de roxo-escuro, espera as imagens do carrossel e só então revela o app. */
+  cortina() { let c = document.getElementById("cortina"); if (!c) { c = document.createElement("div"); c.id = "cortina"; document.body.append(c); } c.classList.remove("sai");
+    const imgs = [...document.querySelectorAll("#pDst img")].slice(0, 4).map(i => i.complete ? Promise.resolve() : (i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
+    const abre = () => { c.classList.add("sai"); setTimeout(() => c.remove(), 550); };
+    Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 900))]).then(() => requestAnimationFrame(() => requestAnimationFrame(abre))); },
   decidir() { if (document.getElementById("abertura") && !document.getElementById("abertura").classList.contains("sai")) return this.ir("abertura");
     if (document.getElementById("entrada") && !document.getElementById("entrada").classList.contains("sai")) return this.ir("entrada");
     const lk = document.getElementById("vLock"); if (lk && !lk.hidden) return this.ir("login");
@@ -569,9 +575,9 @@ async function ehAdmin(forcar) {
 }
 /* Animação de entrada no ambiente depois do login (OneVoice27) */
 function entradaAnim() { if (document.getElementById("entrada")) return; const e = document.createElement("div"); e.id = "entrada";
-  e.innerHTML = `<div class="en"><div class="anel"><img src="/destaques/onevoice/ov-emblema.png" alt=""></div><b>Entrando</b><small>${esc(AMB_NOME || "Planejamento 2027")}</small></div>`;
+  e.innerHTML = `<div class="en"><div class="anel"><img src="/destaques/onevoice/ov-emblema.png" alt=""></div><b>Entrando</b><small>${esc(AMB_NOME || "Distrito de " + (typeof MEU_DIST !== "undefined" ? MEU_DIST : "Ivaiporã"))}</small></div>`;
   document.body.append(e); Palco.ir("entrada"); const t0 = Date.now();
-  return () => setTimeout(() => { e.classList.add("sai"); Palco.decidir(); setTimeout(() => e.remove(), 750); }, Math.max(0, 1500 - (Date.now() - t0))); }
+  return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => { Palco.decidir(); e.remove(); }, 500); }, Math.max(0, 1500 - (Date.now() - t0))); }
 async function entrarPainel(forcar) {
   const doLogin = !$("#vLock").hidden;
   const a = await ehAdmin(forcar);

@@ -801,7 +801,7 @@ html[data-etapa="carregando"] body>*:not(#abertura):not(#entrada):not(script):no
 html[data-etapa="login"] body>*:not(main):not(#abertura):not(#entrada):not(script):not(svg),
 html[data-etapa="login"] main>*:not(#vLock){visibility:hidden}
 html:not([data-etapa="app"]),html:not([data-etapa="app"]) body{background:#0a0420!important}
-html[data-etapa="app"] body>.top,html[data-etapa="app"] body>.hero,html[data-etapa="app"] main{animation:palcoIn .55s cubic-bezier(.2,.8,.2,1) both}
+#cortina{position:fixed;left:0;right:0;top:calc(-1 * env(safe-area-inset-top));bottom:calc(-1 * env(safe-area-inset-bottom));z-index:9995;background:#0a0420;opacity:1;transition:opacity .5s ease;pointer-events:none}#cortina.sai{opacity:0}
 @keyframes palcoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 html[data-etapa="carregando"]::after{content:"";position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(255,255,255,.12);border-top-color:#a78bfa;border-right-color:#22d3ee;animation:enGira 1s linear infinite}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
