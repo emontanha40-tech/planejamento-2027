@@ -1559,3 +1559,8 @@ $("#sbAdd").addEventListener("click", () => { SISTEMAS.push({nome: "", url: ""})
 $("#sbGo").addEventListener("click", async () => { const L = SISTEMAS.filter(x => x.nome && /^https:\/\//.test(x.url)); if (L.length !== SISTEMAS.filter(x => x.nome || x.url).length) return toastApp("Use endereços que começam com https://");
   try { await cfgGravar("sistemas", L); await audita("Sistemas oficiais", L.map(x => x.nome).join(", ")); toastApp("Sistemas salvos"); } catch (x) { console.error(x); toastApp("Não foi possível salvar"); } });
 $("#rcOut").addEventListener("click", async () => { await signOut().catch(() => {}); trava(); });
+
+/* Topo do celular (barra de status) acompanha a tela: escuro na abertura, no login e na entrada; claro no painel */
+(() => { const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
+  const cor = () => { const escuro = document.getElementById("abertura") || document.getElementById("entrada") || !$("#vLock").hidden; const c = escuro ? "#0a0420" : "#ffffff"; if (tc.content !== c) tc.content = c; document.documentElement.style.background = escuro ? "#0a0420" : ""; };
+  new MutationObserver(cor).observe(document.body, {childList: true}); new MutationObserver(cor).observe($("#vLock"), {attributes: true, attributeFilter: ["hidden"]}); cor(); })();

@@ -874,7 +874,7 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
   <div class="ab-lg"><img class="ab-em" src="/destaques/onevoice/ov-emblema.png" alt=""><span class="ab-ln"></span><img class="ab-tx" src="/destaques/onevoice/ov-texto.png" alt=""></div>
   <p class="ab-sub">Missão para todos <b>·</b> 2027</p><span class="ab-pula">Toque para pular</span><button type="button" class="ab-up" aria-label="Entrar"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>Arraste para cima</span></button></div>
 <script>(function(){var a=document.getElementById("abertura");try{if(sessionStorage.getItem("ab27")||matchMedia("(prefers-reduced-motion: reduce)").matches){a.remove();return}sessionStorage.setItem("ab27","1")}catch(e){}
-document.documentElement.classList.add("abrindo");var pronto=false,y0=0,dy=0,arr=false;
+document.documentElement.classList.add("abrindo");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content="#0a0420";var pronto=false,y0=0,dy=0,arr=false;
 var fica=function(){if(pronto)return;pronto=true;a.classList.add("pronto")};
 var sobe=function(){if(!a.isConnected)return;a.classList.add("sai");a.style.transform="";document.documentElement.classList.remove("abrindo");setTimeout(function(){a.remove()},650)};
 setTimeout(fica,3300);
