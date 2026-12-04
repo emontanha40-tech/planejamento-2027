@@ -974,8 +974,8 @@ function alCalc() {
   const b = alNum(alD.batismo), e = alNum(alD.estudos), sug = b * ALVO_R, falta = Math.max(0, sug - e), proj = Math.floor(e / ALVO_R);
   $("#alS").textContent = sug.toLocaleString("pt-BR");
   $("#alP").style.width = (sug ? Math.min(100, e / sug * 100) : 0) + "%";
-  $("#alI").textContent = !b ? "Digite o alvo de batismo" : falta ? `Faltam ${falta} estudos · hoje projetam ${proj} batismo${proj === 1 ? "" : "s"}` : `Meta de estudos alcançada ✓ · projetam ${proj} batismos`;
-  $("#alvoR").textContent = b ? `Alvo ${b}` : "";
+  $("#alI").textContent = !b ? "Digite o alvo de batismo" : falta ? `Faltam ${falta} · projeção de ${proj} batismo${proj === 1 ? "" : "s"}` : `Meta alcançada ✓ · projeção de ${proj} batismos`;
+  $("#alvoR").textContent = b ? String(b) : "";
 }
 function alPreencher() { $("#alB").value = alD.batismo ?? ""; $("#alE").value = alD.estudos ?? ""; alCalc(); }
 async function alSalvar() { alSt("Salvando…");

@@ -505,21 +505,25 @@ html{overflow-x:hidden}body{overflow-x:clip;position:relative;width:100%}
 .ped input{width:100%;height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink);position:static;opacity:1}
 .igv .sg.mt{margin-top:18px}
 /* Meu Alvo (bloco rápido no painel) */
-.alr{font:800 13px Archivo,sans-serif;color:var(--blue);white-space:nowrap}
-.alvo .alg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.alvo .alc{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--tint)}
-.alvo .alc span{font:800 10.5px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.alvo .alc input{width:100%;height:44px;border:0;background:none;padding:0;font:28px "Archivo Black",sans-serif;color:var(--blue);-moz-appearance:textfield;position:static;opacity:1;outline:none;box-shadow:none}
+.alr{min-width:34px;height:34px;padding:0 11px;border-radius:17px;display:grid;place-items:center;font:15px "Archivo Black",sans-serif;color:#fff;background:linear-gradient(135deg,#2a4a86,#1f3a6e);box-shadow:0 0 0 3px #fff,0 0 0 4.5px rgba(45,212,191,.55),0 8px 18px -6px rgba(20,37,74,.45)}
+.alr:empty{display:none}
+.alvo .alg{display:grid;grid-template-columns:1fr 1px 1fr;align-items:stretch}
+.alvo .alg::before{content:"";grid-column:2;grid-row:1;background:var(--line)}
+.alvo .alc{display:flex;flex-direction:column;gap:4px;padding:2px 4px 2px 2px;cursor:text}
+.alvo .alc+.alc{grid-column:3;padding-left:18px}
+.alvo .alc:first-child{grid-column:1;grid-row:1}
+.alvo .alc span{font:700 10.5px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.alvo .alc input{width:100%;height:46px;border:0;border-bottom:1.5px solid transparent;background:none;padding:0;font:34px "Archivo Black",sans-serif;color:var(--blue);-moz-appearance:textfield;position:static;opacity:1;outline:none;box-shadow:none;border-radius:0;transition:border-color .2s}
 .alvo .alc input::-webkit-outer-spin-button,.alvo .alc input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.alvo .alc input::placeholder{color:#c3cde0}
-.alvo .alc:focus-within{background:#fff;box-shadow:0 0 0 2px var(--blue);border-color:transparent}
-.alvo .als{margin-top:10px;padding:14px;border-radius:14px;background:var(--blue);color:#fff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px}
-.alvo .als span{font:800 10.5px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
-.alvo .als b{grid-row:span 2;font:34px "Archivo Black",sans-serif;line-height:1}
-.alvo .als i{display:block;height:6px;border-radius:6px;background:rgba(255,255,255,.22);overflow:hidden}
-.alvo .als em{display:block;height:100%;width:0;background:var(--teal);border-radius:6px;transition:width .4s var(--sv-ease)}
-.alvo .als small{grid-column:1/-1;font-size:13px;opacity:.9}
-.alvo .alh{margin:10px 2px 0}.alvo .alh #alSt.ok{color:#0f9b84}
+.alvo .alc input::placeholder{color:#d3dbe8}
+.alvo .alc input:focus{border-bottom-color:var(--teal)}
+.alvo .als{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px 14px}
+.alvo .als span{font:700 10.5px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.alvo .als b{grid-column:2;grid-row:1/span 2;font:34px "Archivo Black",sans-serif;line-height:1;color:var(--blue)}
+.alvo .als i{grid-column:1;display:block;height:4px;border-radius:4px;background:var(--tint);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.alvo .als em{display:block;height:100%;width:0;background:linear-gradient(90deg,#2dd4bf,#1f3a6e);border-radius:4px;transition:width .4s var(--sv-ease)}
+.alvo .als small{grid-column:1/-1;font-size:12.5px;color:var(--mute)}
+.alvo .alh{margin:12px 0 0;font-size:11.5px;color:var(--soft)}.alvo .alh b{color:var(--mute)}.alvo .alh #alSt.ok{color:#0f9b84}
 /* ===== Túnel: topo e base fixos; o conteúdo entra e sai por baixo deles ===== */
 :root{--topH:calc(env(safe-area-inset-top) + 70px);--baseH:calc(env(safe-area-inset-bottom) + 46px)}
 html,body{overscroll-behavior-y:none}
@@ -758,8 +762,8 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
     <section class="card fer" id="alvoSec"><button type="button" class="agcard" id="alvoBtn" aria-expanded="false" aria-controls="alvoG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg></span><span class="agt"><b>Meu Alvo</b></span><span class="alr" id="alvoR"></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="feg dg alvo" id="alvoG" hidden>
         <div class="alg">
-          <label class="alc"><span>Alvo de batismo</span><input type="number" inputmode="numeric" min="0" id="alB" placeholder="0"></label>
-          <label class="alc"><span>Estudos no distrito</span><input type="number" inputmode="numeric" min="0" id="alE" placeholder="0"></label>
+          <label class="alc"><span>Batismos</span><input type="number" inputmode="numeric" min="0" id="alB" placeholder="0"></label>
+          <label class="alc"><span>Estudos</span><input type="number" inputmode="numeric" min="0" id="alE" placeholder="0"></label>
         </div>
         <div class="als"><span>Estudos sugeridos</span><b id="alS">0</b><i><em id="alP"></em></i><small id="alI">Digite o alvo de batismo</small></div>
         <p class="hint alh"><b>Regra 4 para 1:</b> a cada 4 estudos bíblicos, 1 batismo. <span id="alSt"></span></p>
