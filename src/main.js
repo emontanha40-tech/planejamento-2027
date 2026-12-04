@@ -517,10 +517,11 @@ let PR = {}, NENV = {}, TODAS = {}, pSel = null, OWN = false, lkModo = "entrar",
 const lkErr = m => { $("#lkErr").textContent = m; $("#lkErr").hidden = !m; };
 function lkSet(modo, msg) {
   lkModo = modo; lkErr("");
-  const T = {entrar: [DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : "Área restrita", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
+  const T = {entrar: [DEV ? "Ambiente Dev" : RCA ? "Ambiente RCA" : "", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
     esqueci: ["Recuperar senha", "Enviar código"], nova: ["Nova senha", "Salvar nova senha"]}[modo];
-  $("#lkT").textContent = T[0]; $("#lkGo").textContent = T[1];
-  $("#lkMsg").textContent = msg || (modo === "entrar" ? (RCA ? "Acesso exclusivo para autorizar e revogar acessos." : DEV ? "Acesso exclusivo para editar e publicar o app." : "Este painel é exclusivo do Pr. Eduardo Montanha.") : modo === "criar" ? (RCA ? "Crie a conta do RCA com um e-mail exclusivo para esta função." : DEV ? "Crie a conta do desenvolvedor com um e-mail diferente do painel." : "Crie o acesso do painel com seu e-mail e uma senha.") : "");
+  $("#lkT").textContent = T[0]; $("#lkGo").textContent = T[1]; $("#lkT").hidden = !T[0];
+  $("#lkMsg").hidden = false; $("#lkMsg").textContent = msg || (modo === "entrar" ? (RCA ? "Exclusivo da associação" : DEV ? "Exclusivo dev da associação" : "") : modo === "criar" ? (RCA ? "Crie a conta do RCA com um e-mail exclusivo para esta função." : DEV ? "Crie a conta do desenvolvedor com um e-mail diferente do painel." : "Crie o acesso do painel com seu e-mail e uma senha.") : "");
+  $("#lkMsg").hidden = !$("#lkMsg").textContent;
   $("#lkEW").hidden = modo === "codigo" || modo === "nova";
   $("#lkSW").hidden = modo === "codigo" || modo === "esqueci";
   $("#lkSL").textContent = modo === "nova" ? "Nova senha" : "Senha";
