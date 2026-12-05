@@ -1786,12 +1786,33 @@ const normL = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUp
 const lidItin = nome => { const n = normL(nome); return ITIN_ANP.find(x => normL(x[0]) === n || normL(x[0]).split(" ").slice(0, 2).join(" ") === n.split(" ").slice(0, 2).join(" ")) || null; };
 const NOSSAS = () => ((DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1]).map(g => normL(g[0])).concat([normL(MEU_DIST)]);
 const ehNosso = it => { const t = normL(it[1] + " " + it[2]); return NOSSAS().some(n => n.length > 3 && t.includes(n)); };
-const WA_SVG = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>`;
+const WA_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.7-.3-1.4-.7-2-1.3-.5-.5-.9-1-1.3-1.7-.1-.2 0-.4.1-.5l.4-.5.3-.4v-.4l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.2z"/></svg>`;
+// Contatos públicos das secretarias nos perfis de líderes da ANP.
+const WA_ANP = {
+  "Walter Teixeira": "5544997125393",
+  "Wesley Reis": "5544997300908",
+  "Ronei Pereira": "5544997510059",
+  "Allysson Santiago": "5544999244000",
+  "Antônio Carrafa": "5544997125393",
+  "Cláudia Graepp": "5544997510079",
+  "Ewert Guzman": "5544997510079",
+  "Jederson Zukovski": "5544999329928",
+  "Luiz Fernando": "5544999244000",
+  "Vanessa Otaviano": "5544998076886",
+};
 const depsDe = nome => Object.keys(LIDER).filter(k => LIDER[k] === nome);
-const telDe = nome => { const t = LS.get("pe27wa:" + slug(nome)); if (t) return t; for (const k of depsDe(nome)) if (CV(k).tel) return CV(k).tel; return ""; };
+const telDe = nome => {
+  const salvo = LS.get("pe27wa:" + slug(nome));
+  if (typeof salvo === "string") return salvo;
+  for (const k of depsDe(nome)) {
+    const tel = CV(k).tel;
+    if (tel) return tel;
+  }
+  return WA_ANP[nome] || "";
+};
 const nomeLider = it => Object.values(LIDER).find(n => normL(n) === normL(it[0])) || it[0];
 function waBtn(nome) { const tel = telDe(nome).replace(/\D/g, "");
-  return tel ? `<a class="ldc-wa" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent(`Olá, ${nome.split(" ")[0]}! Aqui é o Pr. Eduardo Montanha, do Distrito de ${MEU_DIST}.`)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(nome)}">${WA_SVG}</a>`
+  return tel ? `<a class="ldc-wa" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent(`Olá, ${nome.split(" ")[0]}! Aqui é o Pr. Eduardo Montanha, do Distrito de ${MEU_DIST}.`)}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp para ${esc(nome)}">${WA_SVG}</a>`
     : `<button type="button" class="ldc-wa off" data-ldnome="${esc(nome)}" aria-label="Cadastrar WhatsApp de ${esc(nome)}">${WA_SVG}</button>`; }
 function itinHTML(it) { if (!it) return ""; const vis = it[2].filter(ehNosso), hoje = new Date().toISOString().slice(0, 10), prox = it[2].filter(x => x[0] >= hoje && x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1]));
   return `${vis.length ? `<div class="ldv"><b>No seu distrito</b>${vis.map(x => `<span>${x[0].slice(8)}/${x[0].slice(5, 7)} · ${esc(x[2] || x[1])}</span>`).join("")}</div>` : ""}

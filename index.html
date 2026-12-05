@@ -76,7 +76,7 @@ h2{font-size:16px;margin:0 0 4px;line-height:1.25;font-weight:700}
 .search input{border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink);flex:1;height:46px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .dep{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;color:var(--ink);background:#fff;border:1.5px solid #c7d2e4;border-radius:14px;padding:12px 4px 11px;min-height:96px;cursor:pointer;transform-style:preserve-3d;transition:transform .2s ease,box-shadow .2s ease,border-color .2s;box-shadow:0 4px 14px rgba(20,37,74,.06)}
-.dep:hover,.dep:focus-visible{border-color:var(--blue);outline:none}
+.dep:focus-visible{border-color:var(--blue);outline:2px solid var(--blue);outline-offset:2px}
 .dep .i,.qhead .i{width:42px;height:42px;border-radius:12px;background:var(--sel);color:var(--blue);display:grid;place-items:center;border:1px solid #d6e0f0}
 .bd{position:absolute;top:5px;right:5px;font-style:normal;font-size:10px;font-weight:700;color:var(--blue);background:var(--sel);border-radius:99px;padding:1px 6px;display:inline-flex;align-items:center;gap:3px}
 .bd svg{width:10px;height:10px;stroke-width:2.4}.ok2{color:#0f8a6e}
@@ -862,7 +862,10 @@ body.est .fe.vivo{transform:scale(1.08);z-index:5;filter:drop-shadow(0 12px 18px
 .ldc{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(180deg,#f3f8fb,#fff);box-shadow:inset 0 0 0 1px var(--line);margin:6px 0 12px}
 .ldc img,.ldc .ldc-i{width:64px;height:64px;border-radius:16px;object-fit:cover;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--blue)}.ldc .ldc-i{display:grid;place-items:center;background:var(--blue);color:#fff;font:22px "Archivo Black",sans-serif}
 .ldc b{display:block;font:15px "Archivo Black",sans-serif;color:var(--blue);letter-spacing:.02em}.ldc span{display:block;font:600 12px Archivo,sans-serif;color:var(--mute);margin-top:3px;line-height:1.35}
-.ldc-wa{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#1f9d55;color:#fff;border:0;box-shadow:0 8px 18px -8px rgba(31,157,85,.8)}.ldc-wa svg{width:22px;height:22px}.ldc-wa.off{background:var(--tint);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.ldc-wa{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;border:1px solid transparent;box-shadow:none;cursor:pointer}
+.ldc-wa svg{width:22px;height:22px}
+.ldc-wa.off{background:var(--tint);color:var(--blue);border-color:var(--line)}
+.ldc-wa:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .ldv{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:#effaf7;box-shadow:inset 0 0 0 1px #bfe9de;margin:0 0 12px}.ldv b{font:800 10.5px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#0b5e4f}.ldv span{font-size:13.5px;color:#0b5e4f}
 .ldi{margin:0 0 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:0 14px}.ldi summary{list-style:none;cursor:pointer;padding:13px 0;font:800 11.5px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);display:flex;justify-content:space-between;gap:8px}.ldi summary::-webkit-details-marker{display:none}
 .ldi summary small{font:600 12px Archivo,sans-serif;letter-spacing:0;text-transform:none;color:var(--mute)}
@@ -888,7 +891,10 @@ body.est .fe.vivo{transform:scale(1.08);z-index:5;filter:drop-shadow(0 12px 18px
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button,a,summary,label,select,[data-pid],[data-acc],.agcard,.ds{touch-action:manipulation;-webkit-touch-callout:none}
 button,summary,.agcard{-webkit-user-select:none;user-select:none}
-:where(button:not(:disabled),a[href],summary,[data-pid]):not(.ds):not(.card):not(.agcard):not(.fe):active{opacity:.62}
+@media (hover:hover) and (pointer:fine){
+  .dep:hover{border-color:var(--blue)}
+  :where(button:not(:disabled),a[href],summary,[data-pid]):not(.ds):not(.card):not(.agcard):not(.fe):active{opacity:.62}
+}
 /* blocos grandes e artes: sem escurecer nem abrir prévia quando o dedo passa por cima rolando */
 .ds,.ds *,.card,.agcard,.fe,#hero,.who,#pDst,#pDstD{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #pDst img{pointer-events:none}
