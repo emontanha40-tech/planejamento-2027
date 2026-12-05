@@ -101,7 +101,7 @@ const schema = a.schema({
     .query()
     .arguments({ mensagens: a.string(), layout: a.string(), blocos: a.string(), acao: a.string(), anthropic: a.string(), fal: a.string() })
     .returns(a.json())
-    .authorization((allow) => [allow.group('DEV')])
+    .authorization((allow) => [allow.groups(['DEV', 'ADMIN'])])
     .handler(a.handler.function(motorSvp)),
 });
 

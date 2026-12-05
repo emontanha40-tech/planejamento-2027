@@ -1488,7 +1488,8 @@ $("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-m
 $("#estSh").addEventListener("input", e => { const t = e.target; if (t.dataset.mdu === undefined) return; LYR.midia[+t.dataset.mdu].url = t.value.trim(); LS.set("pe27layout-r", LYR); clearTimeout(tLy); tLy = setTimeout(() => lyGravar("rascunho", LYR).catch(console.error), 800); });
 
 /* ===== Motor SVP: chat de IA do Estúdio (diretor de arte; edita o rascunho, cria ícones e imagens) ===== */
-let SVP = LS.get("pe27svp") || [], svpOcupado = false;
+const svpStorageKey = DEV ? "pe27svp" : "pe27svp-painel";
+let SVP = LS.get(svpStorageKey) || [], svpOcupado = false;
 const svpBlocos = () => [...$("#pBlocos").children].filter(e => e.id).map(e => ({id: e.id, nome: nomeDe(e)}));
 function svpAplicar(r) { const feitos = []; if (!LYR) return feitos;
   for (const a of r.acoes || []) { const c = a.id ? (LYR.b[a.id] = LYR.b[a.id] || {}) : null, n = a.id ? LYR.novos.find(x => x.id === a.id) : null;
@@ -1504,18 +1505,18 @@ function svpAplicar(r) { const feitos = []; if (!LYR) return feitos;
 function svpMsgHTML(m, i) { if (m.papel === "eu") return `<div class="sv eu">${esc(m.texto)}</div>`;
   const ic = m.icone && m.icone.svg ? limpaSvg(m.icone.svg) : "";
   return `<div class="sv ia"><p>${esc(m.texto)}</p>${m.feitos && m.feitos.length ? `<small class="svf">✓ No rascunho: ${esc(m.feitos.join(", "))}</small>` : ""}
-    ${ic ? `<div class="svi"><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><select data-svic="${i}" aria-label="Usar ícone no bloco"><option value="">Usar este ícone em…</option>${svpBlocos().map(b => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>` : ""}
-    ${m.imagem && m.imagem.url ? `<div class="svm"><img src="${esc(m.imagem.url)}" alt=""><div><button type="button" data-svim="${i}">Criar bloco com a imagem</button><a href="${esc(m.imagem.url)}" target="_blank" rel="noopener">Abrir</a></div></div>` : ""}
+    ${ic ? `<div class="svi"><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span><span><svg class="ic" viewBox="0 0 24 24">${ic}</svg></span>${DEV ? `<select data-svic="${i}" aria-label="Usar ícone no bloco"><option value="">Usar este ícone em…</option>${svpBlocos().map(b => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select>` : ""}</div>` : ""}
+    ${m.imagem && m.imagem.url ? `<div class="svm"><img src="${esc(m.imagem.url)}" alt=""><div>${DEV ? `<button type="button" data-svim="${i}">Criar bloco com a imagem</button>` : ""}<a href="${esc(m.imagem.url)}" target="_blank" rel="noopener">Abrir</a></div></div>` : ""}
     ${m.imagem && m.imagem.erro ? `<small class="svf er">${esc(m.imagem.erro)}</small>` : ""}</div>`; }
 let SVP_LIG = null;
 async function svpStatus() { try { if (!client.queries || !client.queries.motorSvp) return (SVP_LIG = false);
     const r = await client.queries.motorSvp({acao: "status"}, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
     SVP_LIG = !!(js(r.data) || {}).ligado; } catch (e) { console.error(e); SVP_LIG = false; }
   const d = $("#svpD"); if (d) d.classList.toggle("on", SVP_LIG); if ($("#svL")) shSvp(); return SVP_LIG; }
-const svpChaveHTML = () => SVP_LIG === false ? `<form class="svk" id="svK"><b>Ligar o Motor SVP</b><p>Cole a chave da Anthropic (começa com <i>sk-ant-</i>). A da fal.ai é opcional e libera as imagens. As chaves vão direto para o cofre da AWS e nunca voltam para o app.</p>
-  <input id="svKa" type="password" autocomplete="off" placeholder="Chave da Anthropic" required><input id="svKf" type="password" autocomplete="off" placeholder="Chave da fal.ai (opcional)"><button type="submit">Ligar</button></form>` : "";
+const svpChaveHTML = () => SVP_LIG !== false ? "" : !DEV ? `<p class="hint">O motor precisa ser configurado no Ambiente do Desenvolvedor.</p>` : `<form class="svk" id="svK"><b>Ligar o Motor SVP</b><p>Cole a chave da Anthropic (começa com <i>sk-ant-</i>). A da fal.ai é opcional e libera as imagens. As chaves vão direto para o cofre da AWS e nunca voltam para o app.</p>
+  <input id="svKa" type="password" autocomplete="off" placeholder="Chave da Anthropic" required><input id="svKf" type="password" autocomplete="off" placeholder="Chave da fal.ai (opcional)"><button type="submit">Ligar</button></form>`;
 function shSvp() { $("#estSh").dataset.id = ""; if (SVP_LIG === null) { SVP_LIG = undefined; svpStatus(); }
-  sh(`<h3>Motor SVP <small class="svs">diretor de arte com IA</small></h3>${svpChaveHTML()}<div class="svl" id="svL">${SVP.length ? SVP.map(svpMsgHTML).join("") : `<div class="sv ia"><p>Olá, pastor! Peça o que quiser: "deixe o painel mais sofisticado", "crie um ícone de batismo para o Meu Alvo", "gere um banner da Semana Santa". Tudo vai para o rascunho.</p></div>`}${svpOcupado ? `<div class="sv ia dig"><i></i><i></i><i></i></div>` : ""}</div>
+  sh(`<h3>Motor SVP <small class="svs">diretor de arte com IA</small></h3>${svpChaveHTML()}<div class="svl" id="svL">${SVP.length ? SVP.map(svpMsgHTML).join("") : `<div class="sv ia"><p>Olá, pastor! Peça o que quiser: "deixe o painel mais sofisticado", "crie um ícone de batismo para o Meu Alvo", "gere um banner da Semana Santa". ${DEV ? "As mudanças de layout vão para o rascunho." : "O painel permite conversar com o motor e gerar ícones e imagens."}</p></div>`}${svpOcupado ? `<div class="sv ia dig"><i></i><i></i><i></i></div>` : ""}</div>
     <div class="svc">${["Deixe mais sofisticado", "Crie um ícone para…", "Gere uma imagem de…", "Sugira uma nova ordem"].map(t => `<button type="button" data-svq="${t}">${t}</button>`).join("")}</div>
     <form class="svx" id="svF"><textarea id="svT" rows="1" placeholder="Fale com o SVP…"></textarea><button type="submit" aria-label="Enviar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
     ${SVP.length ? `<button type="button" class="svz" data-svlimpa>Nova conversa</button>` : ""}`);
@@ -1523,14 +1524,14 @@ function shSvp() { $("#estSh").dataset.id = ""; if (SVP_LIG === null) { SVP_LIG 
 async function svpEnviar(texto) { if (!texto.trim() || svpOcupado) return;
   SVP.push({papel: "eu", texto: texto.trim()}); svpOcupado = true; shSvp();
   try { if (!client.queries || !client.queries.motorSvp) throw new Error("O Motor SVP ainda não foi ligado na AWS.");
-    const r = await client.queries.motorSvp({mensagens: JSON.stringify(SVP.map(m => ({papel: m.papel, texto: m.texto}))), layout: JSON.stringify(LYR), blocos: JSON.stringify(svpBlocos())}, {authMode: "userPool"});
+    const r = await client.queries.motorSvp({mensagens: JSON.stringify(SVP.map(m => ({papel: m.papel, texto: m.texto}))), layout: JSON.stringify(DEV ? LYR : LY), blocos: JSON.stringify(svpBlocos())}, {authMode: "userPool"});
     if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
-    const d = js(r.data) || {}; if (d.semChave) { SVP_LIG = false; SVP.push({papel: "svp", texto: "Falta só ligar o motor: cole a chave no quadro acima e toque em Ligar. Depois repita o pedido."}); throw 0; }
-    SVP_LIG = true; const feitos = svpAplicar(d);
+    const d = js(r.data) || {}; if (d.semChave) { SVP_LIG = false; SVP.push({papel: "svp", texto: DEV ? "Configure a chave acima e repita o pedido." : "Configure o motor no Ambiente do Desenvolvedor e repita o pedido."}); throw 0; }
+    SVP_LIG = true; const feitos = DEV ? svpAplicar(d) : [];
     SVP.push({papel: "svp", texto: d.resposta || "Feito.", icone: d.icone || null, imagem: d.imagem || null, feitos});
   } catch (e) { if (e !== 0) { console.error(e); SVP.push({papel: "svp", texto: "Não consegui falar com o motor agora: " + e.message}); } }
-  svpOcupado = false; SVP = SVP.slice(-30); LS.set("pe27svp", SVP); if ($("#svL")) shSvp(); }
-$("#estSh").addEventListener("submit", async e => { if (e.target.id !== "svK") return; e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Ligando…";
+  svpOcupado = false; SVP = SVP.slice(-30); LS.set(svpStorageKey, SVP); if ($("#svL")) shSvp(); }
+$("#estSh").addEventListener("submit", async e => { if (!DEV || e.target.id !== "svK") return; e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Ligando…";
   try { const r = await client.queries.motorSvp({acao: "chaves", anthropic: $("#svKa").value, fal: $("#svKf").value}, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
     SVP_LIG = !!(js(r.data) || {}).ligado; toast(SVP_LIG ? "Motor SVP ligado ✓" : "Não ligou"); const d = $("#svpD"); if (d) d.classList.toggle("on", SVP_LIG); shSvp(); }
   catch (x) { console.error(x); b.disabled = false; b.textContent = "Ligar"; toast(x.message || "Não foi possível ligar agora"); } });
@@ -1539,7 +1540,7 @@ $("#estSh").addEventListener("keydown", e => { if (e.target.id === "svT" && e.ke
 $("#estSh").addEventListener("click", e => { const t = e.target.closest("[data-svq],[data-svim],[data-svlimpa]"); if (!t) return;
   if (t.dataset.svq) { const x = $("#svT"); x.value = t.dataset.svq.replace("…", " "); x.focus(); }
   else if (t.dataset.svim !== undefined) { const m = SVP[+t.dataset.svim], id = "nb" + Date.now().toString(36); LYR.novos.push({id, tipo: "imagem", nome: "", img: m.imagem.url}); LYR.ordem.unshift(id); salvaRascunho(); toast("Bloco com imagem criado no rascunho"); }
-  else if (t.dataset.svlimpa !== undefined) { SVP = []; LS.set("pe27svp", SVP); shSvp(); } });
+  else if (t.dataset.svlimpa !== undefined) { SVP = []; LS.set(svpStorageKey, SVP); shSvp(); } });
 $("#estSh").addEventListener("change", e => { const t = e.target; if (t.dataset.svic === undefined || !t.value) return; const m = SVP[+t.dataset.svic];
   (LYR.b[t.value] = LYR.b[t.value] || {}).svg = limpaSvg(m.icone.svg); salvaRascunho(); toast("Ícone aplicado no rascunho"); t.value = ""; });
 
@@ -1846,8 +1847,8 @@ function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, telDe(nome)); if (v === null) return;
   LS.set("pe27wa:" + slug(nome), v.trim()); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
   pessoas(); if (pSel) liderCard(pSel); toastApp(v.trim() ? "WhatsApp salvo" : "WhatsApp removido"); });
-/* ===== Studio Visual Pro: bloco de entrada do Motor SVP (só no Ambiente do Desenvolvedor) ===== */
-if (DEV) { const b = document.createElement("button"); b.type = "button"; b.className = "svpcard"; b.id = "svpCard";
+/* ===== Studio Visual Pro: entrada do Motor SVP no painel e no ambiente Dev ===== */
+if (!RCA) { const b = document.createElement("button"); b.type = "button"; b.className = "svpcard"; b.id = "svpCard";
   b.innerHTML = `<span class="svpi"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18.3 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span><b>Studio Visual Pro</b><small>Motor SVP · diretor de arte com IA</small></span><i class="svpd" id="svpD"></i>`;
   $("#pBlocos").before(b); b.addEventListener("click", () => shSvp()); }
 

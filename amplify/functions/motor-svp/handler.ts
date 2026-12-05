@@ -6,7 +6,7 @@
 import { SecretsManagerClient, GetSecretValueCommand, CreateSecretCommand, PutSecretValueCommand, DescribeSecretCommand } from '@aws-sdk/client-secrets-manager';
 
 type Msg = { papel: 'eu' | 'svp'; texto: string };
-type Entrada = { arguments: { mensagens?: unknown; layout?: unknown; blocos?: unknown; acao?: string; anthropic?: string; fal?: string } };
+type Entrada = { identity?: { groups?: string[]; claims?: { 'cognito:groups'?: string[] } }; arguments: { mensagens?: unknown; layout?: unknown; blocos?: unknown; acao?: string; anthropic?: string; fal?: string } };
 
 const sm = new SecretsManagerClient();
 const COFRE = 'planejamento-2027/motor-svp';
@@ -85,7 +85,10 @@ async function flux(prompt: string, formato: string) {
 export const handler = async (event: Entrada) => {
   const { acao } = event.arguments;
   if (acao === 'status') { const k = await chaves(); return JSON.stringify({ ligado: !!k.anthropic, imagens: !!k.fal }); }
-  if (acao === 'chaves') { await gravar(event.arguments.anthropic, event.arguments.fal); const k = await chaves(); return JSON.stringify({ ligado: !!k.anthropic, imagens: !!k.fal }); }
+  if (acao === 'chaves') {
+    const grupos = event.identity?.groups || event.identity?.claims?.['cognito:groups'];
+    if (!Array.isArray(grupos) || !grupos.includes('DEV')) throw new Error('A configuração do motor requer acesso DEV.');
+    await gravar(event.arguments.anthropic, event.arguments.fal); const k = await chaves(); return JSON.stringify({ ligado: !!k.anthropic, imagens: !!k.fal }); }
   if (!(await chaves()).anthropic) return JSON.stringify({ semChave: true });
   const mensagens = (js(event.arguments.mensagens) as Msg[]) || [];
   const saida: any = await claude(mensagens, js(event.arguments.layout), js(event.arguments.blocos));
