@@ -878,7 +878,7 @@ $("#pDst").addEventListener("click", e => {
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["mp", "alvo", "mig", "iga", "val", "vis", "acd", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+for (const k of ["mp", "alvo", "mig", "iga", "acd", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   if ($("#" + k + "N")) $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
@@ -1608,8 +1608,8 @@ function valRender() { const box = $("#valV"); if (!box) return; $("#valR").text
     ${valPasso === "ler" ? `<label class="ck"><input type="checkbox" id="valCk"> <span>Li e aceito o termo de uso e privacidade, versão ${esc(TERMO.v)}.</span></label><button type="button" class="send" id="valEnv" disabled>Enviar código para o meu e-mail</button>`
     : `<p class="hint" style="margin-top:14px">Digite o código de 6 números que enviamos para o seu e-mail.</p><div class="cod"><input id="valCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div><button type="button" class="send" id="valOk">Confirmar e validar</button><button type="button" class="ghost" id="valRe">Reenviar código</button>`}
     <p class="hint" id="valS"></p>`; }
-$("#valV").addEventListener("change", e => { if (e.target.id === "valCk") $("#valEnv").disabled = !e.target.checked; });
-$("#valV").addEventListener("click", async e => { const t = e.target.closest("button"); if (!t) return; const st = m => { const x = $("#valS"); if (x) x.textContent = m; };
+$("#valV")?.addEventListener("change", e => { if (e.target.id === "valCk") $("#valEnv").disabled = !e.target.checked; });
+$("#valV")?.addEventListener("click", async e => { const t = e.target.closest("button"); if (!t) return; const st = m => { const x = $("#valS"); if (x) x.textContent = m; };
   try {
     if (t.id === "valEnv" || t.id === "valRe") { t.disabled = true; st("Enviando código…"); await comPrazo(sendUserAttributeVerificationCode({userAttributeKey: "email"})); valPasso = "codigo"; valRender(); $("#valS").textContent = "Código enviado. Confira também o spam."; $("#valCod").focus(); }
     else if (t.id === "valOk") { const cd = $("#valCod").value.trim(); if (cd.length < 6) return st("Digite os 6 números do código."); t.disabled = true; st("Validando…");
@@ -1630,22 +1630,22 @@ function visRender() { const box = $("#visV"); if (!box) return; $("#visR").text
     <p class="sg">Registrar visita</p><form class="vf" id="visF"><input class="w" id="vfP" placeholder="Pessoa ou família" required><select id="vfI"><option value="">Igreja</option>${igs.map(n => `<option>${esc(n)}</option>`).join("")}</select><input id="vfD" type="date" value="${new Date().toISOString().slice(0, 10)}"><select id="vfT" class="w">${TIPOS_V.map(t => `<option>${t}</option>`).join("")}</select><input class="w" id="vfO" placeholder="Observação (opcional)"><button type="submit" class="send w" style="margin-top:2px">Salvar visita</button></form>
     <div class="imp"><label><input type="file" id="visImp" accept=".csv,text/csv,text/plain" hidden>Importar relatório (CSV)</label></div><p class="hint">Exportou do ACMS? Salve como CSV com colunas: pessoa; igreja; data; tipo. Fica só na sua conta.</p>
     <div class="vl">${VISITAS.slice(0, 60).map(v => { const d = v.data ? new Date(v.data + "T12:00:00") : null; return `<div class="vi"><time>${d ? `<span>${d.getDate()}</span>${MESES_C[d.getMonth()]}` : "—"}</time><div><b>${esc(v.pessoa)}</b><small>${esc([v.tipo, v.igreja, v.obs].filter(Boolean).join(" · "))}</small></div><button type="button" data-vx="${esc(v.id)}" aria-label="Apagar">×</button></div>`; }).join("") || `<p class="hint">Nenhuma visita ainda.</p>`}</div>`; }
-$("#visV").addEventListener("submit", async e => { if (e.target.id !== "visF") return; e.preventDefault(); const ent = {pessoa: $("#vfP").value.trim(), igreja: $("#vfI").value, data: $("#vfD").value || null, tipo: $("#vfT").value, obs: $("#vfO").value.trim(), origem: "manual"}; if (!ent.pessoa) return;
+$("#visV")?.addEventListener("submit", async e => { if (e.target.id !== "visF") return; e.preventDefault(); const ent = {pessoa: $("#vfP").value.trim(), igreja: $("#vfI").value, data: $("#vfD").value || null, tipo: $("#vfT").value, obs: $("#vfO").value.trim(), origem: "manual"}; if (!ent.pessoa) return;
   try { const r = await client.models.Visita.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); VISITAS.unshift(r.data); VISITAS.sort((a, z) => (z.data || "").localeCompare(a.data || "")); visRender(); toastApp("Visita salva"); } catch (x) { console.error(x); toastApp("Não foi possível salvar agora"); } });
-$("#visV").addEventListener("click", async e => { const t = e.target.closest("[data-vx]"); if (!t || !confirm("Apagar esta visita?")) return;
+$("#visV")?.addEventListener("click", async e => { const t = e.target.closest("[data-vx]"); if (!t || !confirm("Apagar esta visita?")) return;
   try { await client.models.Visita.delete({id: t.dataset.vx}, {authMode: "userPool"}); VISITAS = VISITAS.filter(v => v.id !== t.dataset.vx); visRender(); } catch (x) { console.error(x); } });
 function lerCsv(txt) { const L = txt.replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim()); if (!L.length) return []; const sep = (L[0].match(/;/g) || []).length >= (L[0].match(/,/g) || []).length ? ";" : ",";
   const cel = l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, "")); let cab = cel(L[0]).map(c => c.toLowerCase()); const temCab = cab.some(c => /pessoa|nome|igreja|data|tipo/.test(c));
   const idx = n => cab.findIndex(c => c.includes(n)); const ix = temCab ? {p: Math.max(idx("pessoa"), idx("nome")), i: idx("igreja"), d: idx("data"), t: idx("tipo")} : {p: 0, i: 1, d: 2, t: 3};
   const data = v => { if (!v) return null; const m = v.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null; };
   return (temCab ? L.slice(1) : L).map(cel).map(c => ({pessoa: c[ix.p] || "", igreja: ix.i >= 0 ? c[ix.i] || "" : "", data: data(ix.d >= 0 ? c[ix.d] : ""), tipo: ix.t >= 0 ? c[ix.t] || "Visita" : "Visita", obs: "", origem: "importado"})).filter(v => v.pessoa); }
-$("#visV").addEventListener("change", async e => { if (e.target.id !== "visImp" || !e.target.files[0]) return; const L = lerCsv(await e.target.files[0].text()).slice(0, 500);
+$("#visV")?.addEventListener("change", async e => { if (e.target.id !== "visImp" || !e.target.files[0]) return; const L = lerCsv(await e.target.files[0].text()).slice(0, 500);
   if (!L.length) return toastApp("Não encontrei visitas nesse arquivo"); if (!confirm(`Importar ${L.length} visitas para a sua conta?`)) return;
   let ok = 0; for (const v of L) { try { const r = await client.models.Visita.create(v, {authMode: "userPool"}); if (r.data) { VISITAS.push(r.data); ok++; } } catch (x) { console.error(x); } }
   VISITAS.sort((a, z) => (z.data || "").localeCompare(a.data || "")); visRender(); toastApp(`${ok} visitas importadas`); });
-$("#valBtn").addEventListener("click", () => { if (!ACEITE) valCarregar(); });
-$("#visBtn").addEventListener("click", () => { if (ACEITE) visCarregar(); else valCarregar(); });
-window.addEventListener("painel", () => { if (!DEV && !RCA) valCarregar(); });
+$("#valBtn")?.addEventListener("click", () => { if (!ACEITE) valCarregar(); });
+$("#visBtn")?.addEventListener("click", () => { if (ACEITE) visCarregar(); else valCarregar(); });
+window.addEventListener("painel", () => { if ($("#valV") && !DEV && !RCA) valCarregar(); });
 
 /* ===== Engenharia de blocos (padrão único para App, Dev e RCA) =====
    Todo bloco acoplado nasce desta função: ícone marinho, título em caixa alta, selo opcional e seta.
@@ -1744,17 +1744,17 @@ function cruzHTML() { if (!ACEITE) return "";
     <div class="cz-g"><div class="cz-c"><small>Estudos (ACMS)</small><b>${est || "—"}</b><span>alimenta o Meu Alvo</span></div><div class="cz-c ${sem.length ? "al" : ""}"><small>Sem visita 30 dias</small><b>${CRUZ.length ? sem.length : "—"}</b><span>interessados</span></div><div class="cz-c"><small>Aniversários</small><b>${CRUZ.length ? ani.length : "—"}</b><span>próximos 7 dias</span></div></div>
     ${sem.length ? `<p class="sg">Precisam de visita</p>${sem.slice(0, 20).map(c => `<div class="vi"><time>!</time><div><b>${esc(c.nome)}</b><small>${esc(c.igreja || "")} · interessado</small></div><button type="button" data-czv="${esc(c.nome)}|${esc(c.igreja || "")}" aria-label="Registrar visita">＋</button></div>`).join("")}` : ""}
     ${ani.length ? `<p class="sg">Aniversariantes</p>${ani.slice(0, 20).map(c => `<div class="vi"><time><span>${+c.data.slice(8)}</span>${MESES_C[+c.data.slice(5, 7) - 1]}</time><div><b>${esc(c.nome)}</b><small>${esc(c.igreja || "")}</small></div><span></span></div>`).join("")}` : ""}</div>`; }
-$("#visV").addEventListener("submit", async e => { if (e.target.id !== "czF") return; e.preventDefault(); const m = $("#czM"), em = $("#czE").value.trim(), sn = $("#czS").value;
+$("#visV")?.addEventListener("submit", async e => { if (e.target.id !== "czF") return; e.preventDefault(); const m = $("#czM"), em = $("#czE").value.trim(), sn = $("#czS").value;
   if (!/@adventistas\.org$/i.test(em)) return m.textContent = "Use o e-mail @adventistas.org."; if (!sn) return m.textContent = "Digite a senha.";
   m.textContent = "Guardando no cofre…";
   try { if (!client.queries.cofreSistemas) throw new Error("ainda instalando na AWS"); const r = await client.queries.cofreSistemas({acao: "salvar", email: em, senha: sn, hora: "05:00"}, {authMode: "userPool"});
     if (r.errors && r.errors.length) throw new Error(r.errors[0].message); COFRE = js(r.data) || {conectado: true}; $("#czS").value = ""; visRender(); toastApp("Automação ativada · primeira rodada às 5h"); }
   catch (x) { console.error(x); m.textContent = "Não foi possível: " + (x.message || "tente de novo"); } }, true);
-$("#visV").addEventListener("click", async e => { const t = e.target.closest("[data-cz],[data-czv]"); if (!t) return; e.stopPropagation();
+$("#visV")?.addEventListener("click", async e => { const t = e.target.closest("[data-cz],[data-czv]"); if (!t) return; e.stopPropagation();
   if (t.dataset.cz === "desc") { if (!confirm("Desconectar os sistemas? A senha é apagada do cofre e a automação desliga.")) return;
     try { await client.queries.cofreSistemas({acao: "apagar"}, {authMode: "userPool"}); COFRE = {conectado: false}; visRender(); toastApp("Sistemas desconectados"); } catch (x) { console.error(x); } }
   else if (t.dataset.czv) { const [n, ig] = t.dataset.czv.split("|"); $("#vfP").value = n; if (ig) $("#vfI").value = ig; $("#vfP").scrollIntoView({behavior: "smooth", block: "center"}); } }, true);
-$("#visBtn").addEventListener("click", () => cruzCarregar());
+$("#visBtn")?.addEventListener("click", () => cruzCarregar());
 
 /* ===== Apps dentro dos blocos (Tudo em um só lugar, Meu Planejamento): trocar ícone, cor e ordem ===== */
 function chaveApp(fe) { return fe.dataset.plano || fe.getAttribute("href") || (fe.querySelector(".fn") || {}).textContent || ""; }
