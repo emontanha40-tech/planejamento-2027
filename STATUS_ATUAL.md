@@ -10,13 +10,15 @@ _Atualizado em 05/12/2026._
 - **05/12** Design · fatia 1 (contraste WCAG AA): cinza de apoio `--mute` #6b7d99 → #5c6e8c (4,18 → 5,17:1) e datas `.fix`/dica do Alvo saem do azul-claro (2,55:1). Auditoria em 390px: formulário, painel, RCA e Equipe sem falhas de contraste, sem overflow, sem erros no console; conteúdo visível com `prefers-reduced-motion` e `?static=true`.
 - **05/12** Meu Itinerário enxuto e premium: sai o bloco Férias pastorais (e o bloqueio de datas por férias); períodos só 1º–4º trimestre (seletor com indicador deslizante); distrito fixo do painel (sem lista); Sábado/Quarta/Domingo em cartões com check e nº de cultos; meses e "Igrejas e horários" no padrão dos blocos do painel; horário personalizável por data (selo verde volta ao padrão; trocar a igreja volta ao horário dela). Planos salvos com semestre/ano abrem no 1º tri. Validado no navegador (390px, sem erros).
 - **05/12** Correção do palco: com login salvo, a cortina roxa cobria a tela por ~1,5 s entre a abertura OneVoice27 e o painel (#painel, #dev e #rca). Agora a abertura esmaece e revela o painel direto, e o fundo/barra de status clareiam junto (`src/main.js`: `Palco.ir` e controle de cor). Sem login, abertura → login segue igual. Validado filmando a abertura com sessão simulada.
+- **05/12** RCA para teste real com pastores (fatia 1): **Cadastro** (e-mail + nome + função + distrito/área + WhatsApp + blocos liberados, já marcados conforme a função) e **Pessoas** (tocar na pessoa abre: escolher blocos, validade, salvar permissões, enviar link pelo WhatsApp, copiar mensagem, **reset de senha**, revogar/reativar; mostra se a conta já foi criada). O reset gera uma senha provisória (função `gestao-acesso`); no próximo login o app pede a senha nova e nada da pessoa se perde. Quem o RCA autorizou entra em `#painel`/`#equipe` no **modo pastor**: nome e função no topo, só os blocos liberados (Meu Alvo, Meu Planejamento e Acordo nunca aparecem). Conta que já existe (ex.: a do #dev) agora é levada para "Entrar" em vez de travar no "Criar conta". Validado no navegador (390px, sem erros) e na síntese do back-end.
 - **05/12** Regras do Assessor de Programação trazidas para o projeto (`CLAUDE.md`), mais `MAPA.md` e este arquivo.
 
 ## Falta fazer / pendências
-- Confirmar no celular o deploy da Área da Equipe (back-end novo) e testar o fluxo completo com a conta da Tainá.
+- Confirmar no celular o deploy (back-end novo: `gestao-acesso`) e testar com a conta da Tainá (Secretaria).
+- Fatia 2: dados particulares por pessoa (Meu Alvo, Meu Planejamento e Itinerário de cada pastor) e ação **Desligar** no RCA (apaga dados pessoais e a conta, mantém os da função/departamento).
 - Revogação só barra quem já está com o app aberto na próxima abertura (não derruba a sessão na hora).
 - Constituição de Design · próximas fatias: 2) foco visível por teclado e curva padrão `cubic-bezier(0.16, 1, 0.3, 1)` nos toques; 3) `text-wrap: balance/pretty` nos títulos e textos; 4) revelação suave ao rolar (`IntersectionObserver`) nos blocos, com fail-safe.
 - Ramos antigos no GitHub (`assessor-de-planejamento`, `motor-svp`, `motor-svp-v2`, `multi-pastor`, `piloto-seguranca-etapa1`): decidir se ainda servem.
 
 ## Arquivos principais
-`index.html`, `src/main.js`, `amplify/data/resource.ts`, `amplify/backend.ts`, `amplify/functions/meu-acesso/`.
+`index.html`, `src/main.js`, `amplify/data/resource.ts`, `amplify/backend.ts`, `amplify/functions/meu-acesso/`, `amplify/functions/gestao-acesso/`.

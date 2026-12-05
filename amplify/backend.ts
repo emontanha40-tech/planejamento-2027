@@ -5,10 +5,11 @@ import { storage } from './storage/resource';
 import { cofreSistemas } from './functions/cofre-sistemas/resource';
 import { motorSvp } from './functions/motor-svp/resource';
 import { meuAcesso } from './functions/meu-acesso/resource';
+import { gestaoAcesso } from './functions/gestao-acesso/resource';
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Stack } from 'aws-cdk-lib';
 
-const backend = defineBackend({ auth, data, storage, cofreSistemas, motorSvp, meuAcesso });
+const backend = defineBackend({ auth, data, storage, cofreSistemas, motorSvp, meuAcesso, gestaoAcesso });
 
 // Senha simples: mínimo 8 caracteres com pelo menos um número.
 backend.auth.resources.cfnResources.cfnUserPool.policies = {
@@ -51,5 +52,12 @@ backend.meuAcesso.addEnvironment('AUTORIZACAO_TABLE', tabelaAut.tableName);
 backend.meuAcesso.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId);
 acessoFn.addToRolePolicy(new PolicyStatement({
   actions: ['cognito-idp:AdminGetUser'],
+  resources: [backend.auth.resources.userPool.userPoolArn],
+}));
+
+// Gestão de acessos (RCA): só mexe na conta de login (existe? senha provisória). Não lê dados das pessoas.
+backend.gestaoAcesso.addEnvironment('USER_POOL_ID', backend.auth.resources.userPool.userPoolId);
+backend.gestaoAcesso.resources.lambda.addToRolePolicy(new PolicyStatement({
+  actions: ['cognito-idp:AdminGetUser', 'cognito-idp:AdminSetUserPassword', 'cognito-idp:AdminConfirmSignUp', 'cognito-idp:AdminUpdateUserAttributes'],
   resources: [backend.auth.resources.userPool.userPoolArn],
 }));

@@ -723,11 +723,27 @@ html.abrindo,html.abrindo body{overflow:hidden}
 .rcl .ri b{font-size:14.5px;color:var(--ink);word-break:break-all}.rcl .ri small{grid-column:1;color:var(--mute);font-size:12.5px}
 .rcl .ri .st{font:800 10.5px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:#effaf7;color:#0f9b84}
 .rcl .ri .st.rev{background:#fdeeee;color:#b42318}.rcl .ri .st.ven{background:#fff4e5;color:#b45309}
-.rcl .ri button{grid-column:2;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:700 12px Archivo,sans-serif;color:var(--blue)}
+.rcl .ri:not(.pe) button{grid-column:2;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:700 12px Archivo,sans-serif;color:var(--blue)}
 .rcl .ri.gl .glw{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:6px}.rcl .ri.gl .glw .send.wa{grid-column:auto;margin:0;width:auto;padding:0 16px;font-size:14px;background:#1f3a6e;color:#fff;border:0;border-radius:12px}
 .rcl .ri.gl .glw .t{margin:0}.rcl .ri.gl .glc{grid-column:1/-1;justify-self:start;border:0;padding:4px 0;background:none;color:var(--blue);font:700 12.5px Archivo,sans-serif;text-decoration:underline}
 .eqoi{display:grid;gap:4px}.eqoi b{font:22px "Archivo Black",sans-serif;color:var(--ink)}.eqoi small{color:var(--mute);font-size:13px;word-break:break-all}
 .eqd{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0 0}.eqd dt{font:800 10.5px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.eqd dd{margin:2px 0 0;font-weight:700;color:var(--blue)}
+.rcbl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.rck{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 12px;font:700 13px Archivo,sans-serif;color:var(--mute);transition:all .25s var(--sv-ease)}
+.rck i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line);transition:all .25s var(--sv-ease)}
+.rck[aria-pressed=true]{border-color:var(--blue);background:var(--sel);color:var(--blue)}.rck[aria-pressed=true] i{background:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 2.5px #fff}
+.rcbh{font-weight:600;letter-spacing:0;text-transform:none;color:var(--mute)}
+.rcl .ri.pe{display:block;padding:0}.rcl .pet{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;padding:12px 0;border:0;background:none;text-align:left;align-items:center;font:inherit;border-radius:0}
+.rcl .pet b{font-size:14.5px;color:var(--ink)}.rcl .pet small{grid-column:1/-1;color:var(--mute);font-size:12.5px;word-break:break-all}
+.rcl .pet .ct{font-weight:700;color:#0f9b84}.rcl .pet .ct.ven{color:#b45309}
+.rcl .ri.pe.on{background:var(--tint);margin:0 -10px;padding:0 10px;border-radius:12px}
+.ped{padding:4px 0 14px;animation:itIn .35s var(--sv-ease) both}.pel{font:800 11px Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:4px 0 6px}
+.ped .rc2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ped .send{margin-top:8px}
+.pea{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pea .send.wa,.pea .ghost{margin:0;width:100%;font-size:13.5px}
+.rcl .ped button.send,.rcl .ped button.ghost{grid-column:auto}.rcl .ped .send.wa{background:#1f3a6e;color:#fff;border:0;border-radius:12px}
+.prs{margin-top:12px;padding:12px;border-radius:12px;background:#effcf9;box-shadow:inset 0 0 0 1px #9fe3d4}.prs b{display:block;color:#0b5e4f;font-size:14px}.prs code{font:800 16px ui-monospace,Menlo,monospace;letter-spacing:.04em}.prs small{display:block;margin:4px 0 8px;color:#0b5e4f;font-size:12.5px}
+.av.avin{font:22px "Archivo Black",sans-serif;color:#fff;letter-spacing:.02em;display:grid;place-items:center}
+body.eqm #eqOi{margin-top:14px}
 .rcl.au .ri{grid-template-columns:1fr}.rcl.au small{grid-column:1}
 #sbL .sb{display:grid;grid-template-columns:1fr 1.6fr auto;gap:6px;margin:0 0 8px}#sbL input{height:42px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--tint);width:100%;min-width:0;position:static;opacity:1}#sbL button{border:0;background:none;color:#b42318;font-size:18px}
 /* Abertura: trava no fim e sobe arrastando */
@@ -1230,17 +1246,18 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
 
   <div class="view" id="vRca" hidden>
     <div id="pBlocosR" class="blocos">
-      <template data-bloco="rcAut" data-ic="autorizar" data-t="Autorizar acesso"><p class="hint">Cadastre o e-mail institucional de quem pode usar o app. O RCA controla <b>quem</b> acessa — nunca vê os dados de ninguém.</p>
+      <template data-bloco="rcAut" data-ic="autorizar" data-t="Cadastro"><p class="hint">Cadastre o nome e o e-mail de cada pastor ou colaborador e marque os blocos que ele pode ver. O RCA controla <b>quem</b> acessa e <b>o quê</b>; nunca vê os dados particulares de ninguém.</p>
       <form id="rcF" class="rcf">
         <label class="f" for="rcE">E-mail institucional</label><input class="t" id="rcE" type="email" inputmode="email" autocomplete="off" required placeholder="nome.sobrenome@adventistas.org">
         <label class="f" for="rcN">Nome</label><input class="t" id="rcN" type="text" placeholder="Pr. Nome Sobrenome">
         <div class="rc2"><div><label class="f" for="rcFn">Função</label><select class="t" id="rcFn"><option>Pastor distrital</option><option>Departamental</option><option>Administração</option><option>Secretaria</option><option>Outro</option></select></div>
           <div><label class="f" for="rcV">Válido até</label><input class="t" id="rcV" type="date"></div></div>
-        <label class="f" for="rcA">Área liberada</label><input class="t" id="rcA" type="text" placeholder="Ex.: Distrito de Ivaiporã">
-        <button type="submit" class="send">Autorizar acesso</button><p class="hint" id="rcS"></p>
+        <label class="f" for="rcA">Distrito ou área</label><input class="t" id="rcA" type="text" placeholder="Ex.: Ivaiporã">
+        <label class="f" for="rcW">WhatsApp</label><input class="t" id="rcW" type="tel" inputmode="tel" placeholder="(44) 99999-9999">
+        <label class="f">Blocos liberados <small class="rcbh">já marcados conforme a função</small></label><div id="rcB" class="rcbl"></div>
+        <button type="submit" class="send">Cadastrar e liberar</button><p class="hint" id="rcS"></p>
       </form></template>
-      <template data-bloco="rcAce" data-ic="pessoas" data-t="Acessos" data-extra="rcQ"><div id="rcL" class="rcl"></div></template>
-      <template data-bloco="rcGl" data-ic="chave" data-t="Gerar login" data-extra="glQ"><p class="hint">Mande para cada pessoa autorizada o link da <b>Área da Equipe</b>. Ela mesma cria a senha, com o e-mail que você autorizou. Revogado ou vencido não entra.</p><div id="glL" class="rcl"></div></template>
+      <template data-bloco="rcAce" data-ic="pessoas" data-t="Pessoas" data-extra="rcQ"><p class="hint">Toque em uma pessoa para mudar os blocos, mandar o link, fazer o reset de senha ou revogar.</p><div id="rcL" class="rcl"></div></template>
       <template data-bloco="rcTer" data-ic="termo" data-t="Termo LGPD"><label class="f" for="tmV">Versão</label><input class="t" id="tmV" type="text">
       <label class="f" for="tmT">Texto do termo</label><textarea class="t" id="tmT" rows="10"></textarea>
       <button type="button" class="send" id="tmGo">Salvar nova versão</button><p class="hint">Ao mudar a versão, todos precisam aceitar de novo.</p></template>

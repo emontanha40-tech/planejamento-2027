@@ -1,7 +1,7 @@
 import { Amplify } from "aws-amplify";
 import { generateClient } from "aws-amplify/data";
 import { uploadData, getUrl, remove } from "aws-amplify/storage";
-import { signIn, signUp, confirmSignUp, signOut, fetchAuthSession, resetPassword, confirmResetPassword, resendSignUpCode, sendUserAttributeVerificationCode, confirmUserAttribute, fetchUserAttributes } from "aws-amplify/auth";
+import { signIn, signUp, confirmSignUp, confirmSignIn, signOut, fetchAuthSession, resetPassword, confirmResetPassword, resendSignUpCode, sendUserAttributeVerificationCode, confirmUserAttribute, fetchUserAttributes } from "aws-amplify/auth";
 import outputs from "../amplify_outputs.json";
 import { DISTRITOS } from "./distritos.js";
 import { ITIN_ANP } from "./itinerarios.js";
@@ -541,16 +541,16 @@ const lkErr = m => { $("#lkErr").textContent = m; $("#lkErr").hidden = !m; };
 function lkSet(modo, msg) {
   lkModo = modo; lkErr("");
   const T = {entrar: [DEV ? "Ambiente Dev" : RCA ? "Ambiente RCA" : "", "Entrar"], criar: ["Primeiro acesso", "Criar minha conta"], codigo: ["Confirme seu e-mail", "Confirmar"],
-    esqueci: ["Recuperar senha", "Enviar código"], nova: ["Nova senha", "Salvar nova senha"]}[modo];
+    esqueci: ["Recuperar senha", "Enviar código"], nova: ["Nova senha", "Salvar nova senha"], trocar: ["Crie sua senha", "Salvar e entrar"]}[modo];
   $("#lkT").textContent = T[0]; $("#lkGo").textContent = T[1]; $("#lkT").hidden = !T[0];
   $("#lkMsg").hidden = false; $("#lkMsg").textContent = msg || (modo === "entrar" ? (RCA ? "Exclusivo da associação" : DEV ? "Exclusivo dev da associação" : "") : modo === "criar" ? (RCA ? "Crie a conta do RCA com um e-mail exclusivo para esta função." : DEV ? "Crie a conta do desenvolvedor com um e-mail diferente do painel." : "Crie o acesso do painel com seu e-mail e uma senha.") : "");
   $("#lkMsg").hidden = !$("#lkMsg").textContent;
-  $("#lkEW").hidden = modo === "codigo" || modo === "nova";
+  $("#lkEW").hidden = modo === "codigo" || modo === "nova" || modo === "trocar";
   $("#lkSW").hidden = modo === "codigo" || modo === "esqueci";
-  $("#lkSL").textContent = modo === "nova" ? "Nova senha" : "Senha";
+  $("#lkSL").textContent = modo === "nova" || modo === "trocar" ? "Nova senha" : "Senha";
   $("#lkS").dataset.ac = modo === "entrar" ? "current-password" : "new-password"; if (document.activeElement === $("#lkS")) $("#lkS").autocomplete = $("#lkS").dataset.ac;
   $("#lkCW").hidden = !(modo === "codigo" || modo === "nova");
-  $("#lkH").hidden = !(modo === "criar" || modo === "nova");
+  $("#lkH").hidden = !(modo === "criar" || modo === "nova" || modo === "trocar");
   $("#lkNew").hidden = modo !== "entrar" && modo !== "codigo"; $("#lkNew").textContent = modo === "codigo" ? "Voltar para entrar" : "Primeiro acesso: criar minha conta";
   $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo" && modo !== "nova";
   $("#lkForgot").textContent = modo === "codigo" || modo === "nova" ? "Reenviar código" : "Esqueci minha senha";
@@ -591,10 +591,11 @@ async function entrarPainel(forcar) {
   const doLogin = !$("#vLock").hidden;
   if (EQUIPE) return entrarEquipe(doLogin);
   let a = await ehAdmin(forcar);
-  if (a === "nao") { await new Promise(r => setTimeout(r, 900)); a = await ehAdmin(true); } // o acesso pode ter acabado de ser liberado no servidor
+  if (a === "nao") { await new Promise(r => setTimeout(r, 900)); a = (await ehAdmin(true)) || a; } // o acesso pode ter acabado de ser liberado no servidor
   const fimEntrada = a === "sim" && doLogin ? entradaAnim() : null; if (fimEntrada) setTimeout(fimEntrada, 0);
   if (a === "sim" && RCA) { show("vRca"); if (location.hash !== HASH) history.replaceState(null, "", HASH); rcaCarregar(); lyAtualizar(true); return true; }
   if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== HASH) history.replaceState(null, "", HASH); if (DEV) { $("#pInfo").textContent = "Ambiente do Desenvolvedor"; painel(); } else await carregar(); return true; }
+  if (a === "nao" && !DEV && !RCA) return entrarEquipe(doLogin); // não é o dono do painel: entra no modo pastor se o RCA autorizou
   if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : RCA ? "Esta conta não é do RCA." : "Esta conta não tem acesso ao painel."); }
   return false;
 }
@@ -609,7 +610,18 @@ async function entrarEquipe(doLogin) {
   if (d.status !== "ativo") { await signOut().catch(() => {});
     lkSet("entrar", d.status === "revogado" ? "Seu acesso foi revogado pelo RCA." : d.status === "vencido" ? "Seu acesso venceu. Peça ao RCA para renovar." : "Este e-mail ainda não foi autorizado pelo RCA."); return false; }
   EQ = d; const fim = doLogin ? entradaAnim() : null; if (fim) setTimeout(fim, 0);
-  show("vEquipe"); if (location.hash !== HASH) history.replaceState(null, "", HASH); eqRender(); lyAtualizar(true); valCarregar(); return true; }
+  modoEquipe(); if (location.hash !== HASH) history.replaceState(null, "", HASH); lyAtualizar(true); valCarregar(); return true; }
+/* Painel "pastor One" para quem o RCA autorizou: mesmo painel, com o nome da pessoa no topo e só os blocos liberados.
+   Blocos com dados particulares do Pr. Eduardo (Meu Alvo, Meu Planejamento, Acordo de desempenho) nunca aparecem aqui. */
+function modoEquipe() { const d = EQ, B = Array.isArray(d.blocos) && d.blocos.length ? d.blocos : PRESET_EQ[d.funcao] || TODOS_EQ;
+  document.body.classList.add("eqm");
+  const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = d.funcao || "Equipe"; w.querySelector("h1").textContent = d.nome || d.email; w.querySelector(".role").textContent = d.area ? (/distrito/i.test(d.area) ? d.area : "Distrito de " + d.area) : "Planejamento 2027"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
+  const av = $("#av"); if (av) { av.classList.add("avdev", "avin"); av.textContent = (d.nome || d.email || "?").replace(/^(pr\.?|pra\.?|pastor[a]?)\s+/i, "").split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase(); }
+  const dist = d.area && DISTRITOS.find(x => x[0].toLowerCase() === d.area.replace(/^distrito de\s+/i, "").trim().toLowerCase()); if (dist) MEU_DIST = dist[0];
+  ["alvoSec", "mpSec", "acdSec", "pDet", "pRef"].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
+  BLOCOS_EQ.forEach(([k, , id]) => { const e = document.getElementById(id); if (e) e.hidden = !B.includes(k); });
+  const pb = $("#pBlocos"); if (pb && !pb.dataset.eq) { pb.dataset.eq = 1; pb.before($("#eqOi")); ["valSec", "eqSisSec"].forEach(id => { const e = document.getElementById(id); if (e) pb.append(e); }); }
+  OWN = false; show("vPainel"); eqRender(); painel(); $("#pInfo").textContent = "Área da Equipe"; }
 function eqRender() { if (!EQ) return; const v = EQ.validade ? EQ.validade.split("-").reverse().join("/") : "";
   $("#eqOi").innerHTML = `<b>Olá, ${esc((EQ.nome || EQ.email || "").split(" ")[0] || "bem-vindo")}!</b><small>${esc(EQ.email || "")}</small><dl class="eqd">${EQ.funcao ? `<div><dt>Função</dt><dd>${esc(EQ.funcao)}</dd></div>` : ""}${EQ.area ? `<div><dt>Área</dt><dd>${esc(EQ.area)}</dd></div>` : ""}${v ? `<div><dt>Válido até</dt><dd>${v}</dd></div>` : ""}</dl>`; eqSis(); }
 function eqSis() { const box = $("#eqSisV"); if (!box) return;
@@ -642,17 +654,21 @@ $("#lkF").addEventListener("submit", async e => {
       const r = await comPrazo(signIn({username: em, password: pw, options: {clientMetadata: {amb: AMB}}}));
       if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { $("#lkSave").value = pw; await resendSignUpCode({username: em}).catch(() => {}); lkSet("codigo", "Falta confirmar o e-mail. Enviamos um código novo para " + em + "."); return; }
       if (r.nextStep?.signInStep === "RESET_PASSWORD") { await pedirCodigoDeSenha(em); return; }
+      if (r.nextStep?.signInStep === "CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED") { $("#lkS").value = ""; lkSet("trocar", "Senha provisória aceita. Agora crie a sua senha: só você vai saber. Seus dados continuam todos aqui."); return; }
       if (!(await entrarPainel(true))) return;
     } else if (lkModo === "criar") {
       lkEmail = em; $("#lkSave").value = pw; await signOut().catch(() => {});
       try { await comPrazo(signUp({username: em, password: pw, options: {userAttributes: {email: em}}})); }
-      catch (x) { if (x && x.name === "UsernameExistsException") { try { await comPrazo(resendSignUpCode({username: em})); lkSet("codigo", "Este e-mail já tinha começado o cadastro. Enviamos um código novo para " + em + "."); return; } catch (y) { throw x; } } throw x; }
+      catch (x) { if (x && x.name === "UsernameExistsException") { try { await comPrazo(resendSignUpCode({username: em})); lkSet("codigo", "Este e-mail já tinha começado o cadastro. Enviamos um código novo para " + em + "."); return; } catch (y) { $("#lkE").value = em; $("#lkS").value = ""; lkSet("entrar", "Este e-mail já tem conta no app. Entre com a senha que você já usa (ou toque em Esqueci minha senha)."); return; } } throw x; }
       lkSet("codigo", "Enviamos um código para " + em + ". Confira também a caixa de spam.");
     } else if (lkModo === "codigo") {
       await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: AMB}}}));
       const pw0 = $("#lkSave").value;
       if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0, options: {clientMetadata: {amb: AMB}}})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
+    } else if (lkModo === "trocar") {
+      await comPrazo(confirmSignIn({challengeResponse: pw})); $("#lkS").value = "";
+      if (!(await entrarPainel(true))) return;
     } else if (lkModo === "esqueci") {
       await pedirCodigoDeSenha(em);
     } else if (lkModo === "nova") {
@@ -864,7 +880,7 @@ async function detalhe(id) {
 $("#bPainel").addEventListener("click", () => abrirPainel());
 $("#pBack").addEventListener("click", home);
 $("#pRef").addEventListener("click", async () => { const b = $("#pRef"); b.classList.add("gira"); await carregar(); b.classList.remove("gira"); });
-$("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
+$("#pOut").addEventListener("click", async () => { await signOut().catch(() => {}); if (document.body.classList.contains("eqm")) { location.reload(); return; } OWN = false; PR = {}; pSel = null; $("#pDet").hidden = true; trava(); });
 document.querySelectorAll("#acdG").forEach(g => g.addEventListener("click", e => { const x = e.target.closest("[data-pid]"); if (x) { detalhe(x.dataset.pid); $("#pDet").scrollIntoView({behavior: "smooth"}); } }));
 $("#pDetX").addEventListener("click", e => { const a = e.target.closest("a[data-key]"); if (a && a.getAttribute("href") === "#") e.preventDefault(); });
 $("#pCopy").addEventListener("click", async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(tx(PR[pSel].texto)); b.textContent = "Copiado"; setTimeout(() => b.textContent = "Copiar texto", 1800); } catch (x) {} });
@@ -1158,7 +1174,7 @@ $("#alvoBtn").addEventListener("click", alCarregar);
 alPreencher();
 
 /* ===== Igrejas ANP e Minhas Igrejas (base: Agenda ANP 2026; contatos editáveis, salvos na nuvem, modelo Plano) ===== */
-const MEU_DIST = "Ivaiporã";
+let MEU_DIST = "Ivaiporã";
 const DEPTAIS = [["Walter Teixeira", "Presidente"], ["Wesley Reis", "Secretário e SVA"], ["Ronei Pereira", "Tesoureiro"], ["Edinaldo Juarez", "Ministerial e Min. da Família"], ["Antônio Carrafa", "Evangelismo e Missão Global"], ["Allysson Santiago", "Publicações e Espírito de Profecia"], ["Cláudia Graepp", "Min. da Criança e do Adolescente"], ["Ewert Guzman", "Mordomia Cristã e Min. da Saúde"], ["Wellington Graepp", "Min. Pessoal, Escola Sabatina e ASA"], ["Gilmara Lima", "AFAM"], ["Jederson Zukovski", "Jovens, Música, MAP, Comunicação e Universitários"], ["Ludmila Reis", "Recepção e Min. da Mulher"], ["Luiz Fernando", "Desbravadores e Aventureiros"], ["Vanessa Otaviano", "Educação Adventista e Liberdade Religiosa"], ["Antônio C. Maurici", "Coordenador da Novo Tempo"]];
 const PAST0 = {[MEU_DIST]: {n: "Pr. Eduardo Montanha", f: "Pastor distrital"}};
 let igD = LS.get("pe27plano:igrejas") || {}, tIg = 0, igCarregado = false;
@@ -1699,38 +1715,59 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const on = b.getAttribute("aria-expanded") !== "true", g = document.getElementById(b.getAttribute("aria-controls")); b.setAttribute("aria-expanded", on); if (g) { g.hidden = !on; if (on) mostrar(g); } });
 
 /* ===== RCA · Regularização e Controle de Acessos (vê QUEM acessa, nunca os dados) ===== */
-let RC_EU = "", RC_AUT = [], RC_ACE = new Set();
+let RC_EU = "", RC_AUT = [], RC_ACE = new Set(), RC_CONTA = {}, RC_ABERTO = "", RC_RESET = {};
+/* Blocos do painel que o RCA pode liberar. Meu Alvo, Meu Planejamento e Acordo de desempenho são do Pr. Eduardo (dados particulares) e não entram aqui. */
+const BLOCOS_EQ = [["agenda", "Agenda ANP 2027", "pAgBtn"], ["ferramentas", "Tudo em um só lugar", "ferSec"], ["igrejas", "Minhas Igrejas", "migSec"], ["ianp", "Igrejas ANP", "igaSec"], ["adm", "Administração", "admSec"], ["dep", "Departamentos", "depSec"]];
+const TODOS_EQ = BLOCOS_EQ.map(b => b[0]);
+const PRESET_EQ = {"Pastor distrital": TODOS_EQ, "Departamental": ["agenda", "ferramentas", "ianp", "adm", "dep"], "Administração": TODOS_EQ, "Secretaria": TODOS_EQ, "Outro": ["agenda", "ferramentas"]};
+const blocosDe = a => Array.isArray(a.blocos) && a.blocos.length ? a.blocos.filter(Boolean) : (PRESET_EQ[a.funcao] || TODOS_EQ);
+const chipsEq = (sel, attr) => BLOCOS_EQ.map(([k, l]) => `<button type="button" class="rck" ${attr}="${k}" aria-pressed="${sel.includes(k)}"><i></i>${esc(l)}</button>`).join("");
 const LINK_EQUIPE = () => location.origin + "/#equipe";
-const msgLogin = a => `Olá, ${(a.nome || "").split(" ")[0] || "tudo bem"}! Seu acesso ao app *Planejamento 2027 · Distrito de Ivaiporã* foi liberado.
+const primeiro = a => (a.nome || "").replace(/^(pr\.?|pra\.?|pastor[a]?)\s+/i, "").split(" ")[0] || "tudo bem";
+const msgLogin = a => `Olá, ${primeiro(a)}! Seu acesso ao app *Planejamento 2027* foi liberado.
 
 1. Abra: ${LINK_EQUIPE()}
 2. Toque em *Primeiro acesso: criar minha conta*
 3. Use este e-mail: *${a.email}*
 4. Crie sua senha (mínimo de 8 caracteres, com pelo menos um número)
-5. Digite o código que chegar no seu e-mail${a.validade ? `
+5. Digite o código que chegar no seu e-mail
+
+Se o app disser que o e-mail já tem conta, toque em *Entrar* e use a senha que você já tem.${a.validade ? `
 
 Acesso válido até ${a.validade.split("-").reverse().join("/")}.` : ""}`;
-function glRender() { const box = $("#glL"); if (!box) return; const L = RC_AUT.filter(a => !statusAut(a)[1]);
-  $("#glQ").textContent = L.length ? String(L.length) : "";
-  box.innerHTML = L.map(a => `<div class="ri gl"><b>${esc(a.nome || a.email)}</b><span class="st${RC_ACE.has(a.email) ? "" : " ven"}">${RC_ACE.has(a.email) ? "Já entrou" : "Sem login"}</span><small>${esc(a.email)}</small>
-    <div class="glw"><input class="t" type="tel" inputmode="tel" placeholder="WhatsApp (44) 99999-9999" value="${esc(a.whatsapp || "")}" data-glt="${esc(a.email)}"><button type="button" class="send wa" data-glw="${esc(a.email)}">Enviar link</button></div>
-    <button type="button" class="glc" data-glc="${esc(a.email)}">Copiar mensagem</button></div>`).join("") || `<p class="hint">Nenhum acesso ativo. Autorize alguém no bloco <b>Autorizar acesso</b>.</p>`; }
-$("#glL")?.addEventListener("click", async e => { const b = e.target.closest("[data-glw],[data-glc]"); if (!b) return; const em = b.dataset.glw || b.dataset.glc, a = RC_AUT.find(x => x.email === em); if (!a) return;
-  if (b.dataset.glc) { try { await navigator.clipboard.writeText(msgLogin(a)); toastApp("Mensagem copiada"); } catch (x) { toastApp("Não foi possível copiar"); } await audita("Gerou login", em, "mensagem copiada"); return; }
-  const inp = [...document.querySelectorAll("[data-glt]")].find(i => i.dataset.glt === em), tel = (inp ? inp.value : "").replace(/\D/g, "");
-  if (tel.length < 10) { toastApp("Digite o WhatsApp com DDD"); if (inp) inp.focus(); return; }
-  const num = tel.length <= 11 ? "55" + tel : tel; window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(msgLogin(a)), "_blank");
-  if ((a.whatsapp || "") !== inp.value.trim()) { try { await client.models.Autorizacao.update({email: em, whatsapp: inp.value.trim(), atualizadoEm: new Date().toISOString()}, {authMode: "userPool"}); a.whatsapp = inp.value.trim(); } catch (x) { console.error(x); } }
-  await audita("Gerou login", em, "link enviado pelo WhatsApp"); });
+const msgReset = (a, senha) => `Olá, ${primeiro(a)}! Fiz o reset da sua senha no app *Planejamento 2027*.
+
+1. Abra: ${LINK_EQUIPE()}
+2. Entre com o e-mail *${a.email}* e a senha provisória: *${senha}*
+3. O app vai pedir para você criar a sua senha nova.
+
+Seus dados e anotações continuam todos lá.`;
+const zap = (tel, txt) => { const t = String(tel || "").replace(/\D/g, ""); if (t.length < 10) return false; window.open("https://wa.me/" + (t.length <= 11 ? "55" + t : t) + "?text=" + encodeURIComponent(txt), "_blank"); return true; };
 async function audita(acao, alvo, detalhe) { try { await client.models.Auditoria.create({acao, alvo, detalhe: detalhe || "", feitoPor: RC_EU, em: new Date().toISOString()}, {authMode: "userPool"}); } catch (e) { console.error(e); } }
 const statusAut = a => a.status === "revogado" ? ["Revogado", "rev"] : a.validade && a.validade < new Date().toISOString().slice(0, 10) ? ["Vencido", "ven"] : ["Ativo", ""];
+const contaTxt = em => { const c = RC_CONTA[em]; return !c ? "" : !c.existe ? ["Sem conta", "ven"] : c.status === "UNCONFIRMED" ? ["Falta confirmar o e-mail", "ven"] : c.status === "FORCE_CHANGE_PASSWORD" ? ["Senha provisória", "ven"] : ["Conta criada", ""]; };
+function rcRender() { const box = $("#rcL"); if (!box) return; const A = RC_AUT;
+  $("#rcQ").textContent = `${A.filter(a => !statusAut(a)[1]).length} ativos`;
+  box.innerHTML = A.map(a => { const [st, c] = statusAut(a), ct = contaTxt(a.email), ab = RC_ABERTO === a.email, B = blocosDe(a), rs = RC_RESET[a.email];
+    return `<div class="ri pe${ab ? " on" : ""}"><button type="button" class="pet" data-rcab="${esc(a.email)}" aria-expanded="${ab}"><b>${esc(a.nome || a.email)}</b><span class="st ${c}">${st}</span>
+      <small>${esc(a.email)} · ${esc(a.funcao || "")}${a.area ? " · " + esc(a.area) : ""}</small>${ct ? `<small class="ct ${ct[1]}">${ct[0]}${RC_ACE.has(a.email) ? " · termo aceito" : ""}</small>` : ""}</button>
+      ${ab ? `<div class="ped">
+        <p class="pel">Blocos que ${esc(primeiro(a))} pode ver</p><div class="rcbl">${chipsEq(B, "data-rcbk")}</div>
+        <div class="rc2"><div><label class="f">WhatsApp</label><input class="t" type="tel" inputmode="tel" data-rcw value="${esc(a.whatsapp || "")}" placeholder="(44) 99999-9999"></div>
+          <div><label class="f">Válido até</label><input class="t" type="date" data-rcv value="${esc(a.validade || "")}"></div></div>
+        <button type="button" class="send" data-rcsv="${esc(a.email)}">Salvar permissões</button>
+        <div class="pea"><button type="button" class="send wa" data-rcwa="${esc(a.email)}">Enviar link pelo WhatsApp</button><button type="button" class="ghost" data-rccp="${esc(a.email)}">Copiar mensagem</button></div>
+        <div class="pea"><button type="button" class="ghost" data-rcrs="${esc(a.email)}">Reset de senha</button><button type="button" class="ghost${a.status === "revogado" ? "" : " del"}" data-rc="${esc(a.email)}" data-st="${a.status === "revogado" ? "ativo" : "revogado"}">${a.status === "revogado" ? "Reativar acesso" : "Revogar acesso"}</button></div>
+        ${rs ? `<div class="prs"><b>Senha provisória: <code>${esc(rs)}</code></b><small>Mande para ${esc(primeiro(a))}. No próximo login o app pede para criar a senha nova; tudo o que é dele continua lá.</small><button type="button" class="send wa" data-rcrz="${esc(a.email)}">Enviar senha pelo WhatsApp</button></div>` : ""}
+      </div>` : ""}</div>`; }).join("") || `<p class="hint">Ninguém cadastrado ainda. Use o bloco <b>Cadastro</b>.</p>`; }
+async function rcContas() { try { if (!client.queries || !client.queries.gestaoAcesso || !RC_AUT.length) return;
+    const r = await client.queries.gestaoAcesso({acao: "status", emails: JSON.stringify(RC_AUT.map(a => a.email))}, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
+    RC_CONTA = js(r.data) || {}; rcRender(); } catch (e) { console.error(e); } }
 async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email || ""; } catch (e) {}
   if (!client.models.Autorizacao) { $("#rcS").textContent = "O RCA ainda está sendo instalado na AWS. Recarregue em alguns minutos."; return; }
   const [au, ac, ad] = await Promise.all([client.models.Autorizacao.list({authMode: "userPool", limit: 1000}), client.models.Aceite.list({authMode: "userPool", limit: 1000}), client.models.Auditoria.list({authMode: "userPool", limit: 1000})].map(p => p.catch(e => (console.error(e), {data: []}))));
-  const A = (au.data || []).sort((a, z) => (a.nome || a.email).localeCompare(z.nome || z.email));
-  $("#rcQ").textContent = `${A.filter(a => !statusAut(a)[1]).length} ativos`;
-  $("#rcL").innerHTML = A.map(a => { const [st, c] = statusAut(a); return `<div class="ri"><b>${esc(a.nome || a.email)}</b><span class="st ${c}">${st}</span><small>${esc(a.email)} · ${esc(a.funcao || "")}${a.area ? " · " + esc(a.area) : ""}${a.validade ? " · até " + a.validade.split("-").reverse().join("/") : ""}</small><button type="button" data-rc="${esc(a.email)}" data-st="${a.status === "revogado" ? "ativo" : "revogado"}">${a.status === "revogado" ? "Reativar" : "Revogar"}</button></div>`; }).join("") || `<p class="hint">Nenhum acesso cadastrado ainda.</p>`;
-  RC_AUT = A; RC_ACE = new Set((ac.data || []).map(x => (x.email || "").toLowerCase())); glRender();
+  RC_AUT = (au.data || []).sort((a, z) => (a.nome || a.email).localeCompare(z.nome || z.email)); RC_ACE = new Set((ac.data || []).map(x => (x.email || "").toLowerCase()));
+  rcRender(); rcContas();
   $("#acQ").textContent = (ac.data || []).length ? String((ac.data || []).length) : "";
   $("#acL").innerHTML = (ac.data || []).sort((a, z) => (z.aceitoEm || "").localeCompare(a.aceitoEm || "")).map(x => `<div class="ri"><b>${esc(x.email || "—")}</b><span class="st">v${esc(x.versao)}</span><small>${dtBR(x.aceitoEm)}</small></div>`).join("") || `<p class="hint">Nenhum aceite registrado.</p>`;
   $("#auL").innerHTML = (ad.data || []).sort((a, z) => (z.em || "").localeCompare(a.em || "")).slice(0, 80).map(x => `<div class="ri"><b>${esc(x.acao)} · ${esc(x.alvo || "")}</b><small>${dtBR(x.em)} · por ${esc(x.feitoPor || "—")}${x.detalhe ? " · " + esc(x.detalhe) : ""}</small></div>`).join("") || `<p class="hint">Sem registros.</p>`;
@@ -1738,13 +1775,38 @@ async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email
   const sb = await cfgLer("sistemas"); SISTEMAS = Array.isArray(sb) ? sb : [{nome: "ACMS", url: ""}, {nome: "7Me", url: ""}, {nome: "Minha ES", url: ""}]; sbRender(); }
 function sbRender() { $("#sbL").innerHTML = SISTEMAS.map((x, i) => `<div class="sb"><input data-sbn="${i}" value="${esc(x.nome || "")}" placeholder="Nome"><input data-sbu="${i}" type="url" value="${esc(x.url || "")}" placeholder="https://endereço oficial"><button type="button" data-sbx="${i}" aria-label="Remover">×</button></div>`).join(""); }
 async function cfgGravar(chave, dados) { const ent = {chave, dados: JSON.stringify(dados), atualizadoEm: new Date().toISOString()}; let r = await client.models.Config.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Config.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); }
+async function autGravar(ent) { let r = await client.models.Autorizacao.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Autorizacao.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); return r.data; }
+/* Cadastro: os blocos já vêm marcados conforme a função; dá para ajustar antes de salvar */
+const rcFormBlocos = () => [...document.querySelectorAll("#rcB [data-rcfk][aria-pressed=true]")].map(b => b.dataset.rcfk);
+const rcPreset = () => { const b = $("#rcB"); if (b) b.innerHTML = chipsEq(PRESET_EQ[$("#rcFn").value] || TODOS_EQ, "data-rcfk"); };
+rcPreset(); $("#rcFn")?.addEventListener("change", rcPreset);
+$("#rcB")?.addEventListener("click", e => { const b = e.target.closest("[data-rcfk]"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); });
 $("#rcF").addEventListener("submit", async e => { e.preventDefault(); const em = $("#rcE").value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) return $("#rcS").textContent = "E-mail inválido.";
-  const ent = {email: em, nome: $("#rcN").value.trim(), funcao: $("#rcFn").value, area: $("#rcA").value.trim(), validade: $("#rcV").value || null, status: "ativo", autorizadoPor: RC_EU, atualizadoEm: new Date().toISOString()};
-  try { let r = await client.models.Autorizacao.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Autorizacao.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message);
-    await audita("Autorizou", em, `${ent.funcao}${ent.area ? " · " + ent.area : ""}${ent.validade ? " · até " + ent.validade : ""}`); e.target.reset(); $("#rcS").textContent = "Acesso autorizado ✓"; rcaCarregar(); }
+  const ent = {email: em, nome: $("#rcN").value.trim(), funcao: $("#rcFn").value, area: $("#rcA").value.trim(), validade: $("#rcV").value || null, whatsapp: $("#rcW").value.trim(), blocos: rcFormBlocos(), status: "ativo", autorizadoPor: RC_EU, atualizadoEm: new Date().toISOString()};
+  if (!ent.blocos.length) return $("#rcS").textContent = "Marque pelo menos um bloco.";
+  try { await autGravar(ent); await audita("Cadastrou", em, `${ent.funcao}${ent.area ? " · " + ent.area : ""} · blocos: ${ent.blocos.join(", ")}`); e.target.reset(); rcPreset(); RC_ABERTO = em; $("#rcS").textContent = "Cadastrado ✓ Abra a pessoa em Pessoas para mandar o link."; rcaCarregar(); }
   catch (x) { console.error(x); $("#rcS").textContent = "Não foi possível salvar agora."; } });
-$("#rcL").addEventListener("click", async e => { const b = e.target.closest("[data-rc]"); if (!b) return; if (b.dataset.st === "revogado" && !confirm("Revogar o acesso de " + b.dataset.rc + "?")) return;
-  try { await client.models.Autorizacao.update({email: b.dataset.rc, status: b.dataset.st, atualizadoEm: new Date().toISOString()}, {authMode: "userPool"}); await audita(b.dataset.st === "revogado" ? "Revogou" : "Reativou", b.dataset.rc); rcaCarregar(); } catch (x) { console.error(x); } });
+/* Pessoas: tocar abre as permissões; dali sai o link, o reset de senha e o revogar */
+$("#rcL").addEventListener("click", async e => { const t = e.target.closest("button"); if (!t) return; const em = t.dataset.rcab || t.dataset.rcsv || t.dataset.rcwa || t.dataset.rccp || t.dataset.rcrs || t.dataset.rcrz || t.dataset.rc, a = RC_AUT.find(x => x.email === em);
+  if (t.dataset.rcbk) { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") !== "true"); return; }
+  if (!a) return; const box = t.closest(".pe");
+  if (t.dataset.rcab) { RC_ABERTO = RC_ABERTO === em ? "" : em; rcRender(); return; }
+  const campos = () => ({blocos: [...box.querySelectorAll("[data-rcbk][aria-pressed=true]")].map(b => b.dataset.rcbk), whatsapp: box.querySelector("[data-rcw]").value.trim(), validade: box.querySelector("[data-rcv]").value || null});
+  try {
+    if (t.dataset.rcsv) { const c = campos(); if (!c.blocos.length) return toastApp("Marque pelo menos um bloco");
+      Object.assign(a, await autGravar({email: em, ...c, atualizadoEm: new Date().toISOString()}) || c); await audita("Permissões", em, "blocos: " + c.blocos.join(", ") + (c.validade ? " · até " + c.validade : "")); toastApp("Permissões salvas"); rcRender(); }
+    else if (t.dataset.rcwa) { const c = campos(); if (!zap(c.whatsapp, msgLogin({...a, ...c}))) { toastApp("Digite o WhatsApp com DDD"); box.querySelector("[data-rcw]").focus(); return; }
+      if (c.whatsapp !== (a.whatsapp || "")) { await autGravar({email: em, whatsapp: c.whatsapp, atualizadoEm: new Date().toISOString()}); a.whatsapp = c.whatsapp; } await audita("Gerou login", em, "link enviado pelo WhatsApp"); }
+    else if (t.dataset.rccp) { await navigator.clipboard.writeText(msgLogin(a)).then(() => toastApp("Mensagem copiada"), () => toastApp("Não foi possível copiar")); await audita("Gerou login", em, "mensagem copiada"); }
+    else if (t.dataset.rcrs) { if (!confirm(`Fazer o reset da senha de ${a.nome || em}? Ele recebe uma senha provisória e cria a dele no próximo login. Os dados dele não mudam.`)) return;
+      t.disabled = true; t.textContent = "Gerando…";
+      const r = await client.queries.gestaoAcesso({acao: "reset", email: em}, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); const d = js(r.data) || {};
+      if (!d.ok) { toastApp(d.motivo === "semConta" ? "Essa pessoa ainda não criou a conta: mande o link de primeiro acesso" : "Não foi possível fazer o reset"); rcRender(); return; }
+      RC_RESET[em] = d.senha; await audita("Reset de senha", em, "senha provisória gerada"); rcRender(); rcContas(); }
+    else if (t.dataset.rcrz) { if (!zap(box.querySelector("[data-rcw]").value, msgReset(a, RC_RESET[em]))) toastApp("Digite o WhatsApp com DDD"); }
+    else if (t.dataset.rc) { if (t.dataset.st === "revogado" && !confirm("Revogar o acesso de " + (a.nome || em) + "?")) return;
+      await autGravar({email: em, status: t.dataset.st, atualizadoEm: new Date().toISOString()}); a.status = t.dataset.st; await audita(t.dataset.st === "revogado" ? "Revogou" : "Reativou", em); rcRender(); }
+  } catch (x) { console.error(x); toastApp("Não foi possível agora: " + (x.message || "tente de novo")); rcRender(); } });
 $("#tmGo").addEventListener("click", async () => { const v = $("#tmV").value.trim(), t = $("#tmT").value.trim(); if (!v || !t) return;
   if (v === TERMO.v && t !== TERMO.t && !confirm("O texto mudou mas a versão é a mesma. Quem já aceitou NÃO precisará aceitar de novo. Continuar?")) return;
   try { await cfgGravar("termo", {v, t}); await audita("Termo", "versão " + v, v !== TERMO.v ? "nova versão: todos aceitam de novo" : "texto ajustado"); TERMO = {v, t}; toastApp("Termo salvo"); rcaCarregar(); } catch (x) { console.error(x); toastApp("Não foi possível salvar"); } });

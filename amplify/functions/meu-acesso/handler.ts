@@ -5,7 +5,7 @@ import { CognitoIdentityProviderClient, AdminGetUserCommand } from '@aws-sdk/cli
 const ddb = new DynamoDBClient();
 const cognito = new CognitoIdentityProviderClient();
 
-type Resultado = { status: 'ativo' | 'revogado' | 'vencido' | 'nao'; email?: string; nome?: string; funcao?: string; area?: string; validade?: string };
+type Resultado = { status: "ativo" | "revogado" | "vencido" | "nao"; email?: string; nome?: string; funcao?: string; area?: string; validade?: string; blocos?: string[] };
 
 /** Data de hoje no horário de Brasília (AAAA-MM-DD), para comparar com a validade. */
 const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -28,6 +28,7 @@ export const handler: AppSyncResolverHandler<Record<string, never>, string> = as
   if (!it) return JSON.stringify({ status: 'nao', email } satisfies Resultado);
   const s = (k: string) => it[k]?.S || '';
   const validade = s('validade');
-  const status: Resultado['status'] = s('status') === 'revogado' ? 'revogado' : validade && validade < hoje() ? 'vencido' : 'ativo';
-  return JSON.stringify({ status, email, nome: s('nome'), funcao: s('funcao'), area: s('area'), validade } satisfies Resultado);
+  const blocos = (it.blocos?.L || []).map((x) => x.S || "").filter(Boolean);
+  const status: Resultado["status"] = s('status') === 'revogado' ? 'revogado' : validade && validade < hoje() ? 'vencido' : 'ativo';
+  return JSON.stringify({ status, email, nome: s("nome"), funcao: s("funcao"), area: s("area"), validade, blocos } satisfies Resultado);
 };

@@ -2,6 +2,7 @@ import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { cofreSistemas } from '../functions/cofre-sistemas/resource';
 import { motorSvp } from '../functions/motor-svp/resource';
 import { meuAcesso } from '../functions/meu-acesso/resource';
+import { gestaoAcesso } from '../functions/gestao-acesso/resource';
 
 /**
  * Respostas dos departamentos.
@@ -54,6 +55,7 @@ const schema = a.schema({
       validade: a.date(),
       status: a.string(),
       whatsapp: a.string(),
+      blocos: a.string().array(),
       autorizadoPor: a.string(),
       atualizadoEm: a.datetime(),
     })
@@ -112,6 +114,14 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(meuAcesso)),
+
+  /** RCA: confere quem já criou conta (status) e faz o reset de senha com senha provisória (reset). Só o grupo RCA. */
+  gestaoAcesso: a
+    .query()
+    .arguments({ acao: a.string().required(), email: a.string(), emails: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.group('RCA')])
+    .handler(a.handler.function(gestaoAcesso)),
 });
 
 export type Schema = ClientSchema<typeof schema>;
