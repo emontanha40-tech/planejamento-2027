@@ -1840,7 +1840,7 @@ function liderCard(id) { let box = $("#pLid"); if (!box) { box = document.create
 /* Administração e Departamentos: só as pessoas — foto, nome, função e WhatsApp (toque abre o itinerário) */
 const ADM_NOMES = ["Walter Teixeira", "Wesley Reis", "Ronei Pereira"];
 function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp[open]")].map(x => x.dataset.nome));
-  const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${waBtn(nome)}</summary><div class="ldb">${itinHTML(it)}</div></details>`; };
+  const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div></summary><div class="ldb">${itinHTML(it)}</div></details>`; };
   const ehAdm = it => ADM_NOMES.some(n => normL(n) === normL(it[0]));
   $("#admL").innerHTML = ITIN_ANP.filter(ehAdm).map(row).join("");
   $("#depL").innerHTML = ITIN_ANP.filter(it => !ehAdm(it)).map(row).join(""); }
