@@ -552,8 +552,8 @@ function lkSet(modo, msg) {
   $("#lkCW").hidden = !(modo === "codigo" || modo === "nova");
   $("#lkH").hidden = !(modo === "criar" || modo === "nova");
   $("#lkNew").hidden = modo !== "entrar" && modo !== "codigo"; $("#lkNew").textContent = modo === "codigo" ? "Voltar para entrar" : "Primeiro acesso: criar minha conta";
-  $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo";
-  $("#lkForgot").textContent = modo === "codigo" ? "Reenviar código" : "Esqueci minha senha";
+  $("#lkForgot").hidden = modo !== "entrar" && modo !== "codigo" && modo !== "nova";
+  $("#lkForgot").textContent = modo === "codigo" || modo === "nova" ? "Reenviar código" : "Esqueci minha senha";
 }
 /* O preenchimento automático de senha do iPhone só liga quando a pessoa toca no campo (não salta sozinho sobre a abertura) */
 ["lkE", "lkS"].forEach(id => { const el = document.getElementById(id); if (!el) return;
@@ -593,6 +593,17 @@ async function entrarPainel(forcar) {
   return false;
 }
 async function abrirPainel() { if (!(await entrarPainel())) trava(); }
+async function pedirCodigoDeSenha(email) {
+  lkEmail = email;
+  const result = await comPrazo(resetPassword({username: email}));
+  if (result.nextStep.resetPasswordStep === "CONFIRM_RESET_PASSWORD_WITH_CODE") {
+    $("#lkC").value = "";
+    $("#lkS").value = "";
+    lkSet("nova", "Confira seu e-mail e a caixa de spam. Digite o código e a nova senha.");
+  } else {
+    lkSet("entrar", "A recuperação foi concluída. Entre com sua senha.");
+  }
+}
 $("#lkF").addEventListener("submit", async e => {
   e.preventDefault(); lkErr("");
   const em = $("#lkE").value.trim().toLowerCase(), pw = $("#lkS").value, cd = $("#lkC").value.trim(), bt = $("#lkGo"), t0 = bt.textContent;
@@ -605,6 +616,7 @@ $("#lkF").addEventListener("submit", async e => {
       lkEmail = em; await signOut().catch(() => {});
       const r = await comPrazo(signIn({username: em, password: pw, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}}));
       if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { $("#lkSave").value = pw; await resendSignUpCode({username: em}).catch(() => {}); lkSet("codigo", "Falta confirmar o e-mail. Enviamos um código novo para " + em + "."); return; }
+      if (r.nextStep?.signInStep === "RESET_PASSWORD") { await pedirCodigoDeSenha(em); return; }
       if (!(await entrarPainel(true))) return;
     } else if (lkModo === "criar") {
       lkEmail = em; $("#lkSave").value = pw; await signOut().catch(() => {});
@@ -617,10 +629,11 @@ $("#lkF").addEventListener("submit", async e => {
       if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
     } else if (lkModo === "esqueci") {
-      lkEmail = em; await resetPassword({username: em});
-      lkSet("nova", "Enviamos um código para " + em + ". Digite o código e a nova senha.");
+      await pedirCodigoDeSenha(em);
     } else if (lkModo === "nova") {
-      await confirmResetPassword({username: lkEmail, confirmationCode: cd, newPassword: pw});
+      await comPrazo(confirmResetPassword({username: lkEmail, confirmationCode: cd, newPassword: pw}));
+      $("#lkS").value = "";
+      $("#lkC").value = "";
       lkSet("entrar", "Senha alterada. Entre com a nova senha.");
     }
   } catch (x) {
