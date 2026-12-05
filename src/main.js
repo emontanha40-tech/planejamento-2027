@@ -584,7 +584,8 @@ function entradaAnim() { if (document.getElementById("entrada")) return; const e
   return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => { Palco.decidir(); e.remove(); }, 420); }, Math.max(0, 1050 - (Date.now() - t0))); }
 async function entrarPainel(forcar) {
   const doLogin = !$("#vLock").hidden;
-  const a = await ehAdmin(forcar);
+  let a = await ehAdmin(forcar);
+  if (a === "nao") { await new Promise(r => setTimeout(r, 900)); a = await ehAdmin(true); } // o acesso pode ter acabado de ser liberado no servidor
   const fimEntrada = a === "sim" && doLogin ? entradaAnim() : null; if (fimEntrada) setTimeout(fimEntrada, 0);
   if (a === "sim" && RCA) { show("vRca"); if (location.hash !== HASH) history.replaceState(null, "", HASH); rcaCarregar(); lyAtualizar(true); return true; }
   if (a === "sim") { OWN = true; show("vPainel"); if (location.hash !== HASH) history.replaceState(null, "", HASH); if (DEV) { $("#pInfo").textContent = "Ambiente do Desenvolvedor"; painel(); } else await carregar(); return true; }
@@ -602,7 +603,7 @@ $("#lkF").addEventListener("submit", async e => {
   try {
     if (lkModo === "entrar") {
       lkEmail = em; await signOut().catch(() => {});
-      const r = await comPrazo(signIn({username: em, password: pw}));
+      const r = await comPrazo(signIn({username: em, password: pw, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}}));
       if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { $("#lkSave").value = pw; await resendSignUpCode({username: em}).catch(() => {}); lkSet("codigo", "Falta confirmar o e-mail. Enviamos um código novo para " + em + "."); return; }
       if (!(await entrarPainel(true))) return;
     } else if (lkModo === "criar") {
@@ -613,7 +614,7 @@ $("#lkF").addEventListener("submit", async e => {
     } else if (lkModo === "codigo") {
       await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}}));
       const pw0 = $("#lkSave").value;
-      if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
+      if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
     } else if (lkModo === "esqueci") {
       lkEmail = em; await resetPassword({username: em});
@@ -704,6 +705,7 @@ function destaques() {
   if (typeof MID_HTML !== "undefined") S.unshift(...MID_HTML);
   box.innerHTML = S.join("");
   if (typeof carrosselAplicar === "function") carrosselAplicar(box);
+  if (location.hash !== "#dev") semPrevia(box);
   $("#pDstD").innerHTML = [...box.querySelectorAll(".ds")].map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("");
   // Coverflow 3D: cada cartão gira e afunda conforme a distância do centro.
   const cards = [...box.querySelectorAll(".ds")], dots = [...$("#pDstD").querySelectorAll("i")];
@@ -1772,3 +1774,13 @@ if (DEV) { const b = document.createElement("button"); b.type = "button"; b.clas
   f.addEventListener("touchend", fim); f.addEventListener("touchcancel", fim); }
 /* evita toque duplo acidental em botões que disparam rede */
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[type=submit]"); if (!b) return; if (b.dataset.t1 && Date.now() - b.dataset.t1 < 450) { e.preventDefault(); e.stopPropagation(); return; } b.dataset.t1 = Date.now(); }, true);
+
+/* ===== Toque limpo no app dos pastores =====
+   As artes do carrossel deixam de ser links "de verdade": o iPhone não abre mais a prévia branca ao segurar o dedo
+   nem escurece o cartão quando o dedo só está rolando. Um toque simples continua abrindo o link. */
+function semPrevia(box) { box.querySelectorAll("a.ds[href], .ds a[href]").forEach(a => { a.dataset.href = a.getAttribute("href"); a.removeAttribute("href"); a.setAttribute("role", "link"); }); }
+if (!DEV) {
+  const dst = $("#pDst");
+  if (dst) { semPrevia(dst); dst.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-href]"); if (!a || EST) return; e.preventDefault(); window.open(a.dataset.href, "_blank", "noopener"); }); }
+  document.addEventListener("contextmenu", e => { if (!(e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault(); });
+}

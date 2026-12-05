@@ -4,6 +4,7 @@ import {
   AdminAddUserToGroupCommand,
   ListUsersInGroupCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
+import { DONOS } from '../donos';
 
 const client = new CognitoIdentityProviderClient();
 
@@ -18,7 +19,10 @@ export const handler: PostConfirmationTriggerHandler = async (event) => {
   const atual = await client.send(
     new ListUsersInGroupCommand({ UserPoolId: event.userPoolId, GroupName: grupo, Limit: 1 }),
   );
-  if (!atual.Users || atual.Users.length === 0) {
+  const dono = (DONOS[grupo] || '').toLowerCase();
+  const email = (event.request.userAttributes.email || '').toLowerCase();
+  // Com dono fixo, só o dono entra (o resto é feito no login). Sem dono fixo, vale o 1º cadastro.
+  if (dono ? email === dono : !atual.Users || atual.Users.length === 0) {
     await client.send(
       new AdminAddUserToGroupCommand({ UserPoolId: event.userPoolId, Username: event.userName, GroupName: grupo }),
     );
