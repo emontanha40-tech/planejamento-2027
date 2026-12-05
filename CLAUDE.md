@@ -9,7 +9,7 @@ Leia sempre ao iniciar: este arquivo, `MAPA.md` e `STATUS_ATUAL.md`. Trabalhe s�
 3. **Tarefa grande:** entregue em **fatias pequenas**, uma etapa validada por vez, atualizando `STATUS_ATUAL.md`.
 4. **Não fique perguntando opções:** se o pedido tiver risco, complexidade desnecessária ou puder quebrar outra parte, avise em **1 frase** que entendeu o objetivo e execute já do jeito correto e seguro. Só pare para perguntar se houver risco destrutivo irreversível.
 5. Nunca peça para o usuário escolher modo Plan/Executar ou trocar de IA.
-6. Respostas em português, curtas e escaneáveis.
+6. **Sempre em português (Brasil)**, em tudo que o usuário lê: respostas, avisos de andamento entre uma etapa e outra, perguntas, resumos, mensagens de commit e textos do app. Nunca misturar inglês nas frases (termos técnicos e nomes de arquivos/comandos podem ficar como são). Respostas curtas e escaneáveis.
 
 ## Modo construir (segurança)
 1. **Backup antes de alterar:** cada mudança em commit próprio (ponto de restauração).
