@@ -15,6 +15,7 @@ const client = new CognitoIdentityProviderClient();
 export const handler: PostConfirmationTriggerHandler = async (event) => {
   if (event.triggerSource !== 'PostConfirmation_ConfirmSignUp') return event;
   const amb = event.request.clientMetadata?.amb;
+  if (amb === 'equipe') return event; // Equipe não entra em grupo: quem libera é a autorização do RCA (função meu-acesso).
   const grupo = amb === 'dev' ? 'DEV' : amb === 'rca' ? 'RCA' : 'ADMIN';
   const atual = await client.send(
     new ListUsersInGroupCommand({ UserPoolId: event.userPoolId, GroupName: grupo, Limit: 1 }),

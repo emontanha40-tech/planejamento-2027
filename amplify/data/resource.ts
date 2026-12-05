@@ -1,6 +1,7 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { cofreSistemas } from '../functions/cofre-sistemas/resource';
 import { motorSvp } from '../functions/motor-svp/resource';
+import { meuAcesso } from '../functions/meu-acesso/resource';
 
 /**
  * Respostas dos departamentos.
@@ -52,6 +53,7 @@ const schema = a.schema({
       area: a.string(),
       validade: a.date(),
       status: a.string(),
+      whatsapp: a.string(),
       autorizadoPor: a.string(),
       atualizadoEm: a.datetime(),
     })
@@ -103,6 +105,13 @@ const schema = a.schema({
     .returns(a.json())
     .authorization((allow) => [allow.groups(['DEV', 'ADMIN'])])
     .handler(a.handler.function(motorSvp)),
+
+  /** Área da Equipe (#equipe): devolve só a autorização de quem chamou (ativo, revogado, vencido ou não autorizado). */
+  meuAcesso: a
+    .query()
+    .returns(a.json())
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(meuAcesso)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

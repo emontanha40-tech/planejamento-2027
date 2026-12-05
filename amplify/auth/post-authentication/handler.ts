@@ -15,6 +15,7 @@ const client = new CognitoIdentityProviderClient();
  */
 export const handler: PostAuthenticationTriggerHandler = async (event) => {
   const amb = event.request.clientMetadata?.amb;
+  if (amb === 'equipe') return event; // Equipe não entra em grupo: quem libera é a autorização do RCA (função meu-acesso).
   const grupo = amb === 'dev' ? 'DEV' : amb === 'rca' ? 'RCA' : 'ADMIN';
   const dono = (DONOS[grupo] || '').toLowerCase();
   const email = (event.request.userAttributes.email || '').toLowerCase();

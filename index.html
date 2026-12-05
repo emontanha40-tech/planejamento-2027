@@ -724,6 +724,10 @@ html.abrindo,html.abrindo body{overflow:hidden}
 .rcl .ri .st{font:800 10.5px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:#effaf7;color:#0f9b84}
 .rcl .ri .st.rev{background:#fdeeee;color:#b42318}.rcl .ri .st.ven{background:#fff4e5;color:#b45309}
 .rcl .ri button{grid-column:2;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:700 12px Archivo,sans-serif;color:var(--blue)}
+.rcl .ri.gl .glw{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:6px}.rcl .ri.gl .glw .send.wa{grid-column:auto;margin:0;width:auto;padding:0 16px;font-size:14px;background:#1f3a6e;color:#fff;border:0;border-radius:12px}
+.rcl .ri.gl .glw .t{margin:0}.rcl .ri.gl .glc{grid-column:1/-1;justify-self:start;border:0;padding:4px 0;background:none;color:var(--blue);font:700 12.5px Archivo,sans-serif;text-decoration:underline}
+.eqoi{display:grid;gap:4px}.eqoi b{font:22px "Archivo Black",sans-serif;color:var(--ink)}.eqoi small{color:var(--mute);font-size:13px;word-break:break-all}
+.eqd{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0 0}.eqd dt{font:800 10.5px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}.eqd dd{margin:2px 0 0;font-weight:700;color:var(--blue)}
 .rcl.au .ri{grid-template-columns:1fr}.rcl.au small{grid-column:1}
 #sbL .sb{display:grid;grid-template-columns:1fr 1.6fr auto;gap:6px;margin:0 0 8px}#sbL input{height:42px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--tint);width:100%;min-width:0;position:static;opacity:1}#sbL button{border:0;background:none;color:#b42318;font-size:18px}
 /* Abertura: trava no fim e sobe arrastando */
@@ -1208,6 +1212,7 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
         <button type="submit" class="send">Autorizar acesso</button><p class="hint" id="rcS"></p>
       </form></template>
       <template data-bloco="rcAce" data-ic="pessoas" data-t="Acessos" data-extra="rcQ"><div id="rcL" class="rcl"></div></template>
+      <template data-bloco="rcGl" data-ic="chave" data-t="Gerar login" data-extra="glQ"><p class="hint">Mande para cada pessoa autorizada o link da <b>Área da Equipe</b>. Ela mesma cria a senha, com o e-mail que você autorizou. Revogado ou vencido não entra.</p><div id="glL" class="rcl"></div></template>
       <template data-bloco="rcTer" data-ic="termo" data-t="Termo LGPD"><label class="f" for="tmV">Versão</label><input class="t" id="tmV" type="text">
       <label class="f" for="tmT">Texto do termo</label><textarea class="t" id="tmT" rows="10"></textarea>
       <button type="button" class="send" id="tmGo">Salvar nova versão</button><p class="hint">Ao mudar a versão, todos precisam aceitar de novo.</p></template>
@@ -1216,6 +1221,15 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
       <template data-bloco="rcAud" data-ic="auditoria" data-t="Auditoria"><div id="auL" class="rcl au"></div></template>
     </div>
     <p class="pfoot"><span>RCA · Regularização e Controle de Acessos</span><button type="button" id="rcOut">Sair</button></p>
+  </div>
+
+  <div class="view" id="vEquipe" hidden>
+    <section class="card eqoi" id="eqOi"></section>
+    <div id="pBlocosE" class="blocos">
+      <template data-bloco="val" data-ic="aceite" data-t="Termo LGPD" data-extra="valR"><div id="valV" class="lgpd"></div></template>
+      <template data-bloco="eqSis" data-ic="link" data-t="Sistemas oficiais"><div id="eqSisV" class="vis"></div></template>
+    </div>
+    <p class="pfoot"><span>Área da Equipe · Planejamento 2027</span><button type="button" id="eqOut">Sair</button></p>
   </div>
 
   <div class="view" id="vPlano" hidden>

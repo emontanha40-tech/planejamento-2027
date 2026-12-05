@@ -183,12 +183,12 @@ const Palco = {
   decidir() { if (document.getElementById("abertura") && !document.getElementById("abertura").classList.contains("sai")) return this.ir("abertura");
     if (document.getElementById("entrada") && !document.getElementById("entrada").classList.contains("sai")) return this.ir("entrada");
     const lk = document.getElementById("vLock"); if (lk && !lk.hidden) return this.ir("login");
-    const algum = ["vPainel", "vRca", "vHome", "vForm", "vDone", "vAgenda", "vPlano"].some(id => { const v = document.getElementById(id); return v && !v.hidden; });
+    const algum = ["vPainel", "vRca", "vEquipe", "vHome", "vForm", "vDone", "vAgenda", "vPlano"].some(id => { const v = document.getElementById(id); return v && !v.hidden; });
     this.ir(algum ? "app" : "carregando"); }
 };
 window.addEventListener("abertura-fim", () => setTimeout(() => Palco.decidir(), 0));
-function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano","vRca"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0); if (Palco.atual !== "abertura" && Palco.atual !== "entrada") setTimeout(() => Palco.decidir(), 0);
-  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock" || v === "vRca"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" || v === "vPainel" || v === "vRca" ? 0 : $(".hero").offsetHeight - 8}); }
+function show(v) { for (const id of ["vHome","vForm","vDone","vPainel","vLock","vAgenda","vPlano","vRca","vEquipe"]) $("#"+id).hidden = id !== v; if (v === "vPainel") setTimeout(() => window.dispatchEvent(new Event("painel")), 0); if (Palco.atual !== "abertura" && Palco.atual !== "entrada") setTimeout(() => Palco.decidir(), 0);
+  const np = v === "vPainel" || v === "vAgenda" || v === "vPlano" || v === "vLock" || v === "vRca" || v === "vEquipe"; document.body.classList.toggle("np", np); $("#bPainel").classList.toggle("on", np); window.scrollTo({top: v === "vHome" || v === "vPainel" || v === "vRca" || v === "vEquipe" ? 0 : $(".hero").offsetHeight - 8}); }
 
 function fresh(id) {
   const idt = {nome:"",cargo:"",fone:"",depNome:""};
@@ -413,7 +413,7 @@ function open(id) { recStop();
   render(); show("vForm"); document.querySelectorAll("#form textarea").forEach(grow);
   if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
 }
-function home() { if (location.hash === "#dev" || location.hash === "#rca") { abrirPainel(); return; } recStop(); cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
+function home() { if (location.hash === "#dev" || location.hash === "#rca" || location.hash === "#equipe") { abrirPainel(); return; } recStop(); cur = null; history.replaceState(null, "", location.pathname + location.search); grid($("#q").value); show("vHome"); }
 
 function texto() {
   const s = st, dep = cur[0] === "outro" ? (s.id.depNome.trim() || "Outro") : cur[2], L = [];
@@ -561,17 +561,22 @@ function lkSet(modo, msg) {
 function trava() { const ab = document.getElementById("abertura");
   if (ab && !ab.classList.contains("sai")) { window.addEventListener("abertura-fim", () => trava(), {once: true}); return; }
   lkSet("entrar"); show("vLock"); if (location.hash !== HASH) history.replaceState(null, "", HASH); }
-const DEV = location.hash === "#dev", RCA = location.hash === "#rca";
-const AMB_NOME = DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : "";
+const DEV = location.hash === "#dev", RCA = location.hash === "#rca", EQUIPE = location.hash === "#equipe";
+const AMB = DEV ? "dev" : RCA ? "rca" : EQUIPE ? "equipe" : "painel";
+const AMB_NOME = DEV ? "Ambiente do Desenvolvedor" : RCA ? "RCA · Controle de Acessos" : EQUIPE ? "Área da Equipe" : "";
 if (RCA) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Ambiente"; w.querySelector("h1").textContent = "RCA";
     w.querySelector(".role").textContent = "Regularização e Controle de Acessos"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
   const av = $("#av"); if (av) { av.classList.add("avdev"); av.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg>'; }
   document.title = "RCA · Regularização e Controle de Acessos"; }
+if (EQUIPE) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Área da"; w.querySelector("h1").textContent = "Equipe";
+    w.querySelector(".role").textContent = "Planejamento 2027"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
+  const av = $("#av"); if (av) { av.classList.add("avdev"); av.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.6-.4 4.6 1.4 5 4.2"/></svg>'; }
+  document.title = "Área da Equipe · Planejamento 2027"; }
 if (DEV) { const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = "Ambiente do"; w.querySelector("h1").textContent = "Desenvolvedor";
     w.querySelector(".role").textContent = "Edição do app"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
   const av = $("#av"); if (av) { av.classList.add("avdev"); av.innerHTML = '<svg class="ic" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg>'; }
   document.title = "Ambiente do Desenvolvedor · Planejamento 2027"; }
-const HASH = DEV ? "#dev" : RCA ? "#rca" : "#painel";
+const HASH = DEV ? "#dev" : RCA ? "#rca" : EQUIPE ? "#equipe" : "#painel";
 const comPrazo = (p, ms = 20000) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(Object.assign(new Error("prazo"), {name: "Prazo"})), ms))]);
 async function ehAdmin(forcar) {
   try { const s = await fetchAuthSession({forceRefresh: !!forcar}); const g = (s.tokens && s.tokens.accessToken.payload["cognito:groups"]) || [];
@@ -584,6 +589,7 @@ function entradaAnim() { if (document.getElementById("entrada")) return; const e
   return () => setTimeout(() => { e.classList.add("sai"); setTimeout(() => { Palco.decidir(); e.remove(); }, 420); }, Math.max(0, 1050 - (Date.now() - t0))); }
 async function entrarPainel(forcar) {
   const doLogin = !$("#vLock").hidden;
+  if (EQUIPE) return entrarEquipe(doLogin);
   let a = await ehAdmin(forcar);
   if (a === "nao") { await new Promise(r => setTimeout(r, 900)); a = await ehAdmin(true); } // o acesso pode ter acabado de ser liberado no servidor
   const fimEntrada = a === "sim" && doLogin ? entradaAnim() : null; if (fimEntrada) setTimeout(fimEntrada, 0);
@@ -592,6 +598,25 @@ async function entrarPainel(forcar) {
   if (a === "nao") { await signOut().catch(() => {}); lkSet("entrar", DEV ? "Esta conta não é do Ambiente do Desenvolvedor." : RCA ? "Esta conta não é do RCA." : "Esta conta não tem acesso ao painel."); }
   return false;
 }
+/* Área da Equipe (#equipe): quem o RCA autorizou cria a própria conta e entra. Revogado, vencido ou não autorizado não entra. */
+let EQ = null;
+async function entrarEquipe(doLogin) {
+  try { const s = await fetchAuthSession(); if (!s.tokens) return false; } catch (e) { return false; }
+  let d = null;
+  try { if (!client.queries || !client.queries.meuAcesso) throw new Error("ainda instalando");
+    const r = await comPrazo(client.queries.meuAcesso({}, {authMode: "userPool"})); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); d = js(r.data) || {}; }
+  catch (e) { console.error(e); await signOut().catch(() => {}); lkSet("entrar", "Não foi possível conferir seu acesso agora. Tente de novo em alguns minutos."); return false; }
+  if (d.status !== "ativo") { await signOut().catch(() => {});
+    lkSet("entrar", d.status === "revogado" ? "Seu acesso foi revogado pelo RCA." : d.status === "vencido" ? "Seu acesso venceu. Peça ao RCA para renovar." : "Este e-mail ainda não foi autorizado pelo RCA."); return false; }
+  EQ = d; const fim = doLogin ? entradaAnim() : null; if (fim) setTimeout(fim, 0);
+  show("vEquipe"); if (location.hash !== HASH) history.replaceState(null, "", HASH); eqRender(); lyAtualizar(true); valCarregar(); return true; }
+function eqRender() { if (!EQ) return; const v = EQ.validade ? EQ.validade.split("-").reverse().join("/") : "";
+  $("#eqOi").innerHTML = `<b>Olá, ${esc((EQ.nome || EQ.email || "").split(" ")[0] || "bem-vindo")}!</b><small>${esc(EQ.email || "")}</small><dl class="eqd">${EQ.funcao ? `<div><dt>Função</dt><dd>${esc(EQ.funcao)}</dd></div>` : ""}${EQ.area ? `<div><dt>Área</dt><dd>${esc(EQ.area)}</dd></div>` : ""}${v ? `<div><dt>Válido até</dt><dd>${v}</dd></div>` : ""}</dl>`; eqSis(); }
+function eqSis() { const box = $("#eqSisV"); if (!box) return;
+  box.innerHTML = !ACEITE ? `<div class="trava">🔒 Para abrir os sistemas oficiais, valide seu acesso no bloco <b>Termo LGPD</b>: aceite o termo e confirme o código do e-mail.</div>`
+    : SISTEMAS.length ? `<p class="hint">Entre com o seu próprio login, no site oficial.</p><div class="sis">${SISTEMAS.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><i>${esc((x.nome || "?").slice(0, 2).toUpperCase())}</i>${esc(x.nome)}</a>`).join("")}</div>`
+    : `<p class="hint">Nenhum sistema oficial cadastrado pelo RCA ainda.</p>`; }
+$("#eqOut")?.addEventListener("click", async () => { await signOut().catch(() => {}); EQ = null; ACEITE = null; trava(); });
 async function abrirPainel() { if (!(await entrarPainel())) trava(); }
 async function pedirCodigoDeSenha(email) {
   lkEmail = email;
@@ -614,7 +639,7 @@ $("#lkF").addEventListener("submit", async e => {
   try {
     if (lkModo === "entrar") {
       lkEmail = em; await signOut().catch(() => {});
-      const r = await comPrazo(signIn({username: em, password: pw, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}}));
+      const r = await comPrazo(signIn({username: em, password: pw, options: {clientMetadata: {amb: AMB}}}));
       if (r.nextStep && r.nextStep.signInStep === "CONFIRM_SIGN_UP") { $("#lkSave").value = pw; await resendSignUpCode({username: em}).catch(() => {}); lkSet("codigo", "Falta confirmar o e-mail. Enviamos um código novo para " + em + "."); return; }
       if (r.nextStep?.signInStep === "RESET_PASSWORD") { await pedirCodigoDeSenha(em); return; }
       if (!(await entrarPainel(true))) return;
@@ -624,9 +649,9 @@ $("#lkF").addEventListener("submit", async e => {
       catch (x) { if (x && x.name === "UsernameExistsException") { try { await comPrazo(resendSignUpCode({username: em})); lkSet("codigo", "Este e-mail já tinha começado o cadastro. Enviamos um código novo para " + em + "."); return; } catch (y) { throw x; } } throw x; }
       lkSet("codigo", "Enviamos um código para " + em + ". Confira também a caixa de spam.");
     } else if (lkModo === "codigo") {
-      await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}}));
+      await comPrazo(confirmSignUp({username: lkEmail, confirmationCode: cd, options: {clientMetadata: {amb: AMB}}}));
       const pw0 = $("#lkSave").value;
-      if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0, options: {clientMetadata: {amb: DEV ? "dev" : RCA ? "rca" : "painel"}}})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
+      if (pw0) { await signOut().catch(() => {}); await comPrazo(signIn({username: lkEmail, password: pw0, options: {clientMetadata: {amb: AMB}}})); $("#lkSave").value = ""; if (await entrarPainel(true)) return; }
       lkSet("entrar", "Conta confirmada. Entre com seu e-mail e senha.");
     } else if (lkModo === "esqueci") {
       await pedirCodigoDeSenha(em);
@@ -941,7 +966,7 @@ if (import.meta.env.DEV && location.search.includes("demo")) {
 grid();
 // Página inicial única: o painel (com login). Líderes entram pelo link do próprio departamento (…/#id).
 const h = location.hash.slice(1); if (h && D.some(d => d[0] === h)) open(h); else abrirPainel();
-window.addEventListener("hashchange", () => { if ((location.hash === "#dev") !== DEV || (location.hash === "#rca") !== RCA) { location.reload(); return; } const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
+window.addEventListener("hashchange", () => { if ((location.hash === "#dev") !== DEV || (location.hash === "#rca") !== RCA || (location.hash === "#equipe") !== EQUIPE) { location.reload(); return; } const k = location.hash.slice(1); if (D.some(d => d[0] === k) && (!cur || cur[0] !== k)) open(k); });
 
 /* Atualização automática: o ícone na tela de início reabre a versão antiga da memória do celular.
    Ao voltar para o app (e a cada 5 min aberto), confere /version.json e recarrega se houver versão nova. */
@@ -1624,7 +1649,7 @@ const toastApp = t => { let e = $("#estToast"); if (!e) { e = document.createEle
 const TIPOS_V = ["Visita", "Estudo bíblico", "Aconselhamento", "Batismo", "Enfermo", "Família"];
 async function visCarregar() { if (visCarregado || !ACEITE) return; visCarregado = true;
   try { const r = await client.models.Visita.list({authMode: "userPool", limit: 1000}); VISITAS = (r.data || []).sort((a, z) => (z.data || "").localeCompare(a.data || "")); } catch (e) { console.error(e); visCarregado = false; } visRender(); }
-function visRender() { const box = $("#visV"); if (!box) return; $("#visR").textContent = ACEITE && VISITAS.length ? String(VISITAS.length) : "";
+function visRender() { eqSis(); const box = $("#visV"); if (!box) return; $("#visR").textContent = ACEITE && VISITAS.length ? String(VISITAS.length) : "";
   if (!ACEITE) { box.innerHTML = `<div class="trava">🔒 Para abrir suas visitas, valide seu acesso no bloco <b>Validação de login</b>. É rápido: aceite o termo e confirme o código do e-mail.</div>`; return; }
   const igs = ((DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1]).map(g => g[0]);
   box.innerHTML = cruzHTML() + `${SISTEMAS.length ? `<p class="sg">Sistemas oficiais · entre com o seu login</p><div class="sis">${SISTEMAS.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><i>${esc((x.nome || "?").slice(0, 2).toUpperCase())}</i>${esc(x.nome)}</a>`).join("")}</div>` : ""}
@@ -1646,13 +1671,13 @@ $("#visV")?.addEventListener("change", async e => { if (e.target.id !== "visImp"
   VISITAS.sort((a, z) => (z.data || "").localeCompare(a.data || "")); visRender(); toastApp(`${ok} visitas importadas`); });
 $("#valBtn")?.addEventListener("click", () => { if (!ACEITE) valCarregar(); });
 $("#visBtn")?.addEventListener("click", () => { if (ACEITE) visCarregar(); else valCarregar(); });
-window.addEventListener("painel", () => { if ($("#valV") && !DEV && !RCA) valCarregar(); });
+window.addEventListener("painel", () => { if ($("#valV") && !DEV && !RCA && !EQUIPE) valCarregar(); });
 
 /* ===== Engenharia de blocos (padrão único para App, Dev e RCA) =====
    Todo bloco acoplado nasce desta função: ícone marinho, título em caixa alta, selo opcional e seta.
    Toque abre/fecha o conteúdo ali mesmo. Para criar um bloco novo em qualquer ambiente:
    <template data-bloco="id" data-ic="nomeDoIcone" data-t="Título" data-extra="idDoSelo">conteúdo</template> */
-const ICONES = {autorizar: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M12 9v6M9 12h6"/>', pessoas: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.6-.4 4.6 1.4 5 4.2"/>',
+const ICONES = {chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>', autorizar: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M12 9v6M9 12h6"/>', pessoas: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19.5c.5-3 2.8-5 5.5-5s5 2 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.6-.4 4.6 1.4 5 4.2"/>',
   termo: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M15 3.5V7h3.5"/><path d="M9 11.5h6M9 15h6M9 18h3.5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   aceite: '<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>', auditoria: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>'};
 const SETA = '<svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
@@ -1665,7 +1690,29 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const on = b.getAttribute("aria-expanded") !== "true", g = document.getElementById(b.getAttribute("aria-controls")); b.setAttribute("aria-expanded", on); if (g) { g.hidden = !on; if (on) mostrar(g); } });
 
 /* ===== RCA · Regularização e Controle de Acessos (vê QUEM acessa, nunca os dados) ===== */
-let RC_EU = "";
+let RC_EU = "", RC_AUT = [], RC_ACE = new Set();
+const LINK_EQUIPE = () => location.origin + "/#equipe";
+const msgLogin = a => `Olá, ${(a.nome || "").split(" ")[0] || "tudo bem"}! Seu acesso ao app *Planejamento 2027 · Distrito de Ivaiporã* foi liberado.
+
+1. Abra: ${LINK_EQUIPE()}
+2. Toque em *Primeiro acesso: criar minha conta*
+3. Use este e-mail: *${a.email}*
+4. Crie sua senha (mínimo de 8 caracteres, com pelo menos um número)
+5. Digite o código que chegar no seu e-mail${a.validade ? `
+
+Acesso válido até ${a.validade.split("-").reverse().join("/")}.` : ""}`;
+function glRender() { const box = $("#glL"); if (!box) return; const L = RC_AUT.filter(a => !statusAut(a)[1]);
+  $("#glQ").textContent = L.length ? String(L.length) : "";
+  box.innerHTML = L.map(a => `<div class="ri gl"><b>${esc(a.nome || a.email)}</b><span class="st${RC_ACE.has(a.email) ? "" : " ven"}">${RC_ACE.has(a.email) ? "Já entrou" : "Sem login"}</span><small>${esc(a.email)}</small>
+    <div class="glw"><input class="t" type="tel" inputmode="tel" placeholder="WhatsApp (44) 99999-9999" value="${esc(a.whatsapp || "")}" data-glt="${esc(a.email)}"><button type="button" class="send wa" data-glw="${esc(a.email)}">Enviar link</button></div>
+    <button type="button" class="glc" data-glc="${esc(a.email)}">Copiar mensagem</button></div>`).join("") || `<p class="hint">Nenhum acesso ativo. Autorize alguém no bloco <b>Autorizar acesso</b>.</p>`; }
+$("#glL")?.addEventListener("click", async e => { const b = e.target.closest("[data-glw],[data-glc]"); if (!b) return; const em = b.dataset.glw || b.dataset.glc, a = RC_AUT.find(x => x.email === em); if (!a) return;
+  if (b.dataset.glc) { try { await navigator.clipboard.writeText(msgLogin(a)); toastApp("Mensagem copiada"); } catch (x) { toastApp("Não foi possível copiar"); } await audita("Gerou login", em, "mensagem copiada"); return; }
+  const inp = [...document.querySelectorAll("[data-glt]")].find(i => i.dataset.glt === em), tel = (inp ? inp.value : "").replace(/\D/g, "");
+  if (tel.length < 10) { toastApp("Digite o WhatsApp com DDD"); if (inp) inp.focus(); return; }
+  const num = tel.length <= 11 ? "55" + tel : tel; window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(msgLogin(a)), "_blank");
+  if ((a.whatsapp || "") !== inp.value.trim()) { try { await client.models.Autorizacao.update({email: em, whatsapp: inp.value.trim(), atualizadoEm: new Date().toISOString()}, {authMode: "userPool"}); a.whatsapp = inp.value.trim(); } catch (x) { console.error(x); } }
+  await audita("Gerou login", em, "link enviado pelo WhatsApp"); });
 async function audita(acao, alvo, detalhe) { try { await client.models.Auditoria.create({acao, alvo, detalhe: detalhe || "", feitoPor: RC_EU, em: new Date().toISOString()}, {authMode: "userPool"}); } catch (e) { console.error(e); } }
 const statusAut = a => a.status === "revogado" ? ["Revogado", "rev"] : a.validade && a.validade < new Date().toISOString().slice(0, 10) ? ["Vencido", "ven"] : ["Ativo", ""];
 async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email || ""; } catch (e) {}
@@ -1674,6 +1721,7 @@ async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email
   const A = (au.data || []).sort((a, z) => (a.nome || a.email).localeCompare(z.nome || z.email));
   $("#rcQ").textContent = `${A.filter(a => !statusAut(a)[1]).length} ativos`;
   $("#rcL").innerHTML = A.map(a => { const [st, c] = statusAut(a); return `<div class="ri"><b>${esc(a.nome || a.email)}</b><span class="st ${c}">${st}</span><small>${esc(a.email)} · ${esc(a.funcao || "")}${a.area ? " · " + esc(a.area) : ""}${a.validade ? " · até " + a.validade.split("-").reverse().join("/") : ""}</small><button type="button" data-rc="${esc(a.email)}" data-st="${a.status === "revogado" ? "ativo" : "revogado"}">${a.status === "revogado" ? "Reativar" : "Revogar"}</button></div>`; }).join("") || `<p class="hint">Nenhum acesso cadastrado ainda.</p>`;
+  RC_AUT = A; RC_ACE = new Set((ac.data || []).map(x => (x.email || "").toLowerCase())); glRender();
   $("#acQ").textContent = (ac.data || []).length ? String((ac.data || []).length) : "";
   $("#acL").innerHTML = (ac.data || []).sort((a, z) => (z.aceitoEm || "").localeCompare(a.aceitoEm || "")).map(x => `<div class="ri"><b>${esc(x.email || "—")}</b><span class="st">v${esc(x.versao)}</span><small>${dtBR(x.aceitoEm)}</small></div>`).join("") || `<p class="hint">Nenhum aceite registrado.</p>`;
   $("#auL").innerHTML = (ad.data || []).sort((a, z) => (z.em || "").localeCompare(a.em || "")).slice(0, 80).map(x => `<div class="ri"><b>${esc(x.acao)} · ${esc(x.alvo || "")}</b><small>${dtBR(x.em)} · por ${esc(x.feitoPor || "—")}${x.detalhe ? " · " + esc(x.detalhe) : ""}</small></div>`).join("") || `<p class="hint">Sem registros.</p>`;
