@@ -1825,7 +1825,7 @@ const telDe = nome => {
   return WA_ANP[nome] || "";
 };
 const nomeLider = it => Object.values(LIDER).find(n => normL(n) === normL(it[0])) || it[0];
-function waBtn(nome) { const tel = telDe(nome).replace(/\D/g, "");
+function waBtn(nome, numero = telDe(nome)) { const tel = numero.replace(/\D/g, "");
   return tel ? `<a class="ldc-wa" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent(`Olá, ${nome.split(" ")[0]}! Aqui é o Pr. Eduardo Montanha, do Distrito de ${MEU_DIST}.`)}" target="_blank" rel="noopener" aria-label="Abrir WhatsApp para ${esc(nome)}">${WA_SVG}</a>`
     : `<button type="button" class="ldc-wa off" data-ldnome="${esc(nome)}" aria-label="Cadastrar WhatsApp de ${esc(nome)}">${WA_SVG}</button>`; }
 function itinHTML(it) { if (!it) return ""; const vis = it[2].filter(ehNosso), hoje = new Date().toISOString().slice(0, 10), prox = it[2].filter(x => x[0] >= hoje && x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1]));
@@ -1838,9 +1838,10 @@ function liderCard(id) { let box = $("#pLid"); if (!box) { box = document.create
   const nome = LIDER[id], it = nome && lidItin(nome); if (!nome) { box.innerHTML = ""; return; }
   box.innerHTML = `<div class="ldc">${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${waBtn(nome)}</div>${itinHTML(it)}`; }
 /* Administração e Departamentos: só as pessoas — foto, nome, função e WhatsApp (toque abre o itinerário) */
+const WA_LIDERES_CONFIRMADOS = { "Jederson Zukovski": "5544999882801" };
 const ADM_NOMES = ["Walter Teixeira", "Wesley Reis", "Ronei Pereira"];
 function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp[open]")].map(x => x.dataset.nome));
-  const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div></summary><div class="ldb">${itinHTML(it)}</div></details>`; };
+  const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${WA_LIDERES_CONFIRMADOS[nome] ? waBtn(nome, WA_LIDERES_CONFIRMADOS[nome]) : ""}</summary><div class="ldb">${itinHTML(it)}</div></details>`; };
   const ehAdm = it => ADM_NOMES.some(n => normL(n) === normL(it[0]));
   $("#admL").innerHTML = ITIN_ANP.filter(ehAdm).map(row).join("");
   $("#depL").innerHTML = ITIN_ANP.filter(it => !ehAdm(it)).map(row).join(""); }
