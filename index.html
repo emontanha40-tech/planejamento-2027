@@ -319,6 +319,17 @@ button.clip{background:#fff;font-family:inherit}
 .agcard .agt small{color:var(--mute);font-size:13px}.agcard .agc{color:var(--mute)}
 .agm{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px -4px 12px;padding:2px 4px;position:sticky;top:0;background:#fff;z-index:2}
 .agm::-webkit-scrollbar{display:none}
+.ag-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-bottom:10px}
+.ag-nav button{height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--blue);font-size:25px;cursor:pointer}
+.ag-nav button:disabled{opacity:.35;cursor:default}
+.ag-nav h3{margin:0;text-align:center;color:var(--blue);font:800 16px Archivo,sans-serif}
+#agL{touch-action:pan-y;min-height:180px}
+.ds .ag-preview-title{font-size:clamp(20px,5vw,28px);margin-right:46px}
+.ag-preview-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:10px 0;color:#fff}
+.ag-preview-grid span,.ag-preview-grid abbr{display:grid;place-items:center;min-height:19px;font:700 11px Archivo,sans-serif;text-decoration:none}
+.ag-preview-grid [aria-current="date"]{outline:1px solid #fff;border-radius:6px}
+.ag-preview-grid .ag-event{border-radius:6px;background:#fff;color:var(--blue)}
+.ag-preview-open{width:100%;min-height:44px;border:1px solid #fff;border-radius:10px;background:#fff;color:var(--blue);font:800 13px Archivo,sans-serif;cursor:pointer}
 .agm button{flex:none;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:99px;padding:7px 13px;font:700 13px Archivo,sans-serif;cursor:pointer}
 .agm button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .agmes{font:13px "Archivo Black",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:18px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--blue);scroll-margin-top:60px}
@@ -1225,7 +1236,12 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
     <button type="button" class="back" id="agBack"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Meu painel</button>
     <section class="card agv"><div class="step"><b>◷</b> Agenda ANP 2027</div>
       <div class="agm" id="agM"></div>
-      <div id="agL"></div>
+      <div class="ag-nav">
+        <button type="button" id="agPrev" aria-label="Mês anterior">‹</button>
+        <h3 id="agTitle" aria-live="polite"></h3>
+        <button type="button" id="agNext" aria-label="Próximo mês">›</button>
+      </div>
+      <div id="agL" aria-labelledby="agTitle"></div>
     </section>
   </div>
 

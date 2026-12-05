@@ -655,22 +655,67 @@ async function carregar() {
 }
 /* Agenda ANP 2027 — ambiente próprio, aberto pelo painel do pastor */
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-function agendaV() {
-  const nomeDep = id => (D.find(d => d[0] === id) || [, , ""])[2];
-  const por = {}; AG.forEach(e => { const m = +e.d.slice(5, 7) - 1; (por[m] = por[m] || []).push(e); });
-  const ms = Object.keys(por).map(Number).sort((a, z) => a - z);
-  $("#agM").innerHTML = ms.map(m => `<button type="button" data-agm="${m}" aria-pressed="false">${MESES[m].slice(0, 3)}</button>`).join("");
-  $("#agL").innerHTML = ms.map(m => `<h3 class="agmes" id="agm${m}">${MESES[m]}</h3>` + por[m].map(e => `<div class="agr"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}${e.p.length ? `<small>${esc(e.p.map(nomeDep).filter(Boolean).join(" · "))}</small>` : ""}${e.ev ? `<span class="tp ev">Evangelismo</span>` : ""}${e.tr ? `<span class="tp tr">Treinamento</span>` : ""}</span></div>`).join("")).join("");
+const ANO_AGENDA = 2027;
+let mesAgenda = 0;
+
+function mesAtualAgenda(hoje = new Date()) {
+  const ano = hoje.getFullYear();
+  return ano < ANO_AGENDA ? 0 : ano > ANO_AGENDA ? 11 : hoje.getMonth();
 }
-function abrirAgenda() { agendaV(); show("vAgenda"); }
+
+function eventosMes(mes) {
+  const inicio = `${ANO_AGENDA}-${String(mes + 1).padStart(2, "0")}-01`;
+  const dias = new Date(ANO_AGENDA, mes + 1, 0).getDate();
+  const fim = inicio.slice(0, -2) + dias;
+  return AG.filter(e => e.d <= fim && (e.f || e.d) >= inicio)
+    .sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function agendaV(mes) {
+  mesAgenda = Math.max(0, Math.min(MESES.length - 1, mes));
+  if (!$("#agM").children.length) {
+    $("#agM").innerHTML = MESES.map((nome, m) => `<button type="button" data-agm="${m}" aria-label="${nome}">${nome.slice(0, 3)}</button>`).join("");
+  }
+  $("#agTitle").textContent = `${MESES[mesAgenda]} ${ANO_AGENDA}`;
+  $("#agPrev").disabled = mesAgenda === 0;
+  $("#agNext").disabled = mesAgenda === MESES.length - 1;
+  const botoes = [...$("#agM").children];
+  botoes.forEach((botao, m) => botao.setAttribute("aria-pressed", m === mesAgenda));
+  botoes[mesAgenda].scrollIntoView({block: "nearest", inline: "nearest"});
+  const nomeDep = id => (D.find(d => d[0] === id) || [, , ""])[2];
+  $("#agL").innerHTML = eventosMes(mesAgenda).map(e => `<div class="agr"><span class="dt">${dd(e.d)}${e.f ? `<i>a ${dd(e.f)}</i>` : ""}</span><span class="nm">${esc(e.n)}${e.p.length ? `<small>${esc(e.p.map(nomeDep).filter(Boolean).join(" · "))}</small>` : ""}${e.ev ? `<span class="tp ev">Evangelismo</span>` : ""}${e.tr ? `<span class="tp tr">Treinamento</span>` : ""}</span></div>`).join("") || '<p class="hint">Nenhum evento na agenda deste mês.</p>';
+}
+
+function abrirAgenda(mes = mesAtualAgenda()) {
+  show("vAgenda");
+  agendaV(mes);
+}
+
+function calendarioPropaganda(mes, hoje) {
+  const primeiroDia = new Date(ANO_AGENDA, mes, 1).getDay();
+  const totalDias = new Date(ANO_AGENDA, mes + 1, 0).getDate();
+  const prefixo = `${ANO_AGENDA}-${String(mes + 1).padStart(2, "0")}-`;
+  const eventos = eventosMes(mes);
+  const semana = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const cabecalho = semana.map(nome => `<abbr title="${nome}">${nome.slice(0, 3)}</abbr>`).join("");
+  const dias = Array.from({length: totalDias}, (_, i) => {
+    const dia = i + 1;
+    const data = prefixo + String(dia).padStart(2, "0");
+    const nomes = eventos.filter(e => e.d <= data && (e.f || e.d) >= data).map(e => e.n);
+    const atual = hoje.getFullYear() === ANO_AGENDA && hoje.getMonth() === mes && hoje.getDate() === dia;
+    const marca = nomes.length ? ` class="ag-event" title="${esc(nomes.join(" · "))}"` : "";
+    return `<span${marca}${atual ? ' aria-current="date"' : ""}>${dia}</span>`;
+  }).join("");
+  return `<h3 class="ag-preview-title">${MESES[mes]} ${ANO_AGENDA}</h3><div class="ag-preview-grid">${cabecalho}${'<span aria-hidden="true"></span>'.repeat(primeiroDia)}${dias}</div><button type="button" class="ag-preview-open" data-ag-open="${mes}">Ver eventos do mês</button>`;
+}
 /* Destaques: carrossel cinematográfico montado a partir da agenda da ANP */
 const PESO = /campori|congresso|conc[ií]lio|conven[cç][aã]o|santa convoca|batismo|semana|miss[aã]o|integrado|imers[aã]o|vig[ií]lia|ordena|forja|aventuri|dia d|40 dias|recolta|mutir[aã]o/i;
 const peso = e => (e.ev ? 2 : 0) + (e.tr ? 1 : 0) + (e.f ? 2 : 0) + (PESO.test(e.n) ? 3 : 0) + (e.p.length > 2 ? 1 : 0);
 const convoca = e => e.tr && (!e.p.length || e.p.includes("associacao-ministerial") || e.p.includes("presidencia"));
 function destaques() {
   const box = $("#pDst"); if (!box || !AG.length) return;
-  const hoje = new Date(), h = hoje.toISOString().slice(0, 10), ano = 2027;
-  const m0 = hoje.getFullYear() < ano ? 0 : hoje.getFullYear() > ano ? 11 : hoje.getMonth();
+  const hoje = new Date(), h = hoje.toISOString().slice(0, 10);
+  const m0 = mesAtualAgenda(hoje);
   const doMes = m => AG.filter(e => +e.d.slice(5, 7) - 1 === m);
   const top = (L, n) => L.map(e => [e, peso(e)]).sort((a, z) => z[1] - a[1] || a[0].d.localeCompare(z[0].d)).slice(0, n).map(x => x[0]).sort((a, z) => a.d.localeCompare(z.d));
   const li = L => `<ul>${L.map(e => `<li><b>${dd(e.d).toUpperCase()}</b><span>${esc(e.n)}</span></li>`).join("")}</ul>`;
@@ -692,8 +737,7 @@ function destaques() {
     : a.img
     ? `<a class="ds art${a.wide ? " wide" : ""}" href="${a.url}" target="_blank" rel="noopener"><img class="bg" src="/destaques/${a.img}" alt="" aria-hidden="true" decoding="async"${S.length ? ' loading="lazy"' : ""}><img class="fg" src="/destaques/${a.img}" alt="${esc(a.t)}" decoding="async"${S.length ? ' loading="lazy"' : ""}><span class="cap" aria-hidden="true"><i>Abrir</i></span></a>`
     : card("c0", "cal", `${kick(a.sub ? a.sub.split(" · ")[0] : "Destaque")}<h3>${esc(a.t)}</h3><p class="sub">${esc(a.sub || "")}</p><a class="kitb" href="${a.url}" target="_blank" rel="noopener">Abrir kit oficial</a>`, "Kit oficial")));
-  const mes1 = top(doMes(m0), 4);
-  if (mes1.length) S.push(card("c0", "spark", `${kick(hoje.getFullYear() < ano ? "Abre o ano" : "Neste mês")}<h3>Destaques de ${MESES[m0]}</h3><p class="sub">Os grandes momentos da ANP</p>${li(mes1)}`, "Destaques"));
+  S.push(card("c0", "cal", `${kick("Agenda ANP")}${calendarioPropaganda(m0, hoje)}`, "Calendário mensal"));
   const prox = AG.filter(e => e.d >= h).sort((a, z) => a.d.localeCompare(z.d));
   const grande = prox.find(e => peso(e) >= 5) || prox[0];
   if (grande) { const dias = Math.max(0, Math.ceil((new Date(grande.d + "T12:00:00") - hoje) / 864e5));
@@ -813,7 +857,11 @@ $("#pDetX").addEventListener("click", async e => { const b = e.target.closest("[
   try { const x = await client.models.Resposta.update({id: r.id, termoPastorEm: new Date().toISOString()}, {authMode: "userPool"}); if (x.errors && x.errors.length) throw new Error(x.errors[0].message); await carregar(); }
   catch (err) { console.error(err); b.disabled = false; b.textContent = "Não foi possível assinar. Tente de novo."; } });
 $("#iGo").addEventListener("click", () => { if (cur) LS.set("pe27intro:" + cur[0], 1); $("#fIntro").hidden = true; scrollTo({top: $("#vForm").getBoundingClientRect().top + scrollY - 10, behavior: "smooth"}); });
-$("#pAgBtn").addEventListener("click", abrirAgenda);
+$("#pAgBtn").addEventListener("click", () => abrirAgenda());
+$("#pDst").addEventListener("click", e => {
+  const botao = e.target.closest("[data-ag-open]");
+  if (botao) abrirAgenda(Number(botao.dataset.agOpen));
+});
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
@@ -837,8 +885,12 @@ $("#cvGo").addEventListener("click", () => { if (!pSel) return; cvSalvar();
 // Ferramentas: o próprio link (target=_blank / App Store) abre fora; nunca navega dentro do app.
 document.querySelectorAll(".fe[data-ext]").forEach(a => a.addEventListener("click", () => aviso("Abrindo " + a.querySelector(".fn").textContent + "…")));
 $("#agBack").addEventListener("click", () => show("vPainel"));
-$("#agM").addEventListener("click", e => { const b = e.target.closest("[data-agm]"); if (!b) return;
-  document.querySelectorAll("#agM button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#agm" + b.dataset.agm).scrollIntoView({behavior: "smooth", block: "start"}); });
+$("#agM").addEventListener("click", e => {
+  const botao = e.target.closest("[data-agm]");
+  if (botao) agendaV(Number(botao.dataset.agm));
+});
+$("#agPrev").addEventListener("click", () => agendaV(mesAgenda - 1));
+$("#agNext").addEventListener("click", () => agendaV(mesAgenda + 1));
 $("#pDel").addEventListener("click", async e => { const bt = e.currentTarget, id = pSel, L = TODAS[id] || [];
   if (!L.length) return;
   if (!bt.dataset.c) { bt.dataset.c = 1; bt.textContent = `Toque de novo para apagar ${L.length > 1 ? L.length + " envios" : "a resposta"}`; setTimeout(() => { delete bt.dataset.c; bt.textContent = "Apagar resposta"; }, 3000); return; }
@@ -864,7 +916,7 @@ function aviso(t) { let el = $("#toast"); if (!el) { el = document.createElement
   el.textContent = t; el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); }
 // Deslizar para a direita = voltar à tela principal (não avança para outro departamento).
 swipe($("#vForm"), dir => { if (dir > 0 || !cur) return; recStop(); home(); });
-swipe($("#vAgenda"), dir => { if (dir < 0) show("vPainel"); });
+swipe($("#agL"), dir => agendaV(mesAgenda + dir));
 swipe($("#pDet"), dir => { if (dir > 0 || !pSel) return; pSel = null; $("#pDet").hidden = true; $("#acdSec").scrollIntoView({behavior: "smooth", block: "start"}); });
 if (import.meta.env.DEV && location.search.includes("demo")) {
   const s = {id: {nome: "Ludmila Reis"}, pdmSel: {0: "Mais oração nas igrejas", 4: ""}, pdm: "Atenção às mulheres novas", a: {txt: "Evangelismo feminino"}, anx: [{n: "plano.pdf", t: "application/pdf", k: "anexos/x/plano.pdf"}, {n: "foto.jpg", t: "image/jpeg", k: "anexos/x/foto.jpg"}],
