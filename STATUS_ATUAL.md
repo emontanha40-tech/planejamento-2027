@@ -7,12 +7,13 @@ _Atualizado em 05/12/2026._
 - **05/12** Botão SVP da barra do Estúdio aparece só no Ambiente do Desenvolvedor (`#dev`) (`src/main.js`).
 - **05/12** RCA: bloco **Gerar login** (lista os acessos ativos, envia o link `/#equipe` pelo WhatsApp ou copia a mensagem; registra na Auditoria).
 - **05/12** **Área da Equipe** (`/#equipe`): a pessoa autorizada cria a própria conta; a função `meu-acesso` confere a autorização do RCA a cada entrada (revogado/vencido/não autorizado não entra). Mostra dados do acesso, Termo LGPD e Sistemas oficiais.
+- **05/12** Design · fatia 1 (contraste WCAG AA): cinza de apoio `--mute` #6b7d99 → #5c6e8c (4,18 → 5,17:1) e datas `.fix`/dica do Alvo saem do azul-claro (2,55:1). Auditoria em 390px: formulário, painel, RCA e Equipe sem falhas de contraste, sem overflow, sem erros no console; conteúdo visível com `prefers-reduced-motion` e `?static=true`.
 - **05/12** Regras do Assessor de Programação trazidas para o projeto (`CLAUDE.md`), mais `MAPA.md` e este arquivo.
 
 ## Falta fazer / pendências
 - Confirmar no celular o deploy da Área da Equipe (back-end novo) e testar o fluxo completo com a conta da Tainá.
 - Revogação só barra quem já está com o app aberto na próxima abertura (não derruba a sessão na hora).
-- Revisar as telas pela Constituição de Design & Motion, em fatias (header glass, revelação ao rolar, `prefers-reduced-motion`, contraste WCAG AA).
+- Constituição de Design · próximas fatias: 2) foco visível por teclado e curva padrão `cubic-bezier(0.16, 1, 0.3, 1)` nos toques; 3) `text-wrap: balance/pretty` nos títulos e textos; 4) revelação suave ao rolar (`IntersectionObserver`) nos blocos, com fail-safe.
 - Ramos antigos no GitHub (`assessor-de-planejamento`, `motor-svp`, `motor-svp-v2`, `multi-pastor`, `piloto-seguranca-etapa1`): decidir se ainda servem.
 
 ## Arquivos principais
