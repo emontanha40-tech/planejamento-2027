@@ -1848,10 +1848,6 @@ function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, telDe(nome)); if (v === null) return;
   LS.set("pe27wa:" + slug(nome), v.trim()); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
   pessoas(); if (pSel) liderCard(pSel); toastApp(v.trim() ? "WhatsApp salvo" : "WhatsApp removido"); });
-/* ===== Studio Visual Pro: entrada do Motor SVP no painel e no ambiente Dev ===== */
-if (!RCA) { const b = document.createElement("button"); b.type = "button"; b.className = "svpcard"; b.id = "svpCard";
-  b.innerHTML = `<span class="svpi"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.7 4.6 4.6 1.7-4.6 1.7L12 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18.3 15.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span><b>Studio Visual Pro</b><small>Motor SVP · diretor de arte com IA</small></span><i class="svpd" id="svpD"></i>`;
-  $("#pBlocos").before(b); b.addEventListener("click", () => shSvp()); }
 
 /* ===== Folha inferior: arrastar para baixo fecha (padrão iOS) ===== */
 { const f = $("#estSh"); let y0 = null, dy = 0;
