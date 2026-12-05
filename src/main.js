@@ -171,7 +171,7 @@ function grid(f = "") {
 const Palco = {
   get atual() { return document.documentElement.dataset.etapa || "app"; },
   ir(e) { const h = document.documentElement; if (h.dataset.etapa === e) return; const antes = h.dataset.etapa;
-    if (e === "app" && antes && antes !== "app") this.cortina(); h.dataset.etapa = e; if (e === "app") window.scrollTo(0, 0); },
+    if (e === "app" && antes && antes !== "app" && antes !== "abertura") this.cortina(); /* da abertura direto ao app (já logado): a própria abertura esmaece e revela o painel, sem cortina roxa por cima */ h.dataset.etapa = e; if (e === "app") window.scrollTo(0, 0); },
   /* Cortina: troca de etapa sem misturar telas. Cobre tudo de roxo-escuro, espera as imagens do carrossel e só então revela o app. */
   cortina() { let c = document.getElementById("cortina"); if (!c) { c = document.createElement("div"); c.id = "cortina"; c.className = "nasce"; document.body.append(c); void c.offsetWidth; } c.classList.remove("sai", "nasce");
     const imgs = [...document.querySelectorAll("#pDst img")].slice(0, 4).map(i => i.complete ? Promise.resolve() : (i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
@@ -1748,8 +1748,8 @@ $("#rcOut").addEventListener("click", async () => { await signOut().catch(() => 
 
 /* Topo do celular (barra de status) acompanha a tela: escuro na abertura, no login e na entrada; claro no painel */
 (() => { const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
-  const cor = () => { const escuro = document.getElementById("abertura") || document.getElementById("entrada") || !$("#vLock").hidden; const c = escuro ? "#1c0638" : "#ffffff"; if (tc.content !== c) tc.content = c; document.documentElement.style.background = escuro ? "#0a0420" : ""; document.documentElement.classList.toggle("escuro", !!escuro); };
-  new MutationObserver(cor).observe(document.body, {childList: true}); new MutationObserver(cor).observe($("#vLock"), {attributes: true, attributeFilter: ["hidden"]}); cor(); })();
+  const cor = () => { const ab = document.getElementById("abertura"), escuro = (ab && !ab.classList.contains("sai")) || document.getElementById("entrada") || !$("#vLock").hidden; const c = escuro ? "#1c0638" : "#ffffff"; if (tc.content !== c) tc.content = c; document.documentElement.style.background = escuro ? "#0a0420" : ""; document.documentElement.classList.toggle("escuro", !!escuro); };
+  new MutationObserver(cor).observe(document.body, {childList: true}); new MutationObserver(cor).observe($("#vLock"), {attributes: true, attributeFilter: ["hidden"]}); window.addEventListener("abertura-fim", () => setTimeout(cor, 0)); cor(); })();
 
 /* etapa inicial quando não há abertura (ex.: atualização automática) */
 setTimeout(() => Palco.decidir(), 0);
