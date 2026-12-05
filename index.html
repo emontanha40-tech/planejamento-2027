@@ -529,7 +529,7 @@ html{overflow-x:hidden}body{overflow-x:clip;position:relative;width:100%}
 .igv .sg.mt{margin-top:18px}
 /* Meu Alvo (bloco rápido no painel) */
 .alr{min-width:34px;height:34px;padding:0 11px;border-radius:17px;display:grid;place-items:center;font:15px "Archivo Black",sans-serif;color:#fff;background:var(--blue);box-shadow:none}
-.alr:empty{display:none}
+.alr:empty,#alvoR[hidden]{display:none}
 .alvo .alg{display:grid;grid-template-columns:1fr 1px 1fr;align-items:stretch}
 .alvo .alg::before{content:"";grid-column:2;grid-row:1;background:var(--line)}
 .alvo .alc{display:flex;flex-direction:column;gap:4px;padding:2px 4px 2px 2px;cursor:text}
@@ -1175,7 +1175,7 @@ setTimeout(funde,3300);a.addEventListener("click",funde)})();</script>
     <div hidden><b id="kR"></b><b id="kP"></b><b id="kV"></b></div>
     <div class="dst" id="pDst"></div><div class="dsd" id="pDstD"></div>
     <div id="pBlocos">
-    <section class="card fer" id="alvoSec"><button type="button" class="agcard" id="alvoBtn" aria-expanded="false" aria-controls="alvoG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg></span><span class="agt"><b>Meu Alvo</b></span><span class="alr" id="alvoR"></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <section class="card fer" id="alvoSec"><button type="button" class="agcard" id="alvoBtn" aria-expanded="false" aria-controls="alvoG"><span class="agi"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg></span><span class="agt"><b>Meu Alvo</b></span><span class="alr" id="alvoR" hidden></span><svg class="ic agc" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="feg dg alvo" id="alvoG" hidden>
         <div class="alg">
           <label class="alc"><span>Alvo de batismos</span><input type="number" inputmode="numeric" min="0" step="1" id="alB" placeholder="Definir alvo" aria-describedby="alBHint"><small id="alBHint">Toque no campo para editar</small></label>
