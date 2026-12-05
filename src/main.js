@@ -1030,7 +1030,7 @@ swipe($("#vPlano"), dir => { if (dir < 0) $("#plnBack").click(); });
    Regra ANP (teste): cada IGREJA organizada recebe 1 sábado, 1 quarta e 1 domingo por mês.
    As vagas que sobram vão para os GRUPOS em rodízio contínuo. Datas de concílios/encontros pastorais ficam bloqueadas. */
 const DIAS = [["sab", "Sábado", 6], ["qua", "Quarta", 3], ["dom", "Domingo", 0]];
-const PERIODOS = [["T1", "1º tri", 0, 2], ["T2", "2º tri", 3, 5], ["T3", "3º tri", 6, 8], ["T4", "4º tri", 9, 11], ["S1", "1º sem", 0, 5], ["S2", "2º sem", 6, 11], ["A", "Ano", 0, 11]];
+const PERIODOS = [["T1", "1º tri", 0, 2], ["T2", "2º tri", 3, 5], ["T3", "3º tri", 6, 8], ["T4", "4º tri", 9, 11]];
 const ANO_IT = 2027, MESES_C = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const hm = h => !h ? "" : h.replace(/^0/, "").replace(":00", "h").replace(":", "h");
@@ -1041,7 +1041,6 @@ function itGerar(D0) {
   const bloq = {}, ev = {};
   AG.forEach(e => { const a = new Date(e.d + "T12:00:00"), z = new Date((e.f || e.d) + "T12:00:00");
     for (let d = new Date(a); d <= z; d.setDate(d.getDate() + 1)) { const k = iso(d); (ev[k] = ev[k] || []).push(e.n); if (bloqueia(e)) bloq[k] = e.n; } });
-  const fe = D0.ferias || {}; if (fe.de && fe.ate) for (let d = new Date(fe.de + "T12:00:00"); d <= new Date(fe.ate + "T12:00:00"); d.setDate(d.getDate() + 1)) bloq[iso(d)] = "Férias pastorais";
   const out = {}, gp = {sab: 0, qua: 0, dom: 0};
   for (let m = 0; m < 12; m++) {
     for (const [k, , wd] of DIAS) {
@@ -1054,35 +1053,45 @@ function itGerar(D0) {
         out[s0] = {k, ig: g ? g.n : "", h: g ? g[k] : ""}; });
     }
   }
-  Object.entries(D0.ajustes || {}).forEach(([s0, a]) => { if (!out[s0]) return; if (a.ig !== undefined) { out[s0].ig = a.ig; const g = igs.find(x => x.n === a.ig); out[s0].h = g ? g[out[s0].k] : ""; delete out[s0].bloq; } if (a.nota !== undefined) out[s0].nota = a.nota; });
+  Object.entries(D0.ajustes || {}).forEach(([s0, a]) => { if (!out[s0]) return; if (a.ig !== undefined) { out[s0].ig = a.ig; const g = igs.find(x => x.n === a.ig); out[s0].h = g ? g[out[s0].k] : ""; delete out[s0].bloq; } if (a.h !== undefined && !out[s0].bloq) out[s0].h = a.h; if (a.nota !== undefined) out[s0].nota = a.nota; });
   return {out, ev};
 }
 const itAbertos = new Set();
 const itDatas = (out, m, dias) => Object.keys(out).filter(k => +k.slice(5, 7) - 1 === m && !out[k].bloq && (dias || ["sab", "qua", "dom"]).includes(out[k].k)).sort();
+const IT_IC = {pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>', igr: '<path d="M12 2.5v4M10 4.5h4"/><path d="M5 21V11l7-4.5 7 4.5v10"/><path d="M10 21v-5h4v5"/>',
+  ck: '<path d="M5 12.5l4.2 4.2L19 7"/>', seta: '<path d="M9 6l6 6-6 6"/>', rel: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'};
+const itIc = k => `<svg class="ic" viewBox="0 0 24 24">${IT_IC[k]}</svg>`;
 function itRender() {
-  const D0 = plnD; D0.dist = D0.dist || "Ivaiporã"; if (!D0.igs || !D0.igs.length) D0.igs = itBase(D0.dist); D0.per = D0.per || "T1"; D0.ajustes = D0.ajustes || {}; D0.ferias = D0.ferias || {};
-  const per = PERIODOS.find(p => p[0] === D0.per), {out, ev} = itGerar(D0);
-  const opts = sel => `<option value="">Livre / fora do distrito</option>` + D0.igs.map(g => `<option${g.n === sel ? " selected" : ""}>${esc(g.n)}</option>`).join("");
+  const D0 = plnD;
+  /* distrito fixo: o do painel. Se o plano salvo era de outro distrito, recomeça com as igrejas deste. */
+  if (D0.dist !== MEU_DIST || !D0.igs || !D0.igs.length) { D0.dist = MEU_DIST; D0.igs = itBase(MEU_DIST); D0.ajustes = {}; }
+  if (!PERIODOS.some(p => p[0] === D0.per)) D0.per = "T1"; D0.ajustes = D0.ajustes || {}; delete D0.ferias;
   D0.dias = D0.dias && D0.dias.length ? D0.dias : ["sab", "qua", "dom"];
+  const pi = PERIODOS.findIndex(p => p[0] === D0.per), per = PERIODOS[pi], {out} = itGerar(D0);
+  const opts = sel => `<option value="">Livre / fora do distrito</option>` + D0.igs.map(g => `<option${g.n === sel ? " selected" : ""}>${esc(g.n)}</option>`).join("");
+  const nI = D0.igs.filter(g => g.t === "I").length, nG = D0.igs.filter(g => g.t === "G").length;
+  const contaDia = k => { let n = 0; for (let m = per[2]; m <= per[3]; m++) n += itDatas(out, m, [k]).length; return n; };
   let meses = "";
   for (let m = per[2]; m <= per[3]; m++) {
     const L = itDatas(out, m, D0.dias);
-    meses += `<details class="itm"${itAbertos.has(m) ? " open" : ""} data-itm="${m}"><summary><b>${MESES[m]}</b><small>${L.length} atendimento${L.length === 1 ? "" : "s"}</small><svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>` + L.map(k => { const o = out[k], dia = DIAS.find(x => x[0] === o.k)[1].slice(0, 3);
-      return `<div class="itr"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span><select data-itd="${k}" aria-label="Igreja em ${k}">${opts(o.ig)}</select><span class="ith">${hm(o.h)}</span></div>`; }).join("") + `</details>`;
+    meses += `<details class="itm"${itAbertos.has(m) ? " open" : ""} data-itm="${m}"><summary><span class="itmi">${MESES_C[m]}</span><span class="itmt"><b>${MESES[m]}</b><small>${L.length} atendimento${L.length === 1 ? "" : "s"}</small></span>${itIc("seta")}</summary><div class="itml">` +
+      L.map((k, n) => { const o = out[k], dia = DIAS.find(x => x[0] === o.k)[1].slice(0, 3), a = D0.ajustes[k] || {}, cu = a.h !== undefined;
+        return `<div class="itr" style="--k:${n}"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span><select data-itd="${k}" aria-label="Igreja em ${k.slice(8)}/${k.slice(5, 7)}">${opts(o.ig)}</select>` +
+          `<span class="ith${cu ? " cu" : ""}${o.ig ? "" : " vz"}"><input type="time" data-ith="${k}" value="${o.h || ""}" aria-label="Horário em ${k.slice(8)}/${k.slice(5, 7)}${cu ? " (personalizado)" : ""}"${o.ig ? "" : " disabled"}>` +
+          (cu ? `<button type="button" class="itrs" data-itrs="${k}" aria-label="Voltar ao horário padrão da igreja" title="Voltar ao horário padrão">${itIc("rel")}</button>` : "") + `</span></div>`; }).join("") + `</div></details>`;
   }
   $("#plnF").innerHTML = `
-    <div class="pf"><label for="itDist">Distrito</label><select id="itDist" class="its">${DISTRITOS.map(d => `<option${d[0] === D0.dist ? " selected" : ""}>${esc(d[0])}</option>`).join("")}</select></div>
-    <details class="itc"><summary>Igrejas e horários de culto <small>${D0.igs.filter(g => g.t === "I").length} igrejas · ${D0.igs.filter(g => g.t === "G").length} grupos</small></summary>
-      <p class="hint">Apague um horário para a igreja não entrar naquele dia. "2º sáb" é para igrejas com dois cultos no sábado.</p>
+    <div class="itdist"><span class="itdi">${itIc("pin")}</span><span class="itdt"><small>Distrito</small><b>${esc(MEU_DIST)}</b></span><span class="itdn">${nI} igreja${nI === 1 ? "" : "s"} · ${nG} grupo${nG === 1 ? "" : "s"}</span></div>
+    <div class="itseg" role="tablist" aria-label="Trimestre" style="--n:${PERIODOS.length};--i:${pi}"><i aria-hidden="true"></i>${PERIODOS.map(p => `<button type="button" role="tab" data-itp="${p[0]}" aria-selected="${p[0] === D0.per}">${p[1]}</button>`).join("")}</div>
+    <div class="itdias" role="group" aria-label="Dias de culto">${DIAS.map(([k, l]) => `<button type="button" data-itdia="${k}" aria-pressed="${D0.dias.includes(k)}"><span class="ick">${itIc("ck")}</span><b>${l}</b><small>${contaDia(k)} cultos</small></button>`).join("")}</div>
+    ${meses}
+    <details class="itc"><summary><span class="itmi">${itIc("igr")}</span><span class="itmt"><b>Igrejas e horários</b><small>horário padrão de cada igreja</small></span>${itIc("seta")}</summary>
+      <p class="hint">Este é o horário padrão de cada igreja. Para um dia específico, toque no horário dentro do mês. Apague um horário para a igreja não entrar naquele dia. "2º sáb" é para igrejas com dois cultos no sábado.</p>
       ${D0.igs.map((g, i) => `<div class="itg"><div class="itn">${esc(g.n)} <button type="button" class="itt ${g.t}" data-itt="${i}">${g.t === "I" ? "Igreja" : "Grupo"}</button></div>
         <div class="ith4">${[["sab", "Sáb"], ["sab2", "2º sáb"], ["qua", "Qua"], ["dom", "Dom"]].map(([k, l]) => `<label>${l}<input type="time" data-igi="${i}" data-igk="${k}" value="${g[k] || ""}"></label>`).join("")}</div></div>`).join("")}
     </details>
-    <div class="pf itf"><label>Férias pastorais</label><div><input type="date" id="itFe1" value="${D0.ferias.de || ""}" aria-label="Início das férias"><input type="date" id="itFe2" value="${D0.ferias.ate || ""}" aria-label="Fim das férias"></div></div>
-    <div class="itp" role="tablist">${PERIODOS.map(p => `<button type="button" data-itp="${p[0]}" aria-pressed="${p[0] === D0.per}">${p[1]}</button>`).join("")}</div>
-    <div class="itdf" role="group" aria-label="Dias de culto">${DIAS.map(([k, l]) => `<button type="button" data-itdia="${k}" aria-pressed="${D0.dias.includes(k)}">${l}</button>`).join("")}</div>
-    ${meses}
     <div class="row-b itx"><button type="button" class="send" id="itPdf">Gerar PDF do itinerário</button><button type="button" class="ghost" id="itWa">Enviar no WhatsApp</button></div>
-    <p class="hint">Regra ANP: cada igreja organizada recebe 1 sábado, 1 quarta e 1 domingo por mês; as vagas restantes vão para os grupos em rodízio. Toque na igreja de um dia para trocar.</p>`;
+    <p class="hint">Regra ANP: cada igreja organizada recebe 1 sábado, 1 quarta e 1 domingo por mês; as vagas restantes vão para os grupos em rodízio. Toque na igreja para trocar e no horário para personalizar.</p>`;
 }
 function itTexto() { const D0 = plnD, per = PERIODOS.find(p => p[0] === D0.per), {out} = itGerar(D0), L = [`*ITINERÁRIO PASTORAL · ${per[1].toUpperCase()} ${ANO_IT}*`, `Pr. Eduardo Montanha · Distrito de ${D0.dist}`, ""];
   for (let m = per[2]; m <= per[3]; m++) { L.push(`*${MESES[m].toUpperCase()}*`);
@@ -1106,16 +1115,16 @@ function itPdf() { const D0 = plnD, per = PERIODOS.find(p => p[0] === D0.per), {
   window.addEventListener("afterprint", fim); setTimeout(() => window.print(), 200); }
 $("#plnF").addEventListener("toggle", e => { const d = e.target; if (plnK !== "itinerario" || !d.dataset || d.dataset.itm === undefined) return; d.open ? itAbertos.add(+d.dataset.itm) : itAbertos.delete(+d.dataset.itm); }, true);
 $("#plnF").addEventListener("change", e => { if (plnK !== "itinerario") return; const t = e.target, D0 = plnD;
-  if (t.id === "itDist") { D0.dist = t.value; D0.igs = itBase(t.value); D0.ajustes = {}; }
-  else if (t.dataset.itd) { D0.ajustes[t.dataset.itd] = Object.assign(D0.ajustes[t.dataset.itd] || {}, {ig: t.value}); }
+  if (t.dataset.itd) { const a = D0.ajustes[t.dataset.itd] = Object.assign(D0.ajustes[t.dataset.itd] || {}, {ig: t.value}); delete a.h; }
+  else if (t.dataset.ith) { D0.ajustes[t.dataset.ith] = Object.assign(D0.ajustes[t.dataset.ith] || {}, {h: t.value}); }
   else if (t.dataset.igk) { D0.igs[+t.dataset.igi][t.dataset.igk] = t.value; }
-  else if (t.id === "itFe1" || t.id === "itFe2") { D0.ferias = {de: $("#itFe1").value, ate: $("#itFe2").value}; }
   else return;
   const ab = document.querySelector("#plnF details.itc"), aberto = ab && ab.open; itRender(); if (aberto) document.querySelector("#plnF details.itc").open = true; plnMudou(); });
 $("#plnF").addEventListener("click", e => { if (plnK !== "itinerario") return; const t = e.target.closest("button"); if (!t) return; const D0 = plnD;
   if (t.dataset.itp) { D0.per = t.dataset.itp; itRender(); plnMudou(); }
   else if (t.dataset.itdia) { const k = t.dataset.itdia, L = D0.dias || ["sab", "qua", "dom"]; D0.dias = L.includes(k) ? (L.length > 1 ? L.filter(x => x !== k) : L) : DIAS.map(d => d[0]).filter(x => x === k || L.includes(x)); itRender(); plnMudou(); }
   else if (t.dataset.itt) { const g = D0.igs[+t.dataset.itt]; g.t = g.t === "I" ? "G" : "I"; itRender(); document.querySelector("#plnF details.itc").open = true; plnMudou(); }
+  else if (t.dataset.itrs) { const a = D0.ajustes[t.dataset.itrs]; if (a) delete a.h; itRender(); plnMudou(); }
   else if (t.id === "itPdf") itPdf();
   else if (t.id === "itWa") window.open("https://wa.me/?text=" + encodeURIComponent(itTexto()), "_blank"); }, true);
 
