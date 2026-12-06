@@ -705,7 +705,7 @@ async function carregar() {
       if (!o || (r.enviadoEm || r.createdAt) > (o.enviadoEm || o.createdAt)) PR[k] = r; });
     $("#pInfo").textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}`;
   } catch (e) { console.error(e); $("#pInfo").textContent = "Sem conexão agora"; }
-  painel();
+  painel(); waCarregar();
 }
 /* Agenda ANP 2027 — ambiente próprio, aberto pelo painel do pastor */
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -1985,7 +1985,15 @@ function liderCard(id) { let box = $("#pLid"); if (!box) { box = document.create
 /* Administração e Departamentos: só as pessoas — foto, nome, função e WhatsApp (toque abre o itinerário) */
 const WA_LIDERES_CONFIRMADOS = { "Jederson Zukovski": "5544999882801" };
 const ADM_NOMES = ["Walter Teixeira", "Wesley Reis", "Ronei Pereira"];
-/* Ícone de WhatsApp em todos: vazio até você cadastrar (toque no ícone); com número, abre a conversa. */
+/* Ícone de WhatsApp em todos: vazio até você cadastrar (toque no ícone); com número, abre a conversa.
+   Os números ficam também na AWS (agenda Contato): trocar de celular não perde nada, e o RCA cruza pelo nome. */
+const waChave = nome => { const n = semAc(nome), d = DEPTAIS.find(x => semAc(x[0]) === n); return d ? "dep:" + d[0] : "ld:" + nome; };
+const waFuncao = nome => { const it = ITIN_ANP.find(x => normL(x[0]) === normL(nome)); return it ? funcaoDe(it) : ""; };
+async function waCarregar() { if (!OWN || !client.models || !client.models.Contato) return; const CTS = await ctListar(); let mudou = false;
+  ITIN_ANP.forEach(it => { const nome = nomeLider(it), k = waChave(nome), c = CTS.find(x => x.chave === k), loc = LS.get("pe27wa:" + slug(nome));
+    if (typeof loc !== "string" && c && c.whatsapp) { LS.set("pe27wa:" + slug(nome), c.whatsapp); mudou = true; } // AWS → este celular
+    else if (typeof loc === "string" && loc && (!c || c.whatsapp !== loc)) ctGravar(k, {nome, funcao: waFuncao(nome) || undefined, whatsapp: loc}); }); // este celular → AWS
+  if (mudou) { pessoas(); if (pSel) liderCard(pSel); } }
 const waPessoa = nome => { const v = LS.get("pe27wa:" + slug(nome)); return typeof v === "string" ? v : WA_LIDERES_CONFIRMADOS[nome] || ""; };
 function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp[open]")].map(x => x.dataset.nome));
   const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${waBtn(nome, waPessoa(nome))}</summary><div class="ldb">${waPessoa(nome) ? `<button type="button" class="ldtw" data-ldnome="${esc(nome)}">Trocar WhatsApp</button>` : ""}${itinHTML(it)}</div></details>`; };
@@ -1993,7 +2001,7 @@ function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp
   $("#admL").innerHTML = ITIN_ANP.filter(ehAdm).map(row).join("");
   $("#depL").innerHTML = ITIN_ANP.filter(it => !ehAdm(it)).map(row).join(""); }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, b.closest(".ldp") ? waPessoa(nome) : telDe(nome)); if (v === null) return;
-  LS.set("pe27wa:" + slug(nome), v.trim()); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
+  LS.set("pe27wa:" + slug(nome), v.trim()); ctGravar(waChave(nome), {nome, funcao: waFuncao(nome) || undefined, whatsapp: v.trim()}); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
   pessoas(); if (pSel) liderCard(pSel); toastApp(v.trim() ? "WhatsApp salvo" : "WhatsApp removido"); });
 
 /* ===== Folha inferior: arrastar para baixo fecha (padrão iOS) ===== */
