@@ -1988,12 +1988,12 @@ if (!DEV) {
   document.addEventListener("contextmenu", e => { if (!(e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault(); });
 }
 
-/* ===== Escolher dos contatos do celular (Android/Chrome): botão embaixo de cada campo de WhatsApp.
+/* ===== Escolher dos contatos do celular (Android/Chrome): botão só nos campos de WhatsApp dos pastores (Igrejas ANP e RCA), para cruzar com o cadastro.
    O app recebe só o contato escolhido (nome e telefone), nunca a agenda inteira. No iPhone o navegador não permite: o botão não aparece. ===== */
 if ("contacts" in navigator && navigator.contacts && typeof navigator.contacts.select === "function") {
   const CT_IC = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 19.5c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5"/></svg>';
   const poe = (i, v) => { if (!i || !v) return; i.value = v; i.dispatchEvent(new Event("input", {bubbles: true})); };
-  const ctBotoes = root => (root.querySelectorAll ? root : document).querySelectorAll('input[type="tel"]:not([data-ctok])').forEach(i => { i.dataset.ctok = 1;
+  const ctBotoes = root => (root.querySelectorAll ? root : document).querySelectorAll('input[type="tel"][data-pc="w"]:not([data-ctok]), #rcW:not([data-ctok]), input[data-rcw]:not([data-ctok])').forEach(i => { i.dataset.ctok = 1;
     const b = document.createElement("button"); b.type = "button"; b.className = "ctt"; b.innerHTML = CT_IC + "Escolher dos contatos"; i.after(b); });
   ctBotoes(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) ctBotoes(n.matches && n.matches('input[type="tel"]') ? n.parentNode : n); }))).observe(document.body, {childList: true, subtree: true});
   document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest(".ctt"); if (!b) return; const i = b.previousElementSibling; if (!i || i.type !== "tel") return;
