@@ -617,7 +617,9 @@ function modoEquipe() { const d = EQ, B = Array.isArray(d.blocos) && d.blocos.le
   document.body.classList.add("eqm");
   const w = document.querySelector(".who"); if (w) { w.querySelector(".pre").textContent = d.funcao || "Equipe"; w.querySelector("h1").textContent = d.nome || d.email; w.querySelector(".role").textContent = d.area ? (/distrito/i.test(d.area) ? d.area : "Distrito de " + d.area) : "Planejamento 2027"; const ig = w.querySelector(".ig"); if (ig) ig.remove(); }
   const av = $("#av"); if (av) { av.classList.add("avdev", "avin"); av.textContent = (d.nome || d.email || "?").replace(/^(pr\.?|pra\.?|pastor[a]?)\s+/i, "").split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase(); }
-  const dist = d.area && DISTRITOS.find(x => x[0].toLowerCase() === d.area.replace(/^distrito de\s+/i, "").trim().toLowerCase()); if (dist) MEU_DIST = dist[0];
+  const ar = (d.area || "").replace(/^distrito de\s+/i, "").trim(), dist = ar && DISTRITOS.find(x => normL(x[0]) === normL(ar));
+  MEU_DIST = dist ? dist[0] : ar || ""; // nunca cai no distrito do Pr. Eduardo por engano
+  if (dist && w) w.querySelector(".role").textContent = "Distrito de " + dist[0];
   ["alvoSec", "mpSec", "acdSec", "pDet", "pRef"].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
   BLOCOS_EQ.forEach(([k, , id]) => { const e = document.getElementById(id); if (e) e.hidden = !B.includes(k); });
   const pb = $("#pBlocos"); if (pb && !pb.dataset.eq) { pb.dataset.eq = 1; pb.before($("#eqOi")); ["valSec", "eqSisSec"].forEach(id => { const e = document.getElementById(id); if (e) pb.append(e); }); }
@@ -919,7 +921,7 @@ $("#pDst").addEventListener("click", e => {
 const mostrar = el => requestAnimationFrame(() => { const r = el.getBoundingClientRect(); if (r.top > innerHeight * .72) scrollBy({top: Math.min(r.top - innerHeight * .35, r.height), behavior: "smooth"}); });
 const ferQ = document.querySelectorAll("#ferG .fe").length, ferT = on => $("#ferN").textContent = `${ferQ} apps · toque para ${on ? "recolher" : "abrir"}`; ferT(false);
 $("#ferBtn").addEventListener("click", () => { const b = $("#ferBtn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#ferG").hidden = !on; ferT(on); if (on) mostrar($("#ferG")); });
-for (const k of ["mp", "alvo", "mig", "iga", "acd", "adm", "dep"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
+for (const k of ["mp", "alvo", "mig", "iga", "acd", "adm", "dep", "atd"]) $("#" + k + "Btn").addEventListener("click", () => { const b = $("#" + k + "Btn"), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); $("#" + k + "G").hidden = !on; if (on) mostrar($("#" + k + "G"));
   if ($("#" + k + "N")) $("#" + k + "N").textContent = $("#" + k + "N").textContent.replace(/toque para \w+$/, "toque para " + (on ? "recolher" : "abrir"));
   if (!on && pSel && $("#" + k + "G").querySelector(`[data-pid="${pSel}"]`)) { pSel = null; $("#pDet").hidden = true; } });
 /* Convite pelo WhatsApp: número e mensagem por departamento (guardados neste aparelho) */
@@ -1290,7 +1292,7 @@ function blocoNovoHTML(n) { const cab = `<span class="agi">${svgI(n.ic)}</span><
 /* Textos editáveis: chave = caminho a partir do elemento com id mais próximo; só troca se o texto original ainda for o mesmo */
 function caminho(el) { const fe = el.closest && el.closest("#pBlocos .fe"); if (fe && el.closest(".fn")) return "app:" + chaveApp(fe); const p = []; let x = el; while (x && !x.id && x.parentElement) { p.unshift([...x.parentElement.children].indexOf(x)); x = x.parentElement; } return x && x.id ? x.id + (p.length ? ">" + p.join(">") : "") : null; }
 function achaCaminho(k) { if (k.startsWith("app:")) { const fe = [...document.querySelectorAll("#pBlocos .fe")].find(f => chaveApp(f) === k.slice(4)); return fe ? fe.querySelector(".fn") : null; } const [id, ...p] = k.split(">"); let x = document.getElementById(id); for (const n of p) { x = x && x.children[+n]; } return x || null; }
-const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #admL, #depL, #acdN, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, .tin";
+const DINAMICO = (location.hash === "#dev" ? "#hero, " : "") + "#migV, #igaV, #pGrid, #pGridA, #admL, #depL, #atdL, #acdN, #pTop, #pDet, #alvoG .als, #alvoR, #pInfo, #pDst, #estSh, #estBar, .tin";
 function textosAplicar(L) { const T = L.txt || {};
   document.querySelectorAll("[data-txo]").forEach(e => { if (!T[e.dataset.txk]) { e.textContent = e.dataset.txo; delete e.dataset.txo; delete e.dataset.txk; } });
   for (const [k, v] of Object.entries(T)) { const e = achaCaminho(k); if (!e) continue; const orig = e.dataset.txo ?? e.textContent; if (orig.trim() !== (v.o || "").trim()) continue; e.dataset.txo = orig; e.dataset.txk = k; e.textContent = v.t; } }
@@ -1738,9 +1740,9 @@ const ctDe = a => { const k = ctChave(a.nome, a.funcao, a.area); return k ? RC_C
 const ctGuardar = (a, whatsapp) => { const c = ctDe(a); if (!c || !whatsapp) return; c.whatsapp = whatsapp; if (!RC_CT.includes(c)) RC_CT.push(c);
   ctGravar(c.chave, {nome: a.nome || c.nome || "", funcao: a.funcao || c.funcao || "", whatsapp, email: a.email || ""}); };
 /* Blocos do painel que o RCA pode liberar. Meu Alvo, Meu Planejamento e Acordo de desempenho são do Pr. Eduardo (dados particulares) e não entram aqui. */
-const BLOCOS_EQ = [["agenda", "Agenda ANP 2027", "pAgBtn"], ["ferramentas", "Tudo em um só lugar", "ferSec"], ["igrejas", "Minhas Igrejas", "migSec"], ["ianp", "Igrejas ANP", "igaSec"], ["adm", "Administração", "admSec"], ["dep", "Departamentos", "depSec"]];
+const BLOCOS_EQ = [["agenda", "Agenda ANP 2027", "pAgBtn"], ["ferramentas", "Tudo em um só lugar", "ferSec"], ["igrejas", "Minhas Igrejas", "migSec"], ["ianp", "Igrejas ANP", "igaSec"], ["adm", "Administração", "admSec"], ["dep", "Departamentos", "depSec"], ["atd", "Atendimentos da Associação", "atdSec"]];
 const TODOS_EQ = BLOCOS_EQ.map(b => b[0]);
-const PRESET_EQ = {"Pastor distrital": TODOS_EQ, "Departamental": ["agenda", "ferramentas", "ianp", "adm", "dep"], "Administração": TODOS_EQ, "Secretaria": TODOS_EQ, "Outro": ["agenda", "ferramentas"]};
+const PRESET_EQ = {"Pastor distrital": TODOS_EQ, "Departamental": ["agenda", "ferramentas", "ianp", "adm", "dep", "atd"], "Administração": TODOS_EQ, "Secretaria": TODOS_EQ, "Outro": ["agenda", "ferramentas"]};
 const blocosDe = a => Array.isArray(a.blocos) && a.blocos.length ? a.blocos.filter(Boolean) : (PRESET_EQ[a.funcao] || TODOS_EQ);
 const chipsEq = (sel, attr) => BLOCOS_EQ.map(([k, l]) => `<button type="button" class="rck" ${attr}="${k}" aria-pressed="${sel.includes(k)}"><i></i>${esc(l)}</button>`).join("");
 const LINK_EQUIPE = () => location.origin + "/#equipe";
@@ -1802,6 +1804,7 @@ async function autGravar(ent) { let r = await client.models.Autorizacao.update(e
 const rcFormBlocos = () => [...document.querySelectorAll("#rcB [data-rcfk][aria-pressed=true]")].map(b => b.dataset.rcfk);
 const rcPreset = () => { const b = $("#rcB"); if (b) b.innerHTML = chipsEq(PRESET_EQ[$("#rcFn").value] || TODOS_EQ, "data-rcfk"); };
 rcPreset(); $("#rcFn")?.addEventListener("change", rcPreset);
+{ const dl = document.createElement("datalist"); dl.id = "rcDist"; dl.innerHTML = DISTRITOS.map(d => `<option value="${esc(d[0])}">`).join(""); document.body.append(dl); $("#rcA")?.setAttribute("list", "rcDist"); }
 function rcCruzar() { if ($("#rcW").value.trim()) return; const c = ctDe({nome: $("#rcN").value, funcao: $("#rcFn").value, area: $("#rcA").value}); if (!c || !c.whatsapp) return;
   $("#rcW").value = c.whatsapp; if (!$("#rcN").value.trim() && c.nome) $("#rcN").value = c.nome; $("#rcS").textContent = "WhatsApp trazido de Igrejas ANP" + (c.nome ? " (" + c.nome + ")" : "") + "."; }
 ["rcN", "rcA", "rcFn"].forEach(id => $("#" + id)?.addEventListener("change", rcCruzar));
@@ -1998,7 +2001,22 @@ function pessoas() { const abertos = new Set([...document.querySelectorAll(".ldp
   const row = it => { const nome = nomeLider(it); return `<details class="ldp" data-nome="${esc(nome)}"${abertos.has(nome) ? " open" : ""}><summary>${fotoH(nome, it)}<div><b>${esc(nome)}</b><span>${esc(funcaoDe(it))}</span></div>${waBtn(nome, waPessoa(nome))}</summary><div class="ldb">${waPessoa(nome) ? `<button type="button" class="ldtw" data-ldnome="${esc(nome)}">Trocar WhatsApp</button>` : ""}${itinHTML(it)}</div></details>`; };
   const ehAdm = it => ADM_NOMES.some(n => normL(n) === normL(it[0]));
   $("#admL").innerHTML = ITIN_ANP.filter(ehAdm).map(row).join("");
-  $("#depL").innerHTML = ITIN_ANP.filter(it => !ehAdm(it)).map(row).join(""); }
+  $("#depL").innerHTML = ITIN_ANP.filter(it => !ehAdm(it)).map(row).join(""); atendimentos(); }
+/* Atendimentos da Associação: cruza a agenda de toda a Administração e dos departamentais com as igrejas do distrito
+   de quem está no painel (MEU_DIST). Automático: cada pastor que entrar vê os atendimentos do próprio distrito. */
+function igrejaDe(x) { const t = normL(x[1] + " " + x[2]), L = (DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1];
+  const g = L.find(g => normL(g[0]).length > 3 && t.includes(normL(g[0]))); return g ? g[0] : MEU_DIST; }
+function atendimentos() { const box = $("#atdL"); if (!box) return; const hoje = new Date().toISOString().slice(0, 10), abertos = new Set([...box.querySelectorAll(".ldp[open]")].map(x => x.dataset.k));
+  const V = []; ITIN_ANP.forEach(it => it[2].forEach(x => { if (x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1]) && ehNosso(x)) V.push({it, x, nome: nomeLider(it)}); }));
+  V.sort((a, z) => a.x[0].localeCompare(z.x[0]) || a.nome.localeCompare(z.nome));
+  const dia = d => `Sábado ${d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]}`;
+  const row = v => { const k = v.nome + v.x[0], ev = String(v.x[2] || "").split(" — ").slice(1).join(" — ") || v.x[2] || "";
+    return `<details class="ldp" data-k="${esc(k)}"${abertos.has(k) ? " open" : ""}><summary>${fotoH(v.nome, v.it)}<div><b>${esc(v.nome)}</b><span>${esc(funcaoDe(v.it))}</span><span class="atq">${esc(igrejaDe(v.x))}</span></div>${waBtn(v.nome, waPessoa(v.nome))}</summary>
+      <div class="ldb"><div class="ldv"><b>${dia(v.x[0])}</b><span>${esc(ev || "Visita ao distrito")}${v.x[3] ? " · " + esc(v.x[3]) : ""}</span></div></div></details>`; };
+  const grupo = L => { let h = "", d0 = ""; L.forEach(v => { if (v.x[0] !== d0) { d0 = v.x[0]; h += `<p class="atdd">${dia(d0)}</p>`; } h += row(v); }); return h; };
+  const prox = V.filter(v => v.x[0] >= hoje), ja = V.filter(v => v.x[0] < hoje);
+  box.innerHTML = (prox.length ? grupo(prox) : `<p class="hint">Nenhum atendimento da Associação marcado para o Distrito de ${esc(MEU_DIST)} nos próximos sábados.</p>`)
+    + (ja.length ? `<details class="atdp"><summary>Já realizados · ${ja.length}</summary>${grupo(ja.reverse())}</details>` : ""); }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, b.closest(".ldp") ? waPessoa(nome) : telDe(nome)); if (v === null) return;
   LS.set("pe27wa:" + slug(nome), v.trim()); ctGravar(waChave(nome), {nome, funcao: waFuncao(nome) || undefined, whatsapp: v.trim()}); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
   pessoas(); if (pSel) liderCard(pSel); toastApp(v.trim() ? "WhatsApp salvo" : "WhatsApp removido"); });
