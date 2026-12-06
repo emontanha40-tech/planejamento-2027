@@ -62,6 +62,15 @@ const schema = a.schema({
     .identifier(['email'])
     .authorization((allow) => [allow.group('RCA')]),
 
+  /**
+   * Agenda de contatos dos pastores (nome, função, WhatsApp e e-mail), cruzada entre o pastor One (Igrejas ANP) e o RCA.
+   * Só contato: nenhum dado de planejamento passa por aqui. chave = "dist:<Distrito>" ou "dep:<Nome>".
+   */
+  Contato: a
+    .model({ chave: a.string().required(), nome: a.string(), funcao: a.string(), whatsapp: a.string(), email: a.string(), atualizadoEm: a.datetime() })
+    .identifier(['chave'])
+    .authorization((allow) => [allow.groups(['ADMIN', 'RCA'])]),
+
   /** Registro de auditoria do RCA: só se cria e lê, nunca se altera. */
   Auditoria: a
     .model({ acao: a.string().required(), alvo: a.string(), detalhe: a.string(), feitoPor: a.string(), em: a.datetime() })

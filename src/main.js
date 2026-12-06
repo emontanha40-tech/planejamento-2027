@@ -1220,6 +1220,13 @@ function igRender(b) { const box = $("#" + b + "V"), st = igPilha[b][igPilha[b].
   else if (st.v === "dep") h = VOLTA("Departamentais") + cardPastor("dep", st.p, "");
   else if (st.v === "igreja") { const ant = igPilha[b][igPilha[b].length - 2]; h = VOLTA(ant ? "Distrito de " + ant.d : "Minhas Igrejas") + cardIgreja(st.d, st.n); }
   box.innerHTML = `<div class="igv">${h}</div>`; }
+/* Agenda de contatos dos pastores (modelo Contato): o mesmo WhatsApp aparece em Igrejas ANP e no RCA. */
+async function ctGravar(chave, c) { if (!client.models || !client.models.Contato || !chave) return;
+  const ent = {chave, ...c, atualizadoEm: new Date().toISOString()}; Object.keys(ent).forEach(k => ent[k] === undefined && delete ent[k]);
+  try { let r = await client.models.Contato.update(ent, {authMode: "userPool"}); if (!r.data) r = await client.models.Contato.create(ent, {authMode: "userPool"}); if (r.errors && r.errors.length) throw new Error(r.errors[0].message); } catch (e) { console.error(e); } }
+async function ctListar() { if (!client.models || !client.models.Contato) return [];
+  try { const r = await client.models.Contato.list({authMode: "userPool", limit: 1000}); return r.data || []; } catch (e) { console.error(e); return []; } }
+const tCt = {};
 async function igSalvar() {
   try { const ent = {chave: "igrejas", dados: JSON.stringify(igD), atualizadoEm: new Date().toISOString()};
     let r = await client.models.Plano.update(ent, {authMode: "userPool"});
@@ -1228,7 +1235,13 @@ async function igSalvar() {
   } catch (e) { console.error(e); } }
 async function igCarregar() { if (igCarregado) return; igCarregado = true;
   try { const r = await client.models.Plano.get({chave: "igrejas"}, {authMode: "userPool"});
-    if (r.data) { igD = js(r.data.dados) || {}; igD.p = igD.p || {}; igD.i = igD.i || {}; LS.set("pe27plano:igrejas", igD); ["mig", "iga"].forEach(b => { if (!document.activeElement || !document.activeElement.closest("#" + b + "V")) igRender(b); }); } }
+    if (r.data) { igD = js(r.data.dados) || {}; igD.p = igD.p || {}; igD.i = igD.i || {}; }
+    let mudou = false; const CTS = await ctListar();
+    if (client.models && client.models.Contato) Object.entries(igD.p).forEach(([k, P]) => { if (!/^(dist|dep):/.test(k) || !P || !P.w) return; const c = CTS.find(x => x.chave === k);
+      if (!c || !c.whatsapp) { const B = pastor(...k.split(":")); ctGravar(k, {nome: B.n || undefined, funcao: B.f || undefined, whatsapp: P.w}); } }); // leva para a agenda o que já estava salvo antes
+    CTS.forEach(c => { if (!/^(dist|dep):/.test(c.chave || "")) return; const P = igD.p[c.chave] = igD.p[c.chave] || {};
+      if (c.whatsapp && !P.w) { P.w = c.whatsapp; mudou = true; } if (c.nome && !P.n) { P.n = c.nome; mudou = true; } });
+    if (r.data || mudou) { LS.set("pe27plano:igrejas", igD); ["mig", "iga"].forEach(b => { if (!document.activeElement || !document.activeElement.closest("#" + b + "V")) igRender(b); }); } if (mudou) igSalvar(); }
   catch (e) { console.error(e); igCarregado = false; } }
 for (const b of ["mig", "iga"]) {
   igRender(b);
@@ -1240,7 +1253,7 @@ for (const b of ["mig", "iga"]) {
     else { const [d, n] = t.dataset.igr.split("|"); P.push({v: "igreja", d, n}); }
     igRender(b); const sec = $("#" + b + "Sec"); if (sec.getBoundingClientRect().top < 0) sec.scrollIntoView({behavior: "smooth", block: "start"}); });
   $("#" + b + "V").addEventListener("input", e => { const t = e.target;
-    if (t.dataset.pk) (igD.p[t.dataset.pk] = igD.p[t.dataset.pk] || {})[t.dataset.pc] = t.value.trim();
+    if (t.dataset.pk) { (igD.p[t.dataset.pk] = igD.p[t.dataset.pk] || {})[t.dataset.pc] = t.value.trim(); const pk = t.dataset.pk; clearTimeout(tCt[pk]); tCt[pk] = setTimeout(() => { const P = pastor(...pk.split(":")); ctGravar(pk, {nome: P.n || "", funcao: P.f || "", whatsapp: P.w || ""}); }, 900); }
     else if (t.dataset.ik) (igD.i[t.dataset.ik] = igD.i[t.dataset.ik] || {})[t.dataset.ic] = t.value.trim();
     else return;
     LS.set("pe27plano:igrejas", igD); clearTimeout(tIg); tIg = setTimeout(igSalvar, 700); });
@@ -1715,7 +1728,16 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const on = b.getAttribute("aria-expanded") !== "true", g = document.getElementById(b.getAttribute("aria-controls")); b.setAttribute("aria-expanded", on); if (g) { g.hidden = !on; if (on) mostrar(g); } });
 
 /* ===== RCA · Regularização e Controle de Acessos (vê QUEM acessa, nunca os dados) ===== */
-let RC_EU = "", RC_AUT = [], RC_ACE = new Set(), RC_CONTA = {}, RC_ABERTO = "", RC_RESET = {};
+let RC_EU = "", RC_AUT = [], RC_ACE = new Set(), RC_CONTA = {}, RC_ABERTO = "", RC_RESET = {}, RC_CT = [];
+/* Cruzamento com a agenda de contatos: pastor distrital pelo distrito; departamental pelo nome. */
+const semAc = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^(pr\.?|pra\.?|pastor[a]?)\s+/i, "").trim().toLowerCase();
+function ctChave(nome, funcao, area) { const ar = semAc(String(area || "").replace(/^distrito de\s+/i, ""));
+  const d = funcao === "Pastor distrital" && ar && DISTRITOS.find(x => semAc(x[0]) === ar); if (d) return "dist:" + d[0];
+  const n = semAc(nome), dp = n && DEPTAIS.find(x => semAc(x[0]) === n); if (dp) return "dep:" + dp[0];
+  const c = n && RC_CT.find(x => semAc(x.nome) === n); return c ? c.chave : ""; }
+const ctDe = a => { const k = ctChave(a.nome, a.funcao, a.area); return k ? RC_CT.find(x => x.chave === k) || {chave: k} : null; };
+const ctGuardar = (a, whatsapp) => { const c = ctDe(a); if (!c || !whatsapp) return; c.whatsapp = whatsapp; if (!RC_CT.includes(c)) RC_CT.push(c);
+  ctGravar(c.chave, {nome: a.nome || c.nome || "", funcao: a.funcao || c.funcao || "", whatsapp, email: a.email || ""}); };
 /* Blocos do painel que o RCA pode liberar. Meu Alvo, Meu Planejamento e Acordo de desempenho são do Pr. Eduardo (dados particulares) e não entram aqui. */
 const BLOCOS_EQ = [["agenda", "Agenda ANP 2027", "pAgBtn"], ["ferramentas", "Tudo em um só lugar", "ferSec"], ["igrejas", "Minhas Igrejas", "migSec"], ["ianp", "Igrejas ANP", "igaSec"], ["adm", "Administração", "admSec"], ["dep", "Departamentos", "depSec"]];
 const TODOS_EQ = BLOCOS_EQ.map(b => b[0]);
@@ -1753,7 +1775,7 @@ function rcRender() { const box = $("#rcL"); if (!box) return; const A = RC_AUT;
       <small>${esc(a.email)} · ${esc(a.funcao || "")}${a.area ? " · " + esc(a.area) : ""}</small>${ct ? `<small class="ct ${ct[1]}">${ct[0]}${RC_ACE.has(a.email) ? " · termo aceito" : ""}</small>` : ""}</button>
       ${ab ? `<div class="ped">
         <p class="pel">Blocos que ${esc(primeiro(a))} pode ver</p><div class="rcbl">${chipsEq(B, "data-rcbk")}</div>
-        <div class="rc2"><div><label class="f">WhatsApp</label><input class="t" type="tel" inputmode="tel" data-rcw value="${esc(a.whatsapp || "")}" placeholder="(44) 99999-9999"></div>
+        <div class="rc2"><div><label class="f">WhatsApp</label><input class="t" type="tel" inputmode="tel" data-rcw value="${esc(a.whatsapp || (ctDe(a) || {}).whatsapp || "")}" placeholder="(44) 99999-9999">${!a.whatsapp && (ctDe(a) || {}).whatsapp ? `<small class="ctx">Trazido de Igrejas ANP</small>` : ""}</div>
           <div><label class="f">Válido até</label><input class="t" type="date" data-rcv value="${esc(a.validade || "")}"></div></div>
         <button type="button" class="send" data-rcsv="${esc(a.email)}">Salvar permissões</button>
         <div class="pea"><button type="button" class="send wa" data-rcwa="${esc(a.email)}">Enviar link pelo WhatsApp</button><button type="button" class="ghost" data-rccp="${esc(a.email)}">Copiar mensagem</button></div>
@@ -1766,6 +1788,7 @@ async function rcContas() { try { if (!client.queries || !client.queries.gestaoA
 async function rcaCarregar() { try { RC_EU = (await fetchUserAttributes()).email || ""; } catch (e) {}
   if (!client.models.Autorizacao) { $("#rcS").textContent = "O RCA ainda está sendo instalado na AWS. Recarregue em alguns minutos."; return; }
   const [au, ac, ad] = await Promise.all([client.models.Autorizacao.list({authMode: "userPool", limit: 1000}), client.models.Aceite.list({authMode: "userPool", limit: 1000}), client.models.Auditoria.list({authMode: "userPool", limit: 1000})].map(p => p.catch(e => (console.error(e), {data: []}))));
+  RC_CT = await ctListar();
   RC_AUT = (au.data || []).sort((a, z) => (a.nome || a.email).localeCompare(z.nome || z.email)); RC_ACE = new Set((ac.data || []).map(x => (x.email || "").toLowerCase()));
   rcRender(); rcContas();
   $("#acQ").textContent = (ac.data || []).length ? String((ac.data || []).length) : "";
@@ -1780,11 +1803,14 @@ async function autGravar(ent) { let r = await client.models.Autorizacao.update(e
 const rcFormBlocos = () => [...document.querySelectorAll("#rcB [data-rcfk][aria-pressed=true]")].map(b => b.dataset.rcfk);
 const rcPreset = () => { const b = $("#rcB"); if (b) b.innerHTML = chipsEq(PRESET_EQ[$("#rcFn").value] || TODOS_EQ, "data-rcfk"); };
 rcPreset(); $("#rcFn")?.addEventListener("change", rcPreset);
+function rcCruzar() { if ($("#rcW").value.trim()) return; const c = ctDe({nome: $("#rcN").value, funcao: $("#rcFn").value, area: $("#rcA").value}); if (!c || !c.whatsapp) return;
+  $("#rcW").value = c.whatsapp; if (!$("#rcN").value.trim() && c.nome) $("#rcN").value = c.nome; $("#rcS").textContent = "WhatsApp trazido de Igrejas ANP" + (c.nome ? " (" + c.nome + ")" : "") + "."; }
+["rcN", "rcA", "rcFn"].forEach(id => $("#" + id)?.addEventListener("change", rcCruzar));
 $("#rcB")?.addEventListener("click", e => { const b = e.target.closest("[data-rcfk]"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); });
 $("#rcF").addEventListener("submit", async e => { e.preventDefault(); const em = $("#rcE").value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) return $("#rcS").textContent = "E-mail inválido.";
   const ent = {email: em, nome: $("#rcN").value.trim(), funcao: $("#rcFn").value, area: $("#rcA").value.trim(), validade: $("#rcV").value || null, whatsapp: $("#rcW").value.trim(), blocos: rcFormBlocos(), status: "ativo", autorizadoPor: RC_EU, atualizadoEm: new Date().toISOString()};
   if (!ent.blocos.length) return $("#rcS").textContent = "Marque pelo menos um bloco.";
-  try { await autGravar(ent); await audita("Cadastrou", em, `${ent.funcao}${ent.area ? " · " + ent.area : ""} · blocos: ${ent.blocos.join(", ")}`); e.target.reset(); rcPreset(); RC_ABERTO = em; $("#rcS").textContent = "Cadastrado ✓ Abra a pessoa em Pessoas para mandar o link."; rcaCarregar(); }
+  try { await autGravar(ent); ctGuardar(ent, ent.whatsapp); await audita("Cadastrou", em, `${ent.funcao}${ent.area ? " · " + ent.area : ""} · blocos: ${ent.blocos.join(", ")}`); e.target.reset(); rcPreset(); RC_ABERTO = em; $("#rcS").textContent = "Cadastrado ✓ Abra a pessoa em Pessoas para mandar o link."; rcaCarregar(); }
   catch (x) { console.error(x); $("#rcS").textContent = "Não foi possível salvar agora."; } });
 /* Pessoas: tocar abre as permissões; dali sai o link, o reset de senha e o revogar */
 $("#rcL").addEventListener("click", async e => { const t = e.target.closest("button"); if (!t) return; const em = t.dataset.rcab || t.dataset.rcsv || t.dataset.rcwa || t.dataset.rccp || t.dataset.rcrs || t.dataset.rcrz || t.dataset.rc, a = RC_AUT.find(x => x.email === em);
@@ -1794,9 +1820,9 @@ $("#rcL").addEventListener("click", async e => { const t = e.target.closest("but
   const campos = () => ({blocos: [...box.querySelectorAll("[data-rcbk][aria-pressed=true]")].map(b => b.dataset.rcbk), whatsapp: box.querySelector("[data-rcw]").value.trim(), validade: box.querySelector("[data-rcv]").value || null});
   try {
     if (t.dataset.rcsv) { const c = campos(); if (!c.blocos.length) return toastApp("Marque pelo menos um bloco");
-      Object.assign(a, await autGravar({email: em, ...c, atualizadoEm: new Date().toISOString()}) || c); await audita("Permissões", em, "blocos: " + c.blocos.join(", ") + (c.validade ? " · até " + c.validade : "")); toastApp("Permissões salvas"); rcRender(); }
+      Object.assign(a, await autGravar({email: em, ...c, atualizadoEm: new Date().toISOString()}) || c); ctGuardar(a, c.whatsapp); await audita("Permissões", em, "blocos: " + c.blocos.join(", ") + (c.validade ? " · até " + c.validade : "")); toastApp("Permissões salvas"); rcRender(); }
     else if (t.dataset.rcwa) { const c = campos(); if (!zap(c.whatsapp, msgLogin({...a, ...c}))) { toastApp("Digite o WhatsApp com DDD"); box.querySelector("[data-rcw]").focus(); return; }
-      if (c.whatsapp !== (a.whatsapp || "")) { await autGravar({email: em, whatsapp: c.whatsapp, atualizadoEm: new Date().toISOString()}); a.whatsapp = c.whatsapp; } await audita("Gerou login", em, "link enviado pelo WhatsApp"); }
+      if (c.whatsapp !== (a.whatsapp || "")) { await autGravar({email: em, whatsapp: c.whatsapp, atualizadoEm: new Date().toISOString()}); a.whatsapp = c.whatsapp; ctGuardar(a, c.whatsapp); } await audita("Gerou login", em, "link enviado pelo WhatsApp"); }
     else if (t.dataset.rccp) { await navigator.clipboard.writeText(msgLogin(a)).then(() => toastApp("Mensagem copiada"), () => toastApp("Não foi possível copiar")); await audita("Gerou login", em, "mensagem copiada"); }
     else if (t.dataset.rcrs) { if (!confirm(`Fazer o reset da senha de ${a.nome || em}? Ele recebe uma senha provisória e cria a dele no próximo login. Os dados dele não mudam.`)) return;
       t.disabled = true; t.textContent = "Gerando…";
