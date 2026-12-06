@@ -2009,13 +2009,17 @@ function igrejaDe(x) { const t = normL(x[1] + " " + x[2]), L = (DISTRITOS.find(d
 function atendimentos() { const box = $("#atdL"); if (!box) return; const hoje = new Date().toISOString().slice(0, 10), abertos = new Set([...box.querySelectorAll(".ldp[open]")].map(x => x.dataset.k));
   const V = []; ITIN_ANP.forEach(it => it[2].forEach(x => { if (x[1] && !/^(ANP|USB|F[ÉE]RIAS)$/.test(x[1]) && ehNosso(x)) V.push({it, x, nome: nomeLider(it)}); }));
   V.sort((a, z) => a.x[0].localeCompare(z.x[0]) || a.nome.localeCompare(z.nome));
-  const dia = d => `Sábado ${d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]}`;
+  const dia = d => `Sábado ${d.slice(8)} de ${MESES[+d.slice(5, 7) - 1]}`, tri = d => `${Math.ceil(+d.slice(5, 7) / 3)}º trimestre de ${d.slice(0, 4)}`;
+  // período coberto pelo itinerário oficial (semestres com datas carregadas)
+  const sem = [...new Set(ITIN_ANP.flatMap(it => it[2].map(x => `${+x[0].slice(5, 7) <= 6 ? 1 : 2}º semestre de ${x[0].slice(0, 4)}`)))].sort((a, z) => a.slice(-4).localeCompare(z.slice(-4)) || a.localeCompare(z));
   const row = v => { const k = v.nome + v.x[0], ev = String(v.x[2] || "").split(" — ").slice(1).join(" — ") || v.x[2] || "";
     return `<details class="ldp" data-k="${esc(k)}"${abertos.has(k) ? " open" : ""}><summary>${fotoH(v.nome, v.it)}<div><b>${esc(v.nome)}</b><span>${esc(funcaoDe(v.it))}</span><span class="atq">${esc(igrejaDe(v.x))}</span></div>${waBtn(v.nome, waPessoa(v.nome))}</summary>
-      <div class="ldb"><div class="ldv"><b>${dia(v.x[0])}</b><span>${esc(ev || "Visita ao distrito")}${v.x[3] ? " · " + esc(v.x[3]) : ""}</span></div></div></details>`; };
-  const grupo = L => { let h = "", d0 = ""; L.forEach(v => { if (v.x[0] !== d0) { d0 = v.x[0]; h += `<p class="atdd">${dia(d0)}</p>`; } h += row(v); }); return h; };
+      <div class="ldb"><div class="ldv"><b>${dia(v.x[0]).replace("Sábado ", "")} · ${Math.ceil(+v.x[0].slice(5, 7) / 3)}º tri</b><span>${esc(ev || "Visita ao distrito")}${v.x[3] ? " · " + esc(v.x[3]) : ""}</span></div></div></details>`; };
+  const grupo = L => { let h = "", d0 = "", t0 = ""; L.forEach(v => { const t = tri(v.x[0]);
+      if (t !== t0) { t0 = t; const n = L.filter(z => tri(z.x[0]) === t).length; h += `<p class="atdt">${t}<small>${n} atendimento${n > 1 ? "s" : ""}</small></p>`; d0 = ""; }
+      if (v.x[0] !== d0) { d0 = v.x[0]; h += `<p class="atdd">${dia(d0)}</p>`; } h += row(v); }); return h; };
   const prox = V.filter(v => v.x[0] >= hoje), ja = V.filter(v => v.x[0] < hoje);
-  box.innerHTML = (prox.length ? grupo(prox) : `<p class="hint">Nenhum atendimento da Associação marcado para o Distrito de ${esc(MEU_DIST)} nos próximos sábados.</p>`)
+  box.innerHTML = `<p class="atdo">Itinerário oficial ANP · ${sem.join(" e ")}<small>Distrito de ${esc(MEU_DIST)}</small></p>` + (prox.length ? grupo(prox) : `<p class="hint">Nenhum atendimento da Associação marcado para o Distrito de ${esc(MEU_DIST)} nos próximos sábados.</p>`)
     + (ja.length ? `<details class="atdp"><summary>Já realizados · ${ja.length}</summary>${grupo(ja.reverse())}</details>` : ""); }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, b.closest(".ldp") ? waPessoa(nome) : telDe(nome)); if (v === null) return;
   LS.set("pe27wa:" + slug(nome), v.trim()); ctGravar(waChave(nome), {nome, funcao: waFuncao(nome) || undefined, whatsapp: v.trim()}); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
