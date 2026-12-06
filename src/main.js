@@ -1213,8 +1213,7 @@ function igRender(b) { const box = $("#" + b + "V"), st = igPilha[b][igPilha[b].
   if (!st) {
     if (b === "mig") { const L = (DISTRITOS.find(d => d[0] === MEU_DIST) || [, []])[1];
       h = `<p class="sg">Distrito de ${esc(MEU_DIST)} · ${L.length}</p><div class="grid">${L.map((g, i) => igIcone(`style="--n:${i}" data-igr="${esc(MEU_DIST)}|${esc(g[0])}"`, g[0], g[1] === "G" ? "Grupo" : "")).join("")}</div>`; }
-    else h = `<p class="sg">Distritos · ${DISTRITOS.length}</p><div class="grid">${DISTRITOS.map((d, i) => igIcone(`style="--n:${i}" data-igd="${esc(d[0])}"`, d[0], pastor("dist", d[0]).n.replace(/^Pr\.?\s*/, "") || "")).join("")}</div>
-      <p class="sg mt">Departamentais · ${DEPTAIS.length}</p><div class="grid">${DEPTAIS.map((x, i) => igIcone(`style="--n:${i}" data-igp="${esc(x[0])}"`, pastor("dep", x[0]).n.replace(/^Pr\.?\s*/, ""), x[1].split(/[,e] /)[0])).join("")}</div>`;
+    else h = `<p class="sg">Distritos · ${DISTRITOS.length}</p><div class="grid">${DISTRITOS.map((d, i) => igIcone(`style="--n:${i}" data-igd="${esc(d[0])}"`, d[0], pastor("dist", d[0]).n.replace(/^Pr\.?\s*/, "") || "")).join("")}</div>`; // departamentais ficam só nos blocos Administração e Departamentos
   } else if (st.v === "dist") { const L = (DISTRITOS.find(d => d[0] === st.d) || [, []])[1];
     h = VOLTA("Distritos") + cardPastor("dist", st.d, "Distrito de " + st.d) + `<p class="sg mt">Igrejas do distrito · ${L.length}</p><div class="grid">${L.map((g, i) => igIcone(`style="--n:${i}" data-igr="${esc(st.d)}|${esc(g[0])}"`, g[0], g[1] === "G" ? "Grupo" : "")).join("")}</div>`; }
   else if (st.v === "dep") h = VOLTA("Departamentais") + cardPastor("dep", st.p, "");
