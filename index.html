@@ -1066,6 +1066,43 @@ main.wrap{padding-bottom:calc(var(--baseH) + 34px)}
   .ipd em{font:italic 6.8pt/1.15 Archivo,sans-serif;color:#a8873b}
   .ip footer{position:absolute;left:10mm;right:10mm;bottom:5mm;display:flex;justify-content:space-between;font-size:8pt;color:#8ba4c9}.ip footer em{color:#a8873b}
 }
+
+/* ===== PADRÃO VISUAL DO APP (regra única) =====
+   Paleta: --ink #14254a (títulos), --blue #1f3a6e (ação, ícones, destaques), --mute #5c6e8c (apoio), --line #cfd8e8 (bordas), --tint #f3f6fb (caixas internas), branco (cartões).
+   Sem verde, vermelho, laranja ou dourado em caixas, textos e botões: estado se diz com texto e peso, não com cor.
+   Exceções de identidade: abertura OneVoice27, botão do login e impressão em PDF. */
+.ok2,.dep.done .st,.ok-msg,.tbc.ok::after,.ass.feito span,#plnS.ok,.svf,.vst,.rcl .pet .ct,.segs a svg{color:var(--blue)}
+.svf.er,.mdi button,.vst.pend,.rcl .pet .ct.ven,.cz-c.al b,.ite{color:var(--mute)}
+.err,.ax .st.bad{color:var(--ink)}
+.err::before{content:"⚠ ";color:var(--blue)}
+.ghost.del{color:var(--ink);border-color:var(--line)}
+.mic.on,.evb.del.conf{background:var(--blue);border-color:var(--blue);color:#fff}
+#sbL button{color:var(--mute)}
+.tag,.ax.aud .ai,.tp.ev{color:var(--blue);background:var(--tint)}
+.sli[aria-pressed=true] .ok{background:var(--blue);border-color:var(--blue);color:#fff}
+.dep.done{border-color:var(--blue);background:var(--tint)}
+.anxdone{border:1px solid var(--line);background:var(--tint)}
+.pcb a.wa{background:var(--blue)}
+.lgpd .ok,.cz-ok,.ldv,.prs{background:var(--tint);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.cz-ok b,.prs b{color:var(--ink)}.prs small{color:var(--mute)}
+.cz-ok button{border-color:var(--line);color:var(--blue)}
+.ldv b{color:var(--blue)}.ldv span{color:var(--ink)}
+.ldr.nosso{background:var(--tint)}.ldr.nosso time,.ldr.nosso b{color:var(--blue)}
+.rcl .ri .st,.rcl .ri .st.rev,.rcl .ri .st.ven{background:var(--tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--line)}
+.rcl .ri .st.rev,.rcl .ri .st.ven{color:var(--mute)}
+.itr.bl .itb{color:var(--blue);background:var(--tint)}
+.ith.cu input{border-color:var(--blue);background:var(--tint);color:var(--ink)}
+/* Campos: um só rótulo e uma só caixa em todo o app (o login #vLock tem estilo próprio, de identidade) */
+label.f,.pln .pf label,.ped label,#estSh label.l{display:block;font:800 10.5px Archivo,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+input.t,select,.ped input,.pln .rw input,.mdi input,#sbL input,.vis .vf input,.vis .vf select,.icg input,#estSh input[type=text],#estSh input[type=url]{height:46px;font:16px Archivo,sans-serif;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink)}
+textarea,.pln textarea,#estSh textarea{font:16px/1.45 Archivo,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);color:var(--ink)}
+input.t:focus,select:focus,textarea:focus,.ped input:focus,.pln .rw input:focus,.mdi input:focus,#sbL input:focus,.vis .vf input:focus,.vis .vf select:focus,.icg input:focus{outline:2px solid var(--blue);outline-offset:0;background:#fff}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:.75}
+.itrs{background:var(--blue)}
+.pdmc{border-left-color:var(--blue)}
+.pbtn{background:var(--blue)}
+.pbtn.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--blue),0 10px 24px -10px rgba(31,58,110,.6)}
+.lgpd .vok-l{background:var(--blue)}
 </style>
 </head>
 <body>
