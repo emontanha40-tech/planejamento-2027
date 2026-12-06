@@ -1053,6 +1053,10 @@ const ANO_IT = 2027, MESES_C = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago",
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const hm = h => !h ? "" : h.replace(/^0/, "").replace(":00", "h").replace(":", "h");
 const bloqueia = e => e.tr && (e.f || /conc[ií]lio|encontro pastoral/i.test(e.n));
+/* Horário sempre em 24 h ("09:00", "19:30"), de 15 em 15 min: sem AM/PM, seja qual for o idioma do celular */
+const HORAS = Array.from({length: 76}, (_, i) => { const m = 5 * 60 + i * 15; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); });
+function hOpcoes(v, vazio) { v = String(v || "").slice(0, 5); const L = v && !HORAS.includes(v) ? [...HORAS, v].sort() : HORAS;
+  return (vazio || !v ? `<option value=""${v ? "" : " selected"}>—</option>` : "") + L.map(h => `<option${h === v ? " selected" : ""}>${h}</option>`).join(""); }
 function itBase(nome) { const d = DISTRITOS.find(x => x[0] === nome); return d ? d[1].map(([n, t, m]) => ({n, t, m, sab: "09:00", sab2: "", qua: "19:30", dom: "19:00"})) : []; }
 function itGerar(D0) {
   const igs = D0.igs || [], I = igs.filter(g => g.t === "I"), G = igs.filter(g => g.t === "G").sort((a, z) => z.m - a.m);
@@ -1095,7 +1099,7 @@ function itRender() {
     meses += `<details class="itm"${itAbertos.has(m) ? " open" : ""} data-itm="${m}"><summary><span class="itmi">${MESES_C[m]}</span><span class="itmt"><b>${MESES[m]}</b><small>${L.length} atendimento${L.length === 1 ? "" : "s"}</small></span>${itIc("seta")}</summary><div class="itml">` +
       L.map((k, n) => { const o = out[k], dia = DIAS.find(x => x[0] === o.k)[1].slice(0, 3), a = D0.ajustes[k] || {}, cu = a.h !== undefined;
         return `<div class="itr" style="--k:${n}"><span class="itd"><b>${+k.slice(8)}</b>${dia}</span><select data-itd="${k}" aria-label="Igreja em ${k.slice(8)}/${k.slice(5, 7)}">${opts(o.ig)}</select>` +
-          `<span class="ith${cu ? " cu" : ""}${o.ig ? "" : " vz"}"><input type="time" data-ith="${k}" value="${o.h || ""}" aria-label="Horário em ${k.slice(8)}/${k.slice(5, 7)}${cu ? " (personalizado)" : ""}"${o.ig ? "" : " disabled"}>` +
+          `<span class="ith${cu ? " cu" : ""}${o.ig ? "" : " vz"}"><select data-ith="${k}" aria-label="Horário em ${k.slice(8)}/${k.slice(5, 7)}${cu ? " (personalizado)" : ""}"${o.ig ? "" : " disabled"}>${hOpcoes(o.h)}</select>` +
           (cu ? `<button type="button" class="itrs" data-itrs="${k}" aria-label="Voltar ao horário padrão da igreja" title="Voltar ao horário padrão">${itIc("rel")}</button>` : "") + `</span></div>`; }).join("") + `</div></details>`;
   }
   $("#plnF").innerHTML = `
@@ -1104,9 +1108,9 @@ function itRender() {
     <div class="itdias" role="group" aria-label="Dias de culto">${DIAS.map(([k, l]) => `<button type="button" data-itdia="${k}" aria-pressed="${D0.dias.includes(k)}"><span class="ick">${itIc("ck")}</span><b>${l}</b><small>${contaDia(k)} cultos</small></button>`).join("")}</div>
     ${meses}
     <details class="itc"><summary><span class="itmi">${itIc("igr")}</span><span class="itmt"><b>Igrejas e horários</b><small>horário padrão de cada igreja</small></span>${itIc("seta")}</summary>
-      <p class="hint">Este é o horário padrão de cada igreja. Para um dia específico, toque no horário dentro do mês. Apague um horário para a igreja não entrar naquele dia. "2º sáb" é para igrejas com dois cultos no sábado.</p>
+      <p class="hint">Este é o horário padrão de cada igreja. Para um dia específico, toque no horário dentro do mês. Escolha "—" para a igreja não entrar naquele dia. "2º sáb" é para igrejas com dois cultos no sábado.</p>
       ${D0.igs.map((g, i) => `<div class="itg"><div class="itn">${esc(g.n)} <button type="button" class="itt ${g.t}" data-itt="${i}">${g.t === "I" ? "Igreja" : "Grupo"}</button></div>
-        <div class="ith4">${[["sab", "Sáb"], ["sab2", "2º sáb"], ["qua", "Qua"], ["dom", "Dom"]].map(([k, l]) => `<label>${l}<input type="time" data-igi="${i}" data-igk="${k}" value="${g[k] || ""}"></label>`).join("")}</div></div>`).join("")}
+        <div class="ith4">${[["sab", "Sáb"], ["sab2", "2º sáb"], ["qua", "Qua"], ["dom", "Dom"]].map(([k, l]) => `<label>${l}<select data-igi="${i}" data-igk="${k}">${hOpcoes(g[k] || "", true)}</select></label>`).join("")}</div></div>`).join("")}
     </details>
     <div class="row-b itx"><button type="button" class="send" id="itPdf">Gerar PDF do itinerário</button><button type="button" class="ghost" id="itWa">Enviar no WhatsApp</button></div>
     <p class="hint">Regra ANP: cada igreja organizada recebe 1 sábado, 1 quarta e 1 domingo por mês; as vagas restantes vão para os grupos em rodízio. Toque na igreja para trocar e no horário para personalizar.</p>`;
