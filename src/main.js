@@ -2023,7 +2023,7 @@ function atendimentos() { const box = $("#atdL"); if (!box) return; const hoje =
       if (t !== t0) { t0 = t; const n = L.filter(z => tri(z.x[0]) === t).length; h += `<p class="atdt">${t}<small>${n} atendimento${n > 1 ? "s" : ""}</small></p>`; d0 = ""; }
       if (v.x[0] !== d0) { d0 = v.x[0]; h += `<p class="atdd">${dia(d0)}</p>`; } h += row(v); }); return h; };
   const prox = V.filter(v => v.x[0] >= hoje), ja = V.filter(v => v.x[0] < hoje);
-  box.innerHTML = `<p class="atdo">Itinerário oficial ANP · ${sem.join(" e ")}<small>Distrito de ${esc(MEU_DIST)}</small></p>` + (prox.length ? grupo(prox) : `<p class="hint">Nenhum atendimento da Associação marcado para o Distrito de ${esc(MEU_DIST)} nos próximos sábados.</p>`)
+  box.innerHTML = `<p class="atdi">Segue abaixo o departamental que irá atender seu distrito neste trimestre!</p><p class="atdo">Itinerário oficial ANP · ${sem.join(" e ")}<small>Distrito de ${esc(MEU_DIST)}</small></p>` + (prox.length ? grupo(prox) : `<p class="hint">Nenhum atendimento da Associação marcado para o Distrito de ${esc(MEU_DIST)} nos próximos sábados.</p>`)
     + (ja.length ? `<details class="atdp"><summary>Já realizados · ${ja.length}</summary>${grupo(ja.reverse())}</details>` : ""); }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ldnome]"); if (!b) return; e.preventDefault(); const nome = b.dataset.ldnome, v = prompt(`WhatsApp de ${nome} (com DDD):`, b.closest(".ldp") ? waPessoa(nome) : telDe(nome)); if (v === null) return;
   LS.set("pe27wa:" + slug(nome), v.trim()); ctGravar(waChave(nome), {nome, funcao: waFuncao(nome) || undefined, whatsapp: v.trim()}); depsDe(nome).forEach(k => LS.set("pe27cv:" + k, Object.assign(CV(k), {tel: v.trim()})));
