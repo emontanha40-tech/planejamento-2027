@@ -1987,3 +1987,20 @@ if (!DEV) {
   if (dst) { semPrevia(dst); dst.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-href]"); if (!a || EST) return; e.preventDefault(); window.open(a.dataset.href, "_blank", "noopener"); }); }
   document.addEventListener("contextmenu", e => { if (!(e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault(); });
 }
+
+/* ===== Escolher dos contatos do celular (Android/Chrome): botão embaixo de cada campo de WhatsApp.
+   O app recebe só o contato escolhido (nome e telefone), nunca a agenda inteira. No iPhone o navegador não permite: o botão não aparece. ===== */
+if ("contacts" in navigator && navigator.contacts && typeof navigator.contacts.select === "function") {
+  const CT_IC = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 19.5c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5"/></svg>';
+  const poe = (i, v) => { if (!i || !v) return; i.value = v; i.dispatchEvent(new Event("input", {bubbles: true})); };
+  const ctBotoes = root => (root.querySelectorAll ? root : document).querySelectorAll('input[type="tel"]:not([data-ctok])').forEach(i => { i.dataset.ctok = 1;
+    const b = document.createElement("button"); b.type = "button"; b.className = "ctt"; b.innerHTML = CT_IC + "Escolher dos contatos"; i.after(b); });
+  ctBotoes(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) ctBotoes(n.matches && n.matches('input[type="tel"]') ? n.parentNode : n); }))).observe(document.body, {childList: true, subtree: true});
+  document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest(".ctt"); if (!b) return; const i = b.previousElementSibling; if (!i || i.type !== "tel") return;
+    let c; try { [c] = await navigator.contacts.select(["name", "tel"], {multiple: false}); } catch (x) { return; } if (!c) return;
+    const tel = (c.tel || [])[0] || "", nome = ((c.name || [])[0] || "").trim(); if (!tel) { toastApp("Esse contato não tem telefone"); return; }
+    // nome vai junto só se o campo de nome ao lado estiver vazio
+    const campoNome = i.dataset.pk ? i.closest("details,div")?.querySelector(`input[data-pk="${CSS.escape(i.dataset.pk)}"][data-pc="n"]`) : i.id === "rcW" ? $("#rcN") : null;
+    if (campoNome && !campoNome.value.trim()) poe(campoNome, nome);
+    poe(i, tel.replace(/^\+?55\s*/, "").trim()); i.dispatchEvent(new Event("change", {bubbles: true})); toastApp("Contato escolhido: " + (nome || tel)); });
+}
